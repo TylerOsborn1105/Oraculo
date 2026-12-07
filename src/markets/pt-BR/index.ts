@@ -1,0 +1,136 @@
+import type { Market } from '../types';
+import { deckNames } from './deckNames';
+
+const market: Market = {
+  id: 'pt-BR',
+  persona: {
+    name: 'Dona Cida',
+    title: 'Taróloga e cartomante',
+    emoji: '🔮',
+    greeting: (p) =>
+      ({
+        morning: 'Bom dia, minha flor. As cartas acordaram cedo pra você.',
+        afternoon: 'Boa tarde, meu bem. Vamos ver o que as cartas têm a dizer?',
+        night: 'Boa noite, querida. À noite as cartas falam mais baixinho — e mais verdade.',
+      })[p],
+  },
+  deckNames,
+  deckLabels: { tarot: 'Tarot', cigano: 'Baralho Cigano' },
+  positions: {
+    tarot: ['Passado', 'Presente', 'Futuro'],
+    cigano: ['A situação', 'O caminho', 'O desfecho'],
+  },
+  specials: [
+    {
+      id: 'amor',
+      productId: 'special_amor',
+      deck: 'tarot',
+      cards: 5,
+      emoji: '❤️',
+      title: 'Leitura do Amor',
+      blurb: 'Você, a outra pessoa, o que une, o que atrapalha e o conselho das cartas.',
+      positions: ['Você', 'A outra pessoa', 'O que une vocês', 'O que atrapalha', 'O conselho'],
+    },
+    {
+      id: 'ano',
+      productId: 'special_ano',
+      deck: 'tarot',
+      cards: 12,
+      emoji: '✨',
+      title: 'Seus 12 Meses',
+      blurb: 'Uma carta para cada mês dos próximos 12. A leitura preferida da virada do ano.',
+      positions: ['Mês 1', 'Mês 2', 'Mês 3', 'Mês 4', 'Mês 5', 'Mês 6', 'Mês 7', 'Mês 8', 'Mês 9', 'Mês 10', 'Mês 11', 'Mês 12'],
+    },
+    {
+      id: 'caminhos',
+      productId: 'special_caminhos',
+      deck: 'cigano',
+      cards: 5,
+      emoji: '🗝️',
+      title: 'Abre-Caminhos',
+      blurb: 'Trabalho e prosperidade no Baralho Cigano: o que trava e o que abre seus caminhos.',
+      positions: ['Onde você está', 'O que trava', 'O que ajuda', 'A oportunidade', 'O desfecho'],
+    },
+  ],
+  links: {
+    privacy: 'https://example.com/privacidade',
+    terms: 'https://example.com/termos',
+    storeUrl: 'https://play.google.com/store/apps/details?id=com.oraculoapps.cartas',
+  },
+  strings: {
+    ageGate: {
+      title: 'Antes de começar',
+      body: 'Este app é para maiores de 18 anos. As leituras são para entretenimento e reflexão — não substituem orientação médica, jurídica, financeira ou psicológica.',
+      confirm: 'Tenho 18 anos ou mais',
+      deny: 'Tenho menos de 18',
+      denied: 'Que pena, meu bem! Este app é só para maiores de 18 anos.',
+    },
+    home: {
+      dailyTitle: 'Sua carta do dia',
+      dailyCta: 'Tirar minha carta',
+      dailyRevealHint: 'Toque na carta para revelar',
+      askTitle: 'Pergunte à Dona Cida',
+      askBody: 'Amor, trabalho, aquela dúvida que não sai da cabeça… As cartas respondem.',
+      askCta: 'Fazer uma pergunta',
+      specialsTitle: 'Leituras especiais',
+      premiumBadge: 'Premium',
+    },
+    ask: {
+      title: 'Sua pergunta',
+      chooseDeck: 'Escolha o baralho',
+      placeholder: 'Ex.: Ele ainda pensa em mim?',
+      submit: 'Embaralhar e tirar as cartas',
+      drawing: 'Dona Cida está embaralhando…',
+      freeLeft: (n) => (n === 1 ? 'Sua primeira pergunta é por nossa conta.' : `${n} perguntas grátis restantes.`),
+      unlimited: 'Perguntas ilimitadas ✨',
+      tooShort: 'Escreva sua pergunta com um pouquinho mais de detalhe.',
+    },
+    reading: {
+      yourCards: 'Suas cartas',
+      reversed: 'invertida',
+      share: 'Compartilhar',
+      again: 'Nova pergunta',
+      shareFooter: 'Tirei minhas cartas com a Dona Cida 🔮',
+    },
+    specials: { buy: 'Comprar', included: 'Incluída no Premium', owned: 'Abrir' },
+    paywall: {
+      title: 'Dona Cida Premium',
+      subtitle: 'Pergunte quanto quiser, quando quiser.',
+      bullets: [
+        'Perguntas ilimitadas no Tarot e no Baralho Cigano',
+        'Todas as leituras especiais incluídas',
+        'Leituras mais longas e detalhadas',
+        'Cancele quando quiser pelo Google Play',
+      ],
+      monthly: 'Mensal',
+      yearly: 'Anual',
+      bestValue: 'Mais econômico',
+      restore: 'Restaurar compras',
+      restored: 'Compras restauradas!',
+      nothingToRestore: 'Nenhuma compra encontrada nesta conta.',
+      legal: 'A assinatura renova automaticamente até ser cancelada no Google Play. Leituras para entretenimento.',
+      close: 'Agora não',
+      unavailable: 'As assinaturas ainda não estão disponíveis. Tente novamente mais tarde.',
+    },
+    settings: {
+      title: 'Ajustes',
+      disclaimerTitle: 'Sobre as leituras',
+      disclaimer:
+        'As leituras são geradas por inteligência artificial inspirada na tradição do Tarot e do Baralho Cigano. São para entretenimento e autoconhecimento e não preveem o futuro. Nunca tome decisões de saúde, dinheiro ou justiça com base nelas.',
+      privacy: 'Política de privacidade',
+      terms: 'Termos de uso',
+      restore: 'Restaurar compras',
+      version: 'Versão',
+      deleteData: 'Apagar meus dados',
+      deleteConfirm: 'Toque de novo para confirmar: isso apaga suas leituras e sua conta neste aparelho.',
+      deleted: 'Pronto. Seus dados foram apagados.',
+    },
+    errors: {
+      network: 'Sem conexão. Verifique sua internet e tente de novo.',
+      generic: 'As cartas se embaralharam aqui. Tente de novo em instantes.',
+      limit: 'Você usou sua pergunta grátis. Assine o Premium para continuar.',
+    },
+  },
+};
+
+export default market;

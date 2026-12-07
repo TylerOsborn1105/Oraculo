@@ -1,0 +1,183 @@
+// POST /functions/v1/reading
+// Body: { kind: 'daily' | 'ask' | 'special', market: 'pt-BR', deck?: 'tarot' | 'cigano', question?: string, specialId?: string }
+// Draws cards server-side, enforces free/premium limits, and asks Claude for the reading.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { DECKS } from '../_shared/decks.ts';
+import { MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
+
+const FREE_QUESTIONS = Number(Deno.env.get('FREE_QUESTIONS') ?? '1');
+const PREMIUM_DAILY_CAP = Number(Deno.env.get('PREMIUM_DAILY_CAP') ?? '40');
+const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5';
+const ENTITLEMENT = Deno.env.get('REVENUECAT_ENTITLEMENT') ?? 'premium';
+
+const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+}
+
+type Drawn = { key: string; en: string; reversed: boolean };
+
+function draw(deck: Deck, n: number): Drawn[] {
+  const pool = [...DECKS[deck]];
+  const out: Drawn[] = [];
+  const rand = new Uint32Array(n * 2);
+  crypto.getRandomValues(rand);
+  for (let i = 0; i < n; i++) {
+    const card = pool.splice(rand[i * 2] % pool.length, 1)[0];
+    // Reversals are a Tarot convention; the Baralho Cigano is read upright.
+    const reversed = deck === 'tarot' && rand[i * 2 + 1] % 100 < 30;
+    out.push({ ...card, reversed });
+  }
+  return out;
+}
+
+function todayIn(tz: string) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+
+type Entitlements = { premium: boolean; purchases: Record<string, number> };
+
+async function entitlements(userId: string): Promise<Entitlements> {
+  const key = Deno.env.get('REVENUECAT_SECRET_KEY');
+  if (!key) return { premium: false, purchases: {} };
+  const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
+    headers: { Authorization: `Bearer ${key}` },
+  });
+  if (!res.ok) return { premium: false, purchases: {} };
+  const { subscriber } = await res.json();
+  const ent = subscriber?.entitlements?.[ENTITLEMENT];
+  const premium = !!ent && (ent.expires_date === null || new Date(ent.expires_date) > new Date());
+  const purchases: Record<string, number> = {};
+  for (const [productId, list] of Object.entries(subscriber?.non_subscriptions ?? {})) {
+    purchases[productId] = (list as unknown[]).length;
+  }
+  return { premium, purchases };
+}
+
+async function askClaude(m: ServerMarket, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number) {
+  const layout = cards
+    .map((c, i) => `${i + 1}. ${positions[i]}: ${c.en}${c.reversed ? ' (reversed)' : ''}`)
+    .join('\n');
+  const system = `${m.persona}\n\n${RULES}\n\nSafety: ${m.crisis}\n\nAlways reply in ${m.language}.`;
+  const user = `Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}`;
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'x-api-key': Deno.env.get('ANTHROPIC_API_KEY')!,
+      'anthropic-version': '2023-06-01',
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
+  });
+  if (!res.ok) throw new Error(`anthropic ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  return (data.content ?? []).map((b: { type: string; text?: string }) => (b.type === 'text' ? b.text : '')).join('').trim();
+}
+
+const DECK_LABEL: Record<Deck, string> = { tarot: 'Rider-Waite-Smith Tarot', cigano: 'Baralho Cigano (Lenormand, 36 cards)' };
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return json({ error: 'method' }, 405);
+
+  const jwt = (req.headers.get('Authorization') ?? '').replace('Bearer ', '');
+  const { data: auth } = await supabase.auth.getUser(jwt);
+  const user = auth?.user;
+  if (!user) return json({ error: 'auth' }, 401);
+
+  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: 'bad_request' }, 400);
+  }
+  const marketId = body.market && MARKETS[body.market] ? body.market : 'pt-BR';
+  const m = MARKETS[marketId];
+  const today = todayIn(m.timeZone);
+
+  const { data: existing } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+  const profile = existing ?? { user_id: user.id, market: marketId, free_questions_used: 0, daily_date: null, daily_reading_id: null };
+  if (!existing) await supabase.from('profiles').insert(profile);
+
+  try {
+    // ---------- Daily card: free, one per day, cached ----------
+    if (body.kind === 'daily') {
+      if (profile.daily_date === today && profile.daily_reading_id) {
+        const { data: r } = await supabase.from('readings').select('*').eq('id', profile.daily_reading_id).single();
+        if (r) return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text });
+      }
+      const cards = draw('tarot', 1);
+      const text = await askClaude(m, DECK_LABEL.tarot, [m.dailyPosition], cards,
+        "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400);
+      const { data: r } = await supabase.from('readings')
+        .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
+      await supabase.from('profiles').update({ daily_date: today, daily_reading_id: r!.id }).eq('user_id', user.id);
+      return json({ id: r!.id, cards, positions: [m.dailyPosition], text });
+    }
+
+    const ent = await entitlements(user.id);
+
+    if (ent.premium) {
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { count } = await supabase.from('readings').select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id).neq('kind', 'daily').gte('created_at', since);
+      if ((count ?? 0) >= PREMIUM_DAILY_CAP) return json({ error: 'fair_use' }, 429);
+    }
+
+    // ---------- Ask a question: 3-card spread ----------
+    if (body.kind === 'ask') {
+      const deck: Deck = body.deck === 'cigano' ? 'cigano' : 'tarot';
+      const question = (body.question ?? '').trim().slice(0, 300);
+      if (question.length < 8) return json({ error: 'too_short' }, 400);
+      if (!ent.premium && profile.free_questions_used >= FREE_QUESTIONS) return json({ error: 'limit' }, 402);
+
+      const positions = m.positions[deck];
+      const cards = draw(deck, 3);
+      const words = ent.premium ? '220-300' : '160-220';
+      const text = await askClaude(m, DECK_LABEL[deck], positions, cards,
+        `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer and one piece of advice. ${words} words.`,
+        ent.premium ? 900 : 700);
+      const { data: r } = await supabase.from('readings')
+        .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
+      if (!ent.premium) {
+        await supabase.from('profiles').update({ free_questions_used: profile.free_questions_used + 1 }).eq('user_id', user.id);
+      }
+      return json({
+        id: r!.id, cards, positions, text,
+        freeLeft: ent.premium ? null : Math.max(0, FREE_QUESTIONS - profile.free_questions_used - 1),
+      });
+    }
+
+    // ---------- Special readings: premium, or one purchase = one reading ----------
+    if (body.kind === 'special') {
+      const sp = body.specialId ? m.specials[body.specialId] : undefined;
+      if (!sp) return json({ error: 'bad_request' }, 400);
+      if (!ent.premium) {
+        const { count } = await supabase.from('readings').select('id', { count: 'exact', head: true })
+          .eq('user_id', user.id).eq('kind', 'special').eq('special_id', body.specialId!).eq('paid', true);
+        if ((count ?? 0) >= (ent.purchases[sp.productId] ?? 0)) return json({ error: 'not_purchased' }, 402);
+      }
+      const question = (body.question ?? '').trim().slice(0, 300);
+      const cards = draw(sp.deck, sp.positions.length);
+      const month = new Intl.DateTimeFormat('en', { timeZone: m.timeZone, month: 'long', year: 'numeric' }).format(new Date());
+      const text = await askClaude(m, DECK_LABEL[sp.deck], sp.positions, cards,
+        `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
+        1800);
+      const { data: r } = await supabase.from('readings')
+        .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium, deck: sp.deck, question: question || null, cards, text })
+        .select('id').single();
+      return json({ id: r!.id, cards, positions: sp.positions, text });
+    }
+
+    return json({ error: 'bad_request' }, 400);
+  } catch (e) {
+    console.error(e);
+    return json({ error: 'generic' }, 500);
+  }
+});
