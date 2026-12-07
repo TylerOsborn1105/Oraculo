@@ -123,6 +123,7 @@ export type Market = {
       privacy: string;
       terms: string;
       restore: string;
+      manage: string;
       version: string;
       deleteData: string;
       deleteConfirm: string;

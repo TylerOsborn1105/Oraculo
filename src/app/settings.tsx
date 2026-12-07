@@ -6,6 +6,7 @@ import { Body, Button, Hairline, Heading, Screen } from '@/components/ui';
 import { deleteMyData } from '@/lib/api';
 import { askPermission, cancelDaily, scheduleDaily } from '@/lib/notifications';
 import { restore } from '@/lib/purchases';
+import { openBillingPortal } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
@@ -34,6 +35,16 @@ export default function Settings() {
       <Hairline />
 
       {Platform.OS !== 'web' && <Row label={s.notifications} value={profile.notifications ? s.notificationsOn : s.notificationsOff} onPress={toggleNotifications} />}
+      <Row
+        label={s.manage}
+        onPress={async () => {
+          if (Platform.OS === 'web') {
+            if (!(await openBillingPortal())) setMsg(market.strings.paywall.nothingToRestore);
+          } else {
+            Linking.openURL('https://play.google.com/store/account/subscriptions');
+          }
+        }}
+      />
       <Row
         label={s.restore}
         onPress={async () => {

@@ -4,6 +4,7 @@
 //   { action: 'checkout', market, plan, specialId?, path, email? } → { url } to redirect to
 //   { action: 'confirm', sessionId }                              → records the purchase, returns status
 //   { action: 'status' }                                          → { premium, premiumUntil, specials }
+//   { action: 'portal', path }                                    → { url } of the Stripe customer portal
 // Plans: monthly | yearly (card subscription, yearly has a 3-day trial) · pass_month | pass_year (Pix or card,
 // one-time, no auto-renew) · special (one reading).
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -68,6 +69,19 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'status') return json(await webStatus(supabase, user.id));
+
+    // Stripe customer portal: cancel, change card, see invoices.
+    if (body.action === 'portal') {
+      const origin = req.headers.get('origin') ?? '';
+      if (!/^https?:\/\//.test(origin)) return json({ error: 'bad_origin' }, 400);
+      const { data: ent } = await supabase.from('web_entitlements').select('stripe_customer').eq('user_id', user.id).maybeSingle();
+      if (!ent?.stripe_customer) return json({ error: 'no_customer' }, 404);
+      const path = (body.path ?? '/').startsWith('/') ? body.path ?? '/' : '/';
+      const portal = await stripe<{ url: string }>('POST', 'billing_portal/sessions', {
+        customer: ent.stripe_customer, return_url: `${origin}${path}`, locale: market === 'pt-BR' ? 'pt-BR' : 'es-419',
+      });
+      return json({ url: portal.url });
+    }
 
     if (body.action === 'checkout') {
       const plan = body.plan;

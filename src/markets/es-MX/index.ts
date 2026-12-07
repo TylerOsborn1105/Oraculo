@@ -142,8 +142,8 @@ const market: Market = {
       ],
       timeline: [
         ['Hoy', 'Todo desbloqueado, sin pagar nada.'],
-        ['Día 2', 'Te aviso que la prueba está por terminar.'],
-        ['Día 3', 'Empieza la suscripción. Cancela antes si quieres.'],
+        ['Hasta el día 3', 'Cancela en Ajustes con un toque, sin pagar nada.'],
+        ['Día 3', 'Empieza la suscripción anual.'],
       ],
       trialLine: (price) => `3 días gratis, después ${price} al año`,
       ctaTrial: 'Empezar 3 días gratis',
@@ -174,6 +174,7 @@ const market: Market = {
       privacy: 'Política de privacidad',
       terms: 'Términos de uso',
       restore: 'Restaurar compras',
+      manage: 'Administrar suscripción',
       version: 'Versión',
       deleteData: 'Borrar mis datos',
       deleteConfirm: 'Toca de nuevo para confirmar. Esto borra tus lecturas y tu cuenta.',

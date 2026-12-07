@@ -67,3 +67,17 @@ export function clearCheckoutParams() {
   u.searchParams.delete('session_id');
   window.history.replaceState(null, '', u.pathname + (u.search ? u.search : ''));
 }
+
+/** Opens Stripe's customer portal (cancel, change card, invoices). Returns false if there's nothing to manage. */
+export async function openBillingPortal(): Promise<boolean> {
+  try {
+    const { url } = await call<{ url?: string }>({ action: 'portal', path: '/settings' });
+    if (url && typeof window !== 'undefined') {
+      window.location.href = url;
+      return true;
+    }
+  } catch {
+    /* no web subscription */
+  }
+  return false;
+}
