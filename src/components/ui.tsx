@@ -196,7 +196,7 @@ export function Hairline() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: space(6), paddingTop: space(4), paddingBottom: space(14), gap: space(4) },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: space(6), paddingTop: space(4), paddingBottom: space(14), gap: space(4) },
   kicker: { fontFamily: fonts.caps, color: colors.oxblood, fontSize: 15, letterSpacing: 1.6 },
   heading: { fontFamily: fonts.display, color: colors.ink },
   body: { fontFamily: fonts.body, color: colors.ink, fontSize: 18, lineHeight: 27 },
