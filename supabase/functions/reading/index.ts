@@ -60,6 +60,13 @@ async function entitlements(userId: string): Promise<Entitlements> {
   return { premium, purchases };
 }
 
+/** Finds the key even if the secret was named "Anthropic API Key", "anthropic_api_key", etc. */
+function anthropicKey(): string {
+  const env = Deno.env.toObject();
+  const name = Object.keys(env).find((n) => n.replace(/[\s_-]/g, '').toLowerCase() === 'anthropicapikey');
+  return (name ? env[name] : '').trim().replace(/^['"]|['"]$/g, '');
+}
+
 async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number) {
   const layout = cards
     .map((c, i) => `${i + 1}. ${positions[i]}: ${c.en}${c.reversed ? ' (reversed)' : ''}`)
@@ -69,15 +76,19 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
-      'x-api-key': Deno.env.get('ANTHROPIC_API_KEY')!,
+      'x-api-key': anthropicKey(),
       'anthropic-version': '2023-06-01',
       'content-type': 'application/json',
     },
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, system, messages: [{ role: 'user', content: user }] }),
+    // Thinking off: readings are short creative text, and thinking would eat the token budget.
+    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, system, messages: [{ role: 'user', content: user }] }),
   });
   if (!res.ok) throw new Error(`anthropic ${res.status}: ${await res.text()}`);
   const data = await res.json();
-  return (data.content ?? []).map((b: { type: string; text?: string }) => (b.type === 'text' ? b.text : '')).join('').trim();
+  const text = (data.content ?? []).map((b: { type: string; text?: string }) => (b.type === 'text' ? b.text : '')).join('').trim();
+  // Never save (or charge a free question for) an empty reading.
+  if (!text) throw new Error(`anthropic empty response (stop_reason: ${data.stop_reason})`);
+  return text;
 }
 
 const SIGNS: [number, number, string][] = [
@@ -100,7 +111,7 @@ function personal(p: Profile): string {
   const bits: string[] = [];
   if (p.first_name) bits.push(`Their name is ${p.first_name}; use it once, naturally.`);
   const sign = sunSign(p.birth_date ?? null);
-  if (sign) bits.push(`Sun sign: ${sign} (you may mention it briefly if it fits).`);
+  if (sign) bits.push(`Sun sign: ${sign}. Mention it only if it genuinely adds something, at most once, never in the opening sentence, and always translated into the reply language.`);
   if (p.focus && FOCUS[p.focus]) bits.push(`Right now they care most about their ${FOCUS[p.focus]}.`);
   if (p.relationship && REL[p.relationship]) bits.push(`They are ${REL[p.relationship]}.`);
   return bits.length ? `About the person:\n${bits.join('\n')}` : '';
