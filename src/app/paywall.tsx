@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Body, Button, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
+import { Body, Button, Heading, Kicker, Ornament, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
 import { confirmCheckout, getWebPlans } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
@@ -90,7 +90,12 @@ export default function Paywall() {
       </View>
 
       <View style={{ alignItems: 'center', gap: space(3) }}>
-        <Portrait size={84} />
+        <View>
+          <Portrait size={84} />
+          <View style={{ position: 'absolute', right: -14, bottom: -6 }}>
+            <WaxSeal size={44} glyph={market.persona.name.split(" ").pop()!.charAt(0)} />
+          </View>
+        </View>
         <Kicker>{s.kicker}</Kicker>
         <Heading size={32} style={{ textAlign: 'center' }}>{s.title}</Heading>
         <Body muted italic style={{ textAlign: 'center' }}>{s.subtitle}</Body>

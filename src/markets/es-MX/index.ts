@@ -49,10 +49,15 @@ const market: Market = {
     'Algo bueno quiere llegar, pero tienes que abrir la puerta. La carta del día te explica.',
     '{name}, la carta de hoy es de las que hacen pensar dos veces.',
     'Respira. Antes de decidir nada hoy, mira tu carta.',
-    'Hoy la carta salió de cabeza, corazón. Mejor véla.',
+    'Hoy la carta vino corta y directa, corazón. Mejor véla.',
     'Tu día ya tiene carta. Solo faltas tú.',
     '{name}, la baraja volvió a hablar. Yo solo doy el recado.',
     'Alguien está pensando en ti hoy. La carta del día lo confirma (o no).',
+  ],
+  eveningNotifications: [
+    'Todavía hay tiempo, {name}: tu carta de hoy te está esperando.',
+    'No dejes que se rompa tu racha, corazón. Una carta, un minuto.',
+    'Guardé tu carta todo el día. Ven por ella antes de dormir.',
   ],
   strings: {
     onboarding: {
@@ -130,6 +135,26 @@ const market: Market = {
       included: 'Incluida en tu Premium',
       open: 'Sacar las cartas',
       contextPlaceholder: '¿Quieres contarme algo antes? (opcional)',
+      useGift: 'Usar mi regalo',
+    },
+    ritual: {
+      weekKicker: 'Tu semana',
+      giftNames: { question: 'una pregunta gratis', special: 'una lectura especial de regalo' },
+      nextGift: (d, g, done) =>
+        d === 1 ? (done ? `Vuelve mañana y recibe ${g}.` : `Voltea la carta de hoy y recibe ${g}.`) : `${d} días seguidos más y recibes ${g}.`,
+      giftTitle: 'Un regalo de Doña Lupe',
+      giftBody: (n, g) => `${n} días seguidos conmigo. Eso merece ${g}.`,
+      giftUseQuestion: 'Hacer mi pregunta',
+      giftUseSpecial: 'Elegir la lectura',
+      tomorrow: (h) => (h <= 1 ? 'Tu próxima carta sale en un ratito.' : `Tu próxima carta sale en ${h} horas. Hasta mañana.`),
+      broken: (b) => `Tu racha volvió a cero (tu récord es ${b}). ¿Empezamos hoy?`,
+      best: (n) => `récord: ${n}`,
+      diaryTitle: 'Cuaderno de cartas',
+      diaryLink: 'Abrir mi cuaderno',
+      diaryEmpty: 'Tu cuaderno empieza con la carta de hoy.',
+      diaryCount: (n) => (n === 1 ? '1 carta guardada' : `${n} cartas guardadas`),
+      giftSpecialReady: 'Tienes una lectura especial de regalo. Elige abajo.',
+      colophon: 'Doña Lupe · Cartomántica desde 1983',
     },
     paywall: {
       kicker: 'Doña Lupe Premium',

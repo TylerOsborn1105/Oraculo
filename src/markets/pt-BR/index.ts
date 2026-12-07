@@ -48,10 +48,15 @@ const market: Market = {
     'Tem coisa boa querendo chegar, mas você precisa abrir a porta. A carta do dia explica.',
     '{name}, a carta de hoje é das que fazem a gente pensar duas vezes.',
     'Respira. Antes de decidir qualquer coisa hoje, olha a sua carta.',
-    'Hoje a carta veio de cabeça pra baixo, meu bem. Melhor você ver.',
+    'Hoje a carta veio curta e direta, meu bem. Melhor você ver.',
     'Seu dia já tem carta. Só falta você.',
     '{name}, o baralho falou de novo. Eu só dou o recado.',
     'Tem gente pensando em você hoje. A carta do dia confirma (ou não).',
+  ],
+  eveningNotifications: [
+    'Ainda dá tempo, {name}: sua carta de hoje está esperando.',
+    'Não deixa a sequência quebrar, meu bem. Uma carta, um minuto.',
+    'Guardei sua carta o dia todo. Vem buscar antes de dormir.',
   ],
   strings: {
     onboarding: {
@@ -129,6 +134,26 @@ const market: Market = {
       included: 'Incluída no seu Premium',
       open: 'Tirar as cartas',
       contextPlaceholder: 'Quer me contar algo antes? (opcional)',
+      useGift: 'Usar meu presente',
+    },
+    ritual: {
+      weekKicker: 'Sua semana',
+      giftNames: { question: 'uma pergunta grátis', special: 'uma leitura especial de presente' },
+      nextGift: (d, g, done) =>
+        d === 1 ? (done ? `Volte amanhã e ganhe ${g}.` : `Vire a carta de hoje e ganhe ${g}.`) : `Mais ${d} dias seguidos e você ganha ${g}.`,
+      giftTitle: 'Um presente da Dona Cida',
+      giftBody: (n, g) => `${n} dias seguidos comigo. Isso merece ${g}.`,
+      giftUseQuestion: 'Fazer minha pergunta',
+      giftUseSpecial: 'Escolher a leitura',
+      tomorrow: (h) => (h <= 1 ? 'Sua próxima carta sai daqui a pouco.' : `Sua próxima carta sai em ${h} horas. Até amanhã.`),
+      broken: (b) => `A sequência zerou (seu recorde é ${b}). Recomeça hoje?`,
+      best: (n) => `recorde: ${n}`,
+      diaryTitle: 'Caderno de cartas',
+      diaryLink: 'Abrir meu caderno',
+      diaryEmpty: 'Seu caderno começa com a carta de hoje.',
+      diaryCount: (n) => (n === 1 ? '1 carta guardada' : `${n} cartas guardadas`),
+      giftSpecialReady: 'Você tem uma leitura especial de presente. Escolha abaixo.',
+      colophon: 'Dona Cida · Cartomante desde 1983',
     },
     paywall: {
       kicker: 'Dona Cida Premium',

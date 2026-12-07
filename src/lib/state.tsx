@@ -4,6 +4,7 @@ import { scheduleDaily } from './notifications';
 import { loadProfile, storeProfile, type LocalProfile } from './profile';
 import { initPurchases, isPremium } from './purchases';
 import { ensureUser } from './supabase';
+import { getRitual, type Ritual } from './api';
 
 const FREE_KEY = 'free_left_v1';
 
@@ -15,6 +16,8 @@ type AppState = {
   updateProfile: (patch: Partial<LocalProfile>) => Promise<void>;
   refreshPremium: () => Promise<boolean>;
   setFreeLeft: (n: number) => void;
+  ritual: Ritual | null;
+  refreshRitual: () => Promise<Ritual | null>;
 };
 
 const Ctx = createContext<AppState | null>(null);
@@ -25,6 +28,22 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const latest = useRef(profile);
   const [premium, setPremium] = useState(false);
   const [freeLeft, setFree] = useState(1);
+
+  const [ritual, setRitual] = useState<Ritual | null>(null);
+
+  const setFreeLeft = useCallback((n: number) => {
+    setFree(n);
+    AsyncStorage.setItem(FREE_KEY, String(n)).catch(() => {});
+  }, []);
+
+  const refreshRitual = useCallback(async () => {
+    const r = await getRitual();
+    if (r) {
+      setRitual(r);
+      setFreeLeft(r.freeLeft);
+    }
+    return r;
+  }, [setFreeLeft]);
 
   const refreshPremium = useCallback(async () => {
     const p = await isPremium();
@@ -42,12 +61,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         await ensureUser().catch(() => {});
         await initPurchases();
         await refreshPremium();
-        if (p.notifications) scheduleDaily(p.name);
+        const r = p.onboarded ? await refreshRitual() : null;
+        if (p.notifications) scheduleDaily(p.name, r?.doneToday ?? false);
       } finally {
         setLoading(false);
       }
     })();
-  }, [refreshPremium]);
+  }, [refreshPremium, refreshRitual]);
 
   const updateProfile = useCallback(async (patch: Partial<LocalProfile>) => {
     const next = { ...latest.current, ...patch };
@@ -63,10 +83,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     freeLeft,
     updateProfile,
     refreshPremium,
-    setFreeLeft: (n) => {
-      setFree(n);
-      AsyncStorage.setItem(FREE_KEY, String(n)).catch(() => {});
-    },
+    setFreeLeft,
+    ritual,
+    refreshRitual,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

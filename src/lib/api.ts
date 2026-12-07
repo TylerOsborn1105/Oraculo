@@ -8,7 +8,15 @@ export type Reading = {
   positions: string[];
   text: string;
   freeLeft?: number | null;
+  streak?: number;
+  gift?: Gift | null;
+  next?: NextGift | null;
 };
+
+export type Gift = 'question' | 'special';
+export type NextGift = { in: number; kind: Gift };
+export type Ritual = { streak: number; best: number; doneToday: boolean; next: NextGift | null; freeLeft: number; giftSpecials: number };
+export type DiaryEntry = { id: string; cards: DrawnCard[]; text: string; created_at: string };
 
 export type ApiErrorCode = 'limit' | 'not_purchased' | 'too_short' | 'fair_use' | 'network' | 'generic';
 
@@ -20,6 +28,7 @@ export class ApiError extends Error {
 
 type Body =
   | { kind: 'daily' }
+  | { kind: 'status' }
   | { kind: 'ask'; deck: DeckId; question: string }
   | { kind: 'special'; specialId: string; question?: string };
 
@@ -60,5 +69,25 @@ export async function saveRemoteProfile(p: { first_name?: string; birth_date?: s
     await supabase.functions.invoke('reading', { body: { kind: 'profile', market: market.id, profile: p } });
   } catch {
     /* personalisation is best-effort */
+  }
+}
+
+export async function getRitual(): Promise<Ritual | null> {
+  try {
+    return (await requestReading({ kind: 'status' })) as unknown as Ritual;
+  } catch {
+    return null;
+  }
+}
+
+/** The person's own past daily cards (readable under RLS). */
+export async function getDiary(limit = 60): Promise<DiaryEntry[]> {
+  try {
+    await ensureUser();
+    const { data } = await supabase.from('readings').select('id, cards, text, created_at')
+      .eq('kind', 'daily').order('created_at', { ascending: false }).limit(limit);
+    return (data ?? []) as DiaryEntry[];
+  } catch {
+    return [];
   }
 }

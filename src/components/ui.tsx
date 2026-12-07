@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors, fonts, radius, space } from '@/theme';
 
 const PAPER = require('../../assets/paper.png');
@@ -11,6 +11,16 @@ export function Paper({ children, style }: { children: ReactNode; style?: ViewSt
   return (
     <View style={[{ flex: 1, backgroundColor: colors.paper }, style]}>
       <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
+      {/* Foxed edges: old paper darkens toward the margins. */}
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 100 100">
+        <Defs>
+          <RadialGradient id="fox" cx="50" cy="45" r="75" gradientUnits="userSpaceOnUse">
+            <Stop offset="0.55" stopColor={colors.paperEdge} stopOpacity="0" />
+            <Stop offset="1" stopColor="#8A6A3E" stopOpacity="0.28" />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100" height="100" fill="url(#fox)" />
+      </Svg>
       {children}
     </View>
   );
@@ -112,6 +122,75 @@ export function Portrait({ size = 120 }: { size?: number }) {
   );
 }
 
+/** Engraved frame: double rule with corner fleurons, like a 19th-century card case. */
+export function Frame({ children, padding = space(5), style }: { children: ReactNode; padding?: number; style?: ViewStyle }) {
+  return (
+    <View style={[{ borderWidth: 1, borderColor: colors.ink, padding: 3 }, style]}>
+      <View style={{ borderWidth: 0.6, borderColor: colors.ink, padding }}>{children}</View>
+      {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
+        <View key={c} pointerEvents="none" style={[styles.corner, CORNER[c]]}>
+          <Svg width={22} height={22} viewBox="0 0 22 22">
+            <Path d="M11 2 L14 11 L11 20 L8 11 Z" fill={colors.paper} stroke={colors.ink} strokeWidth={0.9} />
+            <Circle cx={11} cy={11} r={1.6} fill={colors.oxblood} />
+          </Svg>
+        </View>
+      ))}
+    </View>
+  );
+}
+const CORNER = {
+  tl: { left: -11, top: -11 }, tr: { right: -11, top: -11 }, bl: { left: -11, bottom: -11 }, br: { right: -11, bottom: -11 },
+} as const;
+
+/** Paragraph whose first letter is a two-line oxblood initial, as in old almanacs. */
+export function DropCapBody({ text }: { text: string }) {
+  const first = text.charAt(0);
+  const rest = text.slice(1);
+  return (
+    <Text style={[styles.body, { fontSize: 20, lineHeight: 29 }]}>
+      <Text style={styles.dropCap}>{first}</Text>
+      {rest}
+    </Text>
+  );
+}
+
+const NUMERALS: [number, string][] = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+export function roman(n: number): string {
+  let out = '';
+  for (const [v, r] of NUMERALS) while (n >= v) { out += r; n -= v; }
+  return out;
+}
+
+/** Wax seal used for gifts and Premium. */
+export function WaxSeal({ size = 56, glyph = '✶' }: { size?: number; glyph?: string }) {
+  const r = size / 2;
+  const blob = Array.from({ length: 14 }, (_, i) => {
+    const a = (i / 14) * Math.PI * 2;
+    const rr = r * (i % 2 ? 0.93 : 1);
+    return `${r + Math.cos(a) * rr},${r + Math.sin(a) * rr}`;
+  }).join(' ');
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Path d={`M ${blob} Z`} fill={colors.oxblood} />
+        <Circle cx={r} cy={r} r={r * 0.68} fill="none" stroke={colors.oxbloodDeep} strokeWidth={1.4} />
+        <Circle cx={r} cy={r} r={r * 0.6} fill="none" stroke="#9C3B35" strokeWidth={0.6} />
+      </Svg>
+      <Text style={{ fontFamily: fonts.display, color: '#E9C9B5', fontSize: size * 0.36, marginTop: -2 }}>{glyph}</Text>
+    </View>
+  );
+}
+
+/** Printer's colophon at the foot of a screen. */
+export function Colophon({ children }: { children: ReactNode }) {
+  return (
+    <View style={{ alignItems: 'center', gap: space(2), marginTop: space(6) }}>
+      <Svg width={40} height={10}><Path d="M0 5 H14 M26 5 H40" stroke={colors.inkFaint} strokeWidth={0.8} /><Path d="M20 1 L24 5 L20 9 L16 5 Z" fill={colors.inkFaint} /></Svg>
+      <Text style={{ fontFamily: fonts.caps, fontSize: 13, letterSpacing: 2, color: colors.inkFaint, textAlign: 'center' }}>{children}</Text>
+    </View>
+  );
+}
+
 export function Hairline() {
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.inkFaint, marginVertical: space(2) }} />;
 }
@@ -127,6 +206,8 @@ const styles = StyleSheet.create({
   btnText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 18, letterSpacing: 1.2 },
   link: { paddingVertical: space(3), alignItems: 'center' },
   linkText: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 17, textDecorationLine: 'underline' },
+  corner: { position: 'absolute' },
+  dropCap: { fontFamily: fonts.display, color: colors.oxblood, fontSize: 52, lineHeight: 52 },
   choice: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     paddingVertical: space(4), paddingHorizontal: space(4), borderWidth: 1, borderColor: colors.ink, borderRadius: radius,

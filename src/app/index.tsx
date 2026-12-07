@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
 import { TarotCard } from '@/components/TarotCard';
-import { Body, Button, Hairline, Heading, Kicker, Ornament, Screen } from '@/components/ui';
+import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen } from '@/components/ui';
 import { cardByKey } from '@/decks';
-import { ApiError, requestReading, type Reading } from '@/lib/api';
+import { ApiError, getDiary, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
+import { clearTonight } from '@/lib/notifications';
 import { useApp } from '@/lib/state';
-import { getStreak, touchStreak } from '@/lib/streak';
 import { market, type PartOfDay } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 
@@ -17,24 +18,45 @@ function partOfDay(): PartOfDay {
 }
 
 export default function Home() {
-  const { premium, profile } = useApp();
+  const { premium, profile, ritual, refreshRitual, setFreeLeft } = useApp();
   const s = market.strings.home;
+  const r = market.strings.ritual;
   const [daily, setDaily] = useState<Reading | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [streak, setStreak] = useState(0);
+  const [gift, setGift] = useState<{ kind: Gift; streak: number } | null>(null);
+  const [diary, setDiary] = useState<DiaryEntry[]>([]);
 
+  // Refresh streak + diary whenever home comes back into view.
+  useFocusEffect(
+    useCallback(() => {
+      refreshRitual();
+      getDiary(14).then(setDiary);
+    }, [refreshRitual]),
+  );
+
+  // Already drawn today? Show it open (served from cache, no new draw).
   useEffect(() => {
-    getStreak().then(setStreak);
-  }, []);
+    if (ritual?.doneToday && !daily) {
+      requestReading({ kind: 'daily' }).then((d) => {
+        setDaily(d);
+        setRevealed(true);
+      }).catch(() => {});
+    }
+  }, [ritual?.doneToday, daily]);
 
   const drawDaily = async () => {
     setLoading(true);
     setError(null);
     try {
-      setDaily(await requestReading({ kind: 'daily' }));
-      setStreak(await touchStreak());
+      const d = await requestReading({ kind: 'daily' });
+      setDaily(d);
+      clearTonight();
+      if (d.gift) setGift({ kind: d.gift, streak: d.streak ?? 0 });
+      const st = await refreshRitual();
+      if (st) setFreeLeft(st.freeLeft);
+      getDiary(14).then(setDiary);
     } catch (e) {
       setError(e instanceof ApiError && e.code === 'network' ? market.strings.errors.network : market.strings.errors.generic);
     } finally {
@@ -42,7 +64,17 @@ export default function Home() {
     }
   };
 
+  const useGift = () => {
+    if (!gift) return;
+    setGift(null);
+    // Special gifts: the list is right below, with a note on top; let them choose.
+    if (gift.kind === 'question') router.push('/ask');
+  };
+
   const today = new Intl.DateTimeFormat(market.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  const streak = ritual?.streak ?? 0;
+  const doneToday = ritual?.doneToday ?? !!daily;
+  const nextLine = ritual?.next ? r.nextGift(ritual.next.in, r.giftNames[ritual.next.kind], doneToday) : null;
 
   return (
     <Screen edges={['top', 'bottom', 'left', 'right']}>
@@ -55,41 +87,58 @@ export default function Home() {
 
       <View style={{ gap: space(1) }}>
         <Heading size={36}>{s.greeting(partOfDay(), profile.name?.split(' ')[0])}</Heading>
-        <Text style={styles.date}>
-          {today}
-          {streak > 0 ? `  ·  ${s.streak(streak)}` : ''}
-        </Text>
+        <Text style={styles.date}>{today}</Text>
       </View>
 
-      <Ornament />
-
-      {/* Daily card */}
-      <View style={{ gap: space(4) }}>
-        <Kicker>{s.dailyKicker}</Kicker>
-        {daily ? (
-          <View style={styles.dailyRow}>
-            <TarotCard card={daily.cards[0]} width={128} faceDown onRevealed={() => setRevealed(true)} showName={false} />
-            <View style={{ flex: 1, gap: space(2) }}>
-              {revealed ? (
-                <>
-                  <Text style={styles.cardName}>{market.deckNames[daily.cards[0].key]}</Text>
-                  {daily.cards[0].reversed ? <Text style={styles.rev}>{market.strings.reading.reversed}</Text> : null}
-                </>
-              ) : (
-                <Body muted italic>{s.dailyRevealHint}</Body>
-              )}
+      {/* The ritual: today's card, framed, centre stage. */}
+      <Frame padding={space(5)} style={{ marginTop: space(2) }}>
+        <View style={{ alignItems: 'center', gap: space(4) }}>
+          <Kicker>{s.dailyKicker}</Kicker>
+          {daily ? (
+            <TarotCard card={daily.cards[0]} width={150} faceDown={!revealed} onRevealed={() => setRevealed(true)} showName={false} />
+          ) : (
+            <TarotCard width={150} faceDown />
+          )}
+          {daily && revealed ? (
+            <View style={{ alignItems: 'center', gap: 2 }}>
+              <Text style={styles.cardName}>{market.deckNames[daily.cards[0].key]}</Text>
+              {daily.cards[0].reversed ? <Text style={styles.rev}>{market.strings.reading.reversed}</Text> : null}
             </View>
-          </View>
-        ) : (
-          <View style={styles.dailyRow}>
-            <TarotCard width={128} faceDown />
-            <View style={{ flex: 1, gap: space(3) }}>
+          ) : daily ? (
+            <Body muted italic>{s.dailyRevealHint}</Body>
+          ) : (
+            <View style={{ alignSelf: 'stretch', gap: space(2) }}>
               <Button label={s.dailyCta} onPress={drawDaily} loading={loading} />
               {error ? <Text style={styles.error}>{error}</Text> : null}
             </View>
+          )}
+        </View>
+        {daily && revealed ? (
+          <View style={{ marginTop: space(4), gap: space(3) }}>
+            <Ornament width={160} />
+            <Body>{daily.text}</Body>
+            <Text style={styles.tomorrow}>{r.tomorrow(hoursToMidnight())}</Text>
           </View>
-        )}
-        {daily && revealed ? <Body>{daily.text}</Body> : null}
+        ) : null}
+      </Frame>
+
+      {gift ? <GiftCard gift={gift.kind} streak={gift.streak} onUse={useGift} /> : null}
+
+      {/* Streak: the week at a glance, plus what's coming. */}
+      <View style={{ gap: space(3), marginTop: space(2) }}>
+        <View style={styles.streakRow}>
+          <Kicker>{r.weekKicker}</Kicker>
+          <Text style={styles.streakText}>
+            {streak > 0 ? s.streak(streak) : ritual && ritual.best > 1 ? r.best(ritual.best) : ''}
+          </Text>
+        </View>
+        <WeekStrip entries={diary} doneToday={doneToday} />
+        {streak === 0 && ritual && ritual.best > 1 && !doneToday ? (
+          <Body muted italic>{r.broken(ritual.best)}</Body>
+        ) : nextLine ? (
+          <Body muted italic>{nextLine}</Body>
+        ) : null}
+        <Button label={r.diaryLink} variant="link" onPress={() => router.push('/diary')} />
       </View>
 
       <Hairline />
@@ -100,7 +149,7 @@ export default function Home() {
         <Heading size={28}>{s.askTitle}</Heading>
         <Body muted>{s.askBody}</Body>
         <View style={{ marginTop: space(2) }}>
-          <Button label={s.askCta} onPress={() => router.push('/ask')} />
+          <Button label={s.askCta} onPress={() => router.push('/ask')} variant={doneToday ? 'primary' : 'secondary'} />
         </View>
       </View>
 
@@ -108,6 +157,7 @@ export default function Home() {
 
       {/* Specials */}
       <Kicker>{s.specialsKicker}</Kicker>
+      {ritual && ritual.giftSpecials > 0 && !premium ? <Body italic style={{ color: colors.oxblood }}>{r.giftSpecialReady}</Body> : null}
       {market.specials.map((sp) => {
         const thumb = cardByKey(sp.cardKey);
         return (
@@ -127,6 +177,7 @@ export default function Home() {
       })}
 
       {!premium && <Button label={s.premiumCta} variant="link" onPress={() => router.push('/paywall')} />}
+      <Colophon>{r.colophon}</Colophon>
     </Screen>
   );
 }
@@ -135,10 +186,12 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   topLink: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
   date: { fontFamily: fonts.bodyItalic, fontSize: 17, color: colors.inkSoft, textTransform: 'lowercase' },
-  dailyRow: { flexDirection: 'row', gap: space(5), alignItems: 'center' },
-  cardName: { fontFamily: fonts.display, fontSize: 28, color: colors.ink, lineHeight: 32 },
+  cardName: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, lineHeight: 34, textAlign: 'center' },
   rev: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
-  error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 15 },
+  tomorrow: { fontFamily: fonts.caps, fontSize: 14, letterSpacing: 1.2, color: colors.oxblood, textAlign: 'center', marginTop: space(1) },
+  error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 15, textAlign: 'center' },
+  streakRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  streakText: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
   special: { flexDirection: 'row', alignItems: 'center', gap: space(4), paddingVertical: space(2) },
   thumb: { width: 54, height: 54 * 1.68, borderRadius: 3 },
   spTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },

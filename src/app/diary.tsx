@@ -1,0 +1,80 @@
+import { Image } from 'expo-image';
+import { Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Body, Colophon, Heading, Kicker, Ornament, Screen } from '@/components/ui';
+import { cardByKey } from '@/decks';
+import { getDiary, type DiaryEntry } from '@/lib/api';
+import { market } from '@/markets';
+import { colors, fonts, space } from '@/theme';
+
+/** "Caderno de cartas": every daily card the person has opened, newest first. */
+export default function Diary() {
+  const r = market.strings.ritual;
+  const [entries, setEntries] = useState<DiaryEntry[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+
+  useEffect(() => {
+    getDiary(90).then(setEntries);
+  }, []);
+
+  const fmt = new Intl.DateTimeFormat(market.locale, { weekday: 'long', day: 'numeric', month: 'long' });
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: '' }} />
+      <View style={{ alignItems: 'center', gap: space(2) }}>
+        <Kicker>{market.persona.name}</Kicker>
+        <Heading size={34} style={{ textAlign: 'center' }}>{r.diaryTitle}</Heading>
+        {entries && entries.length > 0 ? <Text style={styles.count}>{r.diaryCount(entries.length)}</Text> : null}
+      </View>
+      <Ornament />
+
+      {!entries ? (
+        <ActivityIndicator color={colors.ink} />
+      ) : entries.length === 0 ? (
+        <Body muted italic style={{ textAlign: 'center' }}>{r.diaryEmpty}</Body>
+      ) : (
+        entries.map((e) => {
+          const c = e.cards[0];
+          const def = c ? cardByKey(c.key) : undefined;
+          const isOpen = open === e.id;
+          return (
+            <Pressable key={e.id} onPress={() => setOpen(isOpen ? null : e.id)} style={styles.entry}>
+              <View style={styles.row}>
+                {def ? (
+                  <Image
+                    source={def.image}
+                    style={[styles.thumb, c.reversed && { transform: [{ rotate: '180deg' }] }]}
+                    contentFit="cover"
+                  />
+                ) : null}
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.date}>{fmt.format(new Date(e.created_at))}</Text>
+                  <Text style={styles.name}>
+                    {c ? market.deckNames[c.key] : ''}
+                    {c?.reversed ? <Text style={styles.rev}>{`  ${market.strings.reading.reversed}`}</Text> : null}
+                  </Text>
+                  {!isOpen ? <Text style={styles.preview} numberOfLines={2}>{e.text}</Text> : null}
+                </View>
+              </View>
+              {isOpen ? <Body style={{ marginTop: space(3) }}>{e.text}</Body> : null}
+            </Pressable>
+          );
+        })
+      )}
+      <Colophon>{r.colophon}</Colophon>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  count: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
+  entry: { paddingVertical: space(3), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.inkFaint },
+  row: { flexDirection: 'row', gap: space(4), alignItems: 'center' },
+  thumb: { width: 48, height: 48 * 1.68, borderRadius: 3 },
+  date: { fontFamily: fonts.caps, fontSize: 13, letterSpacing: 1.2, color: colors.oxblood, textTransform: 'lowercase' },
+  name: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
+  rev: { fontFamily: fonts.bodyItalic, fontSize: 15, color: colors.inkSoft },
+  preview: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, lineHeight: 20 },
+});

@@ -38,8 +38,24 @@ function draw(deck: Deck, n: number): Drawn[] {
   return out;
 }
 
-function todayIn(tz: string) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+function todayIn(tz: string, offsetDays = 0) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .format(new Date(Date.now() + offsetDays * 86400000));
+}
+
+/** What a streak day unlocks. Kept generous early (habit forming), sparse later. */
+type Gift = 'question' | 'special';
+function giftFor(day: number): Gift | null {
+  if (day === 3 || day === 14 || day === 21) return 'question';
+  if (day === 7 || (day >= 30 && day % 30 === 0)) return 'special';
+  return null;
+}
+function nextGift(day: number): { in: number; kind: Gift } | null {
+  for (let d = day + 1; d <= day + 31; d++) {
+    const g = giftFor(d);
+    if (g) return { in: d - day, kind: g };
+  }
+  return null;
 }
 
 type Entitlements = { premium: boolean; purchases: Record<string, number>; webSpecials: Record<string, number> };
@@ -158,21 +174,43 @@ Deno.serve(async (req) => {
   }
 
   const who = personal(profile);
+  const yesterday = todayIn(m.timeZone, -1);
+  const liveStreak = profile.daily_date === today || profile.daily_date === yesterday ? profile.streak ?? 0 : 0;
+  const freeLeftOf = (used: number, bonus: number) => Math.max(0, FREE_QUESTIONS - used) + bonus;
+
+  // ---------- Ritual status (home screen) ----------
+  if (body.kind === 'status') {
+    return json({
+      streak: liveStreak,
+      best: profile.best_streak ?? 0,
+      doneToday: profile.daily_date === today,
+      next: nextGift(liveStreak),
+      freeLeft: freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
+      giftSpecials: profile.gift_specials ?? 0,
+    });
+  }
 
   try {
     // ---------- Daily card: free, one per day, cached ----------
     if (body.kind === 'daily') {
       if (profile.daily_date === today && profile.daily_reading_id) {
         const { data: r } = await supabase.from('readings').select('*').eq('id', profile.daily_reading_id).single();
-        if (r) return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text });
+        if (r) return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: liveStreak, gift: null, next: nextGift(liveStreak) });
       }
       const cards = draw('tarot', 1);
       const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
         "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400);
       const { data: r } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
-      await supabase.from('profiles').update({ daily_date: today, daily_reading_id: r!.id }).eq('user_id', user.id);
-      return json({ id: r!.id, cards, positions: [m.dailyPosition], text });
+      const streak = profile.daily_date === yesterday ? (profile.streak ?? 0) + 1 : 1;
+      const gift = giftFor(streak);
+      await supabase.from('profiles').update({
+        daily_date: today, daily_reading_id: r!.id, streak,
+        best_streak: Math.max(streak, profile.best_streak ?? 0),
+        bonus_questions: (profile.bonus_questions ?? 0) + (gift === 'question' ? 1 : 0),
+        gift_specials: (profile.gift_specials ?? 0) + (gift === 'special' ? 1 : 0),
+      }).eq('user_id', user.id);
+      return json({ id: r!.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak) });
     }
 
     const ent = await entitlements(user.id);
@@ -189,7 +227,9 @@ Deno.serve(async (req) => {
       const deck: Deck = body.deck === 'cigano' ? 'cigano' : 'tarot';
       const question = (body.question ?? '').trim().slice(0, 300);
       if (question.length < 8) return json({ error: 'too_short' }, 400);
-      if (!ent.premium && profile.free_questions_used >= FREE_QUESTIONS) return json({ error: 'limit' }, 402);
+      const bonus = profile.bonus_questions ?? 0;
+      const useBonus = !ent.premium && profile.free_questions_used >= FREE_QUESTIONS;
+      if (useBonus && bonus <= 0) return json({ error: 'limit' }, 402);
 
       const positions = m.positions[deck];
       const cards = draw(deck, 3);
@@ -200,11 +240,12 @@ Deno.serve(async (req) => {
       const { data: r } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
       if (!ent.premium) {
-        await supabase.from('profiles').update({ free_questions_used: profile.free_questions_used + 1 }).eq('user_id', user.id);
+        const upd = useBonus ? { bonus_questions: bonus - 1 } : { free_questions_used: profile.free_questions_used + 1 };
+        await supabase.from('profiles').update(upd).eq('user_id', user.id);
       }
       return json({
         id: r!.id, cards, positions, text,
-        freeLeft: ent.premium ? null : Math.max(0, FREE_QUESTIONS - profile.free_questions_used - 1),
+        freeLeft: ent.premium ? null : useBonus ? freeLeftOf(profile.free_questions_used, bonus - 1) : freeLeftOf(profile.free_questions_used + 1, bonus),
       });
     }
 
@@ -212,11 +253,17 @@ Deno.serve(async (req) => {
     if (body.kind === 'special') {
       const sp = body.specialId ? m.specials[body.specialId] : undefined;
       if (!sp) return json({ error: 'bad_request' }, 400);
+      let gifted = false;
       if (!ent.premium) {
         const { count } = await supabase.from('readings').select('id', { count: 'exact', head: true })
           .eq('user_id', user.id).eq('kind', 'special').eq('special_id', body.specialId!).eq('paid', true);
         const owned = (ent.purchases[sp.productId] ?? 0) + (ent.webSpecials[body.specialId!] ?? 0);
-        if ((count ?? 0) >= owned) return json({ error: 'not_purchased' }, 402);
+        if ((count ?? 0) >= owned) {
+          // A streak gift covers one special reading of the person's choice.
+          if ((profile.gift_specials ?? 0) <= 0) return json({ error: 'not_purchased' }, 402);
+          await supabase.from('profiles').update({ gift_specials: profile.gift_specials - 1 }).eq('user_id', user.id);
+          gifted = true;
+        }
       }
       const question = (body.question ?? '').trim().slice(0, 300);
       const cards = draw(sp.deck, sp.positions.length);
@@ -225,7 +272,7 @@ Deno.serve(async (req) => {
         `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
         1800);
       const { data: r } = await supabase.from('readings')
-        .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium, deck: sp.deck, question: question || null, cards, text })
+        .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium && !gifted, deck: sp.deck, question: question || null, cards, text })
         .select('id').single();
       return json({ id: r!.id, cards, positions: sp.positions, text });
     }

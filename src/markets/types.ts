@@ -34,6 +34,8 @@ export type Market = {
   links: { privacy: string; terms: string; storeUrl: string };
   /** Daily notification lines, in the persona's voice. `{name}` is replaced with the user's name. */
   notifications: string[];
+  /** 8pm "rescue" pings, only on days the card wasn't opened. */
+  eveningNotifications: string[];
   strings: {
     onboarding: {
       welcomeTitle: string;
@@ -89,7 +91,25 @@ export type Market = {
       tooShort: string;
     };
     reading: { reversed: string; share: string; again: string; shareFooter: string; signature: string };
-    specials: { buy: string; included: string; open: string; contextPlaceholder: string };
+    specials: { buy: string; included: string; open: string; contextPlaceholder: string; useGift: string };
+    ritual: {
+      weekKicker: string;
+      giftNames: { question: string; special: string };
+      nextGift: (days: number, gift: string, doneToday: boolean) => string;
+      giftTitle: string;
+      giftBody: (streak: number, gift: string) => string;
+      giftUseQuestion: string;
+      giftUseSpecial: string;
+      tomorrow: (hours: number) => string;
+      broken: (best: number) => string;
+      best: (n: number) => string;
+      diaryTitle: string;
+      diaryLink: string;
+      diaryEmpty: string;
+      diaryCount: (n: number) => string;
+      giftSpecialReady: string;
+      colophon: string;
+    };
     paywall: {
       kicker: string;
       title: string;

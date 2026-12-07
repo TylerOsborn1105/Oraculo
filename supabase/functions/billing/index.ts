@@ -42,6 +42,7 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
     },
   },
 };
+const DESCRIPTOR = 'DONA CIDA';
 const TRIAL_DAYS = 3;
 const PASS_DAYS: Partial<Record<Plan, number>> = { pass_month: 31, pass_year: 366 };
 // Pix only exists for BRL; other markets get cards.
@@ -95,7 +96,7 @@ Deno.serve(async (req) => {
       const isSub = plan === 'monthly' || plan === 'yearly';
       const metadata = { user_id: user.id, plan, special_id: body.specialId ?? '', market };
 
-      const session = await stripe<{ url: string; id: string }>('POST', 'checkout/sessions', {
+      const params = {
         mode: isSub ? 'subscription' : 'payment',
         client_reference_id: user.id,
         customer_email: body.email || undefined,
@@ -113,11 +114,20 @@ Deno.serve(async (req) => {
           },
         ],
         subscription_data: isSub ? { metadata, trial_period_days: plan === 'yearly' ? TRIAL_DAYS : undefined } : undefined,
-        payment_intent_data: isSub ? undefined : { metadata },
+        // Card line reads "<prefix>* DONA CIDA"; ignored for Pix.
+        payment_intent_data: isSub ? undefined : { metadata, statement_descriptor_suffix: DESCRIPTOR },
         metadata,
         success_url: `${origin}${path}${sep}checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}${path}${sep}checkout=cancel`,
-      });
+      };
+      let session: { url: string; id: string };
+      try {
+        session = await stripe('POST', 'checkout/sessions', params);
+      } catch (e) {
+        // Never lose a sale over the bank-statement label.
+        if (!String(e).includes('statement_descriptor') || isSub) throw e;
+        session = await stripe('POST', 'checkout/sessions', { ...params, payment_intent_data: { metadata } });
+      }
       return json({ url: session.url });
     }
 

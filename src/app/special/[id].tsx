@@ -16,7 +16,8 @@ import { colors, fonts, radius, space } from '@/theme';
 export default function SpecialScreen() {
   const { id, checkout, session_id: sessionId } = useLocalSearchParams<{ id: string; checkout?: string; session_id?: string }>();
   const sp = market.specials.find((x) => x.id === id);
-  const { premium } = useApp();
+  const { premium, ritual, refreshRitual } = useApp();
+  const hasGift = !premium && (ritual?.giftSpecials ?? 0) > 0;
   const [price, setPrice] = useState<string | null>(null);
   const [context, setContext] = useState('');
   const returning = checkout === 'success' && !!sessionId;
@@ -48,6 +49,7 @@ export default function SpecialScreen() {
       setLoading(true);
       try {
         setReading(await run());
+        if (hasGift) refreshRitual();
       } catch (e) {
         // Not paid yet → buy the one-off reading, then run it.
         if (e instanceof ApiError && e.code === 'not_purchased') {
@@ -66,7 +68,7 @@ export default function SpecialScreen() {
     }
   };
 
-  const cta = premium ? market.strings.specials.open : `${market.strings.specials.buy}${price ? `  ·  ${price}` : ''}`;
+  const cta = premium ? market.strings.specials.open : hasGift ? market.strings.specials.useGift : `${market.strings.specials.buy}${price ? `  ·  ${price}` : ''}`;
 
   return (
     <Screen scroll={!loading}>

@@ -8,7 +8,7 @@ import type { Reading } from '@/lib/api';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 import { TarotCard } from './TarotCard';
-import { Body, Button, Kicker, Ornament, Paper } from './ui';
+import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
 
 /** Cards (face-down, revealed one by one) followed by the persona's letter. */
 export function ReadingView({ reading, question, onAgain }: { reading: Reading; question?: string; onAgain?: () => void }) {
@@ -46,7 +46,7 @@ export function ReadingView({ reading, question, onAgain }: { reading: Reading; 
             width={cardW}
             faceDown
             autoRevealMs={500 + i * 500}
-            label={reading.positions[i]}
+            label={n > 1 ? `${roman(i + 1)} · ${reading.positions[i]}` : reading.positions[i]}
             onRevealed={i === n - 1 ? () => setAllRevealed(true) : undefined}
           />
         ))}
@@ -54,9 +54,7 @@ export function ReadingView({ reading, question, onAgain }: { reading: Reading; 
 
       <View style={{ opacity: allRevealed ? 1 : 0.15, gap: space(3) }}>
         <Ornament />
-        {paragraphs.map((p, i) => (
-          <Body key={i} style={i === 0 ? styles.firstPara : undefined}>{p}</Body>
-        ))}
+        {paragraphs.map((p, i) => (i === 0 ? <DropCapBody key={i} text={p} /> : <Body key={i}>{p}</Body>))}
         <Text style={styles.signature}>{market.strings.reading.signature}</Text>
       </View>
 
@@ -90,7 +88,6 @@ export function ReadingView({ reading, question, onAgain }: { reading: Reading; 
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
-  firstPara: { fontSize: 20, lineHeight: 29 },
   signature: { fontFamily: fonts.displayItalic, color: colors.oxblood, fontSize: 22, marginTop: space(2) },
   offscreen: { position: 'absolute', left: -10000, top: 0 },
   shareCard: { width: 720, height: 1280 },
