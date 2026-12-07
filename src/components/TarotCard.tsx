@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { cardByKey, type DrawnCard } from '@/decks';
 import { market } from '@/markets';
-import { colors, radius, serif } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 type Props = {
   card?: DrawnCard;
@@ -13,31 +14,31 @@ type Props = {
   faceDown?: boolean;
   autoRevealMs?: number;
   label?: string;
+  showName?: boolean;
   onRevealed?: () => void;
 };
 
-const RATIO = 1.62;
+export const CARD_RATIO = 1.68;
 
-export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, onRevealed }: Props) {
+export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, showName = true, onRevealed }: Props) {
   const [revealed, setRevealed] = useState(!faceDown);
   const [flip] = useState(() => new Animated.Value(faceDown ? 0 : 1));
-  const height = width * RATIO;
+  const height = width * CARD_RATIO;
   const def = card ? cardByKey(card.key) : undefined;
 
-  const reveal = () => {
+  const reveal = useCallback(() => {
     if (revealed || !card) return;
     setRevealed(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    Animated.timing(flip, { toValue: 1, duration: 550, useNativeDriver: true }).start(() => onRevealed?.());
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Animated.timing(flip, { toValue: 1, duration: 600, useNativeDriver: true }).start(() => onRevealed?.());
+  }, [revealed, card, flip, onRevealed]);
 
   useEffect(() => {
     if (faceDown && card && autoRevealMs != null) {
       const t = setTimeout(reveal, autoRevealMs);
       return () => clearTimeout(t);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [card?.key]);
+  }, [faceDown, card, autoRevealMs, reveal]);
 
   const [backRot, frontRot] = useMemo(
     () => [
@@ -50,11 +51,11 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
   return (
     <View style={{ width, alignItems: 'center', gap: 6 }}>
       {label ? <Text style={styles.label} numberOfLines={1}>{label}</Text> : null}
-      <Pressable onPress={reveal} style={{ width, height }} accessibilityLabel={def ? market.deckNames[def.key] : 'card'}>
-        <Animated.View style={[styles.face, { width, height, transform: [{ perspective: 800 }, { rotateY: backRot }] }]}>
-          <CardBack />
+      <Pressable onPress={reveal} style={[{ width, height }, styles.shadow]} accessibilityLabel={def ? market.deckNames[def.key] : undefined}>
+        <Animated.View style={[styles.face, { width, height, transform: [{ perspective: 900 }, { rotateY: backRot }] }]}>
+          <CardBack width={width} height={height} />
         </Animated.View>
-        <Animated.View style={[styles.face, { width, height, transform: [{ perspective: 800 }, { rotateY: frontRot }] }]}>
+        <Animated.View style={[styles.face, { width, height, transform: [{ perspective: 900 }, { rotateY: frontRot }] }]}>
           {def ? (
             <Image
               source={def.image}
@@ -64,33 +65,53 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
           ) : null}
         </Animated.View>
       </Pressable>
-      {def && revealed ? (
-        <Text style={styles.name} numberOfLines={2}>
+      {def && revealed && showName ? (
+        <Text style={styles.name} numberOfLines={3}>
           {market.deckNames[def.key]}
-          {card?.reversed ? ` (${market.strings.reading.reversed})` : ''}
+          {card?.reversed ? <Text style={styles.reversed}>{`\n${market.strings.reading.reversed}`}</Text> : null}
         </Text>
       ) : null}
     </View>
   );
 }
 
-function CardBack() {
+/** Engraved card back: paper frame, sunburst and lozenge on oxblood. */
+export function CardBack({ width, height }: { width: number; height: number }) {
+  const cx = width / 2;
+  const cy = height / 2;
+  const r = width * 0.18;
+  const rays = Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12);
   return (
-    <View style={styles.back}>
-      <View style={styles.backInner}>
-        <Text style={styles.backStar}>✦</Text>
-        <Text style={styles.backMoon}>☾</Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.oxblood }}>
+      <Svg width={width} height={height}>
+        <Rect x={5} y={5} width={width - 10} height={height - 10} fill="none" stroke={colors.paper} strokeWidth={1} />
+        <Rect x={9} y={9} width={width - 18} height={height - 18} fill="none" stroke={colors.paper} strokeWidth={0.5} />
+        <G>
+          {rays.map((a, i) => (
+            <Line
+              key={i}
+              x1={cx + Math.cos(a) * r * 1.15}
+              y1={cy + Math.sin(a) * r * 1.15}
+              x2={cx + Math.cos(a) * r * (i % 2 ? 1.6 : 2.1)}
+              y2={cy + Math.sin(a) * r * (i % 2 ? 1.6 : 2.1)}
+              stroke={colors.paper}
+              strokeWidth={0.7}
+            />
+          ))}
+        </G>
+        <Circle cx={cx} cy={cy} r={r} fill="none" stroke={colors.paper} strokeWidth={1} />
+        <Path d={`M ${cx} ${cy - r * 0.6} L ${cx + r * 0.45} ${cy} L ${cx} ${cy + r * 0.6} L ${cx - r * 0.45} ${cy} Z`} fill={colors.paper} />
+        <Circle cx={cx} cy={20} r={1.6} fill={colors.paper} />
+        <Circle cx={cx} cy={height - 20} r={1.6} fill={colors.paper} />
+      </Svg>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  face: { position: 'absolute', top: 0, left: 0, borderRadius: radius.sm, overflow: 'hidden', backfaceVisibility: 'hidden', backgroundColor: colors.surface },
-  back: { flex: 1, backgroundColor: '#2a1b4d', padding: 6 },
-  backInner: { flex: 1, borderWidth: 1.5, borderColor: colors.gold, borderRadius: radius.sm - 4, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  backStar: { color: colors.gold, fontSize: 28 },
-  backMoon: { color: colors.goldDim, fontSize: 22 },
-  label: { color: colors.muted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 1 },
-  name: { color: colors.text, fontSize: 13, textAlign: 'center', fontFamily: serif },
+  face: { position: 'absolute', top: 0, left: 0, borderRadius: 4, overflow: 'hidden', backfaceVisibility: 'hidden', backgroundColor: colors.paperDeep },
+  shadow: { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3, borderRadius: 4 },
+  label: { fontFamily: fonts.caps, color: colors.oxblood, fontSize: 13, letterSpacing: 1 },
+  name: { fontFamily: fonts.bodyMedium, color: colors.ink, fontSize: 15, textAlign: 'center', lineHeight: 19 },
+  reversed: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 13 },
 });

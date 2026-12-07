@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { REVENUECAT_ANDROID_KEY } from './config';
 import { ensureUser } from './supabase';
 
 // RevenueCat needs a development/production build (not Expo Go). We load it lazily so the
@@ -20,7 +21,7 @@ async function load(): Promise<RC | null> {
 }
 
 export async function initPurchases() {
-  const key = Platform.OS === 'android' ? process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY : undefined;
+  const key = Platform.OS === 'android' ? REVENUECAT_ANDROID_KEY : undefined;
   const P = await load();
   if (!P || !key || ready) return;
   try {
@@ -43,7 +44,31 @@ export async function isPremium(): Promise<boolean> {
   }
 }
 
-export type Plan = { id: 'monthly' | 'yearly'; price: string; pkg: unknown };
+export type Plan = {
+  id: 'monthly' | 'yearly';
+  price: string;
+  /** Price per month, formatted, for the yearly plan comparison. */
+  monthlyEquivalent?: string;
+  /** Free-trial length in days, if the store offers one for this plan. */
+  trialDays?: number;
+  pkg: unknown;
+};
+
+type RcProduct = {
+  priceString: string;
+  pricePerMonthString?: string | null;
+  defaultOption?: { freePhase?: { billingPeriod?: { unit?: string; value?: number } } | null } | null;
+};
+
+function trialDays(p: RcProduct): number | undefined {
+  const bp = p.defaultOption?.freePhase?.billingPeriod;
+  if (!bp?.value) return undefined;
+  return bp.unit === 'WEEK' ? bp.value * 7 : bp.unit === 'MONTH' ? bp.value * 30 : bp.value;
+}
+
+function toPlan(id: Plan['id'], pkg: { product: RcProduct }): Plan {
+  return { id, price: pkg.product.priceString, monthlyEquivalent: pkg.product.pricePerMonthString ?? undefined, trialDays: trialDays(pkg.product), pkg };
+}
 
 export async function getPlans(): Promise<Plan[]> {
   const P = await load();
@@ -52,8 +77,8 @@ export async function getPlans(): Promise<Plan[]> {
     const offerings = await P.getOfferings();
     const cur = offerings.current;
     const plans: Plan[] = [];
-    if (cur?.monthly) plans.push({ id: 'monthly', price: cur.monthly.product.priceString, pkg: cur.monthly });
-    if (cur?.annual) plans.push({ id: 'yearly', price: cur.annual.product.priceString, pkg: cur.annual });
+    if (cur?.annual) plans.push(toPlan('yearly', cur.annual as never));
+    if (cur?.monthly) plans.push(toPlan('monthly', cur.monthly as never));
     return plans;
   } catch {
     return [];

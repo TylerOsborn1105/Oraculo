@@ -1,13 +1,16 @@
+import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, TextInput } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { ReadingView } from '@/components/ReadingView';
-import { Body, Button, Card, Screen, Title } from '@/components/ui';
+import { Shuffle } from '@/components/Shuffle';
+import { Body, Button, Heading, Kicker, Ornament, Screen } from '@/components/ui';
+import { cardByKey } from '@/decks';
 import { ApiError, requestReading, type Reading } from '@/lib/api';
 import { buyProduct, getProductPrices } from '@/lib/purchases';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
-import { colors, radius, space } from '@/theme';
+import { colors, fonts, radius, space } from '@/theme';
 
 export default function SpecialScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,23 +27,22 @@ export default function SpecialScreen() {
   }, [sp, premium]);
 
   if (!sp) return null;
-
-  const run = async () => {
-    const body = { kind: 'special' as const, specialId: sp.id, question: context.trim() || undefined };
-    return requestReading(body);
-  };
+  const thumb = cardByKey(sp.cardKey);
+  const run = () => requestReading({ kind: 'special', specialId: sp.id, question: context.trim() || undefined });
 
   const start = async () => {
-    setLoading(true);
     setError(null);
     try {
+      setLoading(true);
       try {
         setReading(await run());
       } catch (e) {
         // Not paid yet → buy the one-off reading, then run it.
         if (e instanceof ApiError && e.code === 'not_purchased') {
+          setLoading(false);
           const ok = await buyProduct(sp.productId);
           if (!ok) return setError(market.strings.paywall.unavailable);
+          setLoading(true);
           setReading(await run());
         } else throw e;
       }
@@ -51,34 +53,47 @@ export default function SpecialScreen() {
     }
   };
 
-  const cta = premium
-    ? market.strings.specials.owned
-    : `${market.strings.specials.buy}${price ? ` · ${price}` : ''}`;
+  const cta = premium ? market.strings.specials.open : `${market.strings.specials.buy}${price ? `  ·  ${price}` : ''}`;
 
   return (
-    <Screen>
-      <Stack.Screen options={{ title: sp.title }} />
-      {reading ? (
+    <Screen scroll={!loading}>
+      <Stack.Screen options={{ title: '' }} />
+      {loading ? (
+        <Shuffle lines={market.strings.onboarding.shuffling} />
+      ) : reading ? (
         <ReadingView reading={reading} />
       ) : (
-        <Card>
-          <Text style={{ fontSize: 40 }}>{sp.emoji}</Text>
-          <Title>{sp.title}</Title>
+        <>
+          <View style={{ alignItems: 'center', gap: space(3) }}>
+            {thumb ? <Image source={thumb.image} style={styles.thumb} contentFit="cover" /> : null}
+            <Kicker>{market.deckLabels[sp.deck]}  ·  {sp.cards}</Kicker>
+            <Heading size={34} style={{ textAlign: 'center' }}>{sp.title}</Heading>
+          </View>
+          <Ornament />
           <Body>{sp.blurb}</Body>
           <TextInput
             value={context}
             onChangeText={setContext}
-            placeholder={market.strings.ask.placeholder}
-            placeholderTextColor={colors.muted}
+            placeholder={market.strings.specials.contextPlaceholder}
+            placeholderTextColor={colors.inkFaint}
             multiline
             maxLength={300}
-            style={{ minHeight: 80, backgroundColor: colors.surfaceHi, color: colors.text, borderRadius: radius.md, padding: space(3), fontSize: 15, textAlignVertical: 'top' }}
+            style={styles.box}
           />
-          {premium ? <Body muted>{market.strings.specials.included}</Body> : null}
-          {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-          <Button label={loading ? market.strings.ask.drawing : cta} onPress={start} loading={loading} />
-        </Card>
+          {premium ? <Body muted italic>{market.strings.specials.included}</Body> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <Button label={cta} onPress={start} />
+        </>
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  thumb: { width: 120, height: 120 * 1.68, borderRadius: 4 },
+  box: {
+    fontFamily: fonts.body, fontSize: 18, color: colors.ink, minHeight: 90, borderWidth: 1, borderColor: colors.ink,
+    borderRadius: radius, padding: space(4), textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.35)',
+  },
+  error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 16 },
+});

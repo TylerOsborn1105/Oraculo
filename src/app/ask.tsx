@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
+import { DeckToggle } from '@/components/DeckToggle';
 import { ReadingView } from '@/components/ReadingView';
+import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
 import { ApiError, requestReading, type Reading } from '@/lib/api';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
-import { colors, radius, space } from '@/theme';
+import { colors, fonts, radius, space } from '@/theme';
 
 export default function Ask() {
   const { premium, freeLeft, setFreeLeft } = useApp();
@@ -24,7 +26,10 @@ export default function Ask() {
     setLoading(true);
     setError(null);
     try {
-      const r = await requestReading({ kind: 'ask', deck, question: question.trim() });
+      const [r] = await Promise.all([
+        requestReading({ kind: 'ask', deck, question: question.trim() }),
+        new Promise((res) => setTimeout(res, 2400)), // let the shuffle breathe
+      ]);
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
       setReading(r);
     } catch (e) {
@@ -40,12 +45,20 @@ export default function Ask() {
     }
   };
 
+  if (loading) {
+    return (
+      <Screen scroll={false}>
+        <Shuffle lines={market.strings.onboarding.shuffling} />
+      </Screen>
+    );
+  }
+
   if (reading) {
     return (
       <Screen>
-        <Body muted>“{question.trim()}”</Body>
         <ReadingView
           reading={reading}
+          question={question.trim()}
           onAgain={() => {
             setReading(null);
             setQuestion('');
@@ -57,38 +70,30 @@ export default function Ask() {
 
   return (
     <Screen>
-      <Text style={styles.label}>{s.chooseDeck}</Text>
-      <View style={styles.row}>
-        {(['tarot', 'cigano'] as DeckId[]).map((d) => (
-          <Pressable key={d} onPress={() => setDeck(d)} style={[styles.chip, deck === d && styles.chipOn]}>
-            <Text style={[styles.chipText, deck === d && { color: colors.bg }]}>{market.deckLabels[d]}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <DeckToggle deck={deck} onChange={setDeck} />
       <TextInput
         value={question}
         onChangeText={setQuestion}
         placeholder={s.placeholder}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.inkFaint}
         multiline
         maxLength={300}
-        style={styles.input}
+        style={styles.box}
+        autoFocus
       />
-      {error ? <Text style={{ color: colors.danger }}>{error}</Text> : null}
-      <Button label={loading ? s.drawing : s.submit} onPress={submit} loading={loading} />
-      <Body muted center>{premium ? s.unlimited : freeLeft > 0 ? s.freeLeft(freeLeft) : market.strings.errors.limit}</Body>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <Button label={s.submit} onPress={submit} />
+      <Body muted italic style={{ textAlign: 'center' }}>
+        {premium ? s.unlimited : freeLeft > 0 ? s.freeLeft(freeLeft) : market.strings.errors.limit}
+      </Body>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { color: colors.muted, fontSize: 14 },
-  row: { flexDirection: 'row', gap: space(3) },
-  chip: { flex: 1, paddingVertical: space(3), borderRadius: radius.lg, borderWidth: 1, borderColor: colors.gold, alignItems: 'center' },
-  chipOn: { backgroundColor: colors.gold },
-  chipText: { color: colors.gold, fontWeight: '700' },
-  input: {
-    minHeight: 120, backgroundColor: colors.surface, color: colors.text, borderRadius: radius.md, padding: space(4),
-    fontSize: 16, textAlignVertical: 'top', borderWidth: 1, borderColor: '#3a2c5e',
+  box: {
+    fontFamily: fonts.body, fontSize: 19, color: colors.ink, minHeight: 140, borderWidth: 1, borderColor: colors.ink,
+    borderRadius: radius, padding: space(4), textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.35)',
   },
+  error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 16 },
 });

@@ -60,12 +60,12 @@ async function entitlements(userId: string): Promise<Entitlements> {
   return { premium, purchases };
 }
 
-async function askClaude(m: ServerMarket, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number) {
+async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number) {
   const layout = cards
     .map((c, i) => `${i + 1}. ${positions[i]}: ${c.en}${c.reversed ? ' (reversed)' : ''}`)
     .join('\n');
   const system = `${m.persona}\n\n${RULES}\n\nSafety: ${m.crisis}\n\nAlways reply in ${m.language}.`;
-  const user = `Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}`;
+  const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}`;
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -80,6 +80,32 @@ async function askClaude(m: ServerMarket, deckLabel: string, positions: string[]
   return (data.content ?? []).map((b: { type: string; text?: string }) => (b.type === 'text' ? b.text : '')).join('').trim();
 }
 
+const SIGNS: [number, number, string][] = [
+  [1, 20, 'Capricorn'], [2, 19, 'Aquarius'], [3, 20, 'Pisces'], [4, 20, 'Aries'], [5, 21, 'Taurus'], [6, 21, 'Gemini'],
+  [7, 22, 'Cancer'], [8, 23, 'Leo'], [9, 23, 'Virgo'], [10, 23, 'Libra'], [11, 22, 'Scorpio'], [12, 22, 'Sagittarius'], [12, 31, 'Capricorn'],
+];
+function sunSign(iso: string | null): string | null {
+  if (!iso) return null;
+  const [, m, d] = iso.split('-').map(Number);
+  for (const [mm, dd, name] of SIGNS) if (m < mm || (m === mm && d <= dd)) return name;
+  return 'Capricorn';
+}
+
+const FOCUS: Record<string, string> = { love: 'love life', work: 'work and money', family: 'family', self: 'themselves and their own path' };
+const REL: Record<string, string> = { single: 'single', dating: 'seeing someone', committed: 'in a committed relationship', complicated: "in a complicated situation" };
+
+type Profile = { first_name?: string | null; birth_date?: string | null; focus?: string | null; relationship?: string | null };
+
+function personal(p: Profile): string {
+  const bits: string[] = [];
+  if (p.first_name) bits.push(`Their name is ${p.first_name}; use it once, naturally.`);
+  const sign = sunSign(p.birth_date ?? null);
+  if (sign) bits.push(`Sun sign: ${sign} (you may mention it briefly if it fits).`);
+  if (p.focus && FOCUS[p.focus]) bits.push(`Right now they care most about their ${FOCUS[p.focus]}.`);
+  if (p.relationship && REL[p.relationship]) bits.push(`They are ${REL[p.relationship]}.`);
+  return bits.length ? `About the person:\n${bits.join('\n')}` : '';
+}
+
 const DECK_LABEL: Record<Deck, string> = { tarot: 'Rider-Waite-Smith Tarot', cigano: 'Baralho Cigano (Lenormand, 36 cards)' };
 
 Deno.serve(async (req) => {
@@ -91,7 +117,7 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'auth' }, 401);
 
-  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string };
+  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile };
   try {
     body = await req.json();
   } catch {
@@ -105,6 +131,21 @@ Deno.serve(async (req) => {
   const profile = existing ?? { user_id: user.id, market: marketId, free_questions_used: 0, daily_date: null, daily_reading_id: null };
   if (!existing) await supabase.from('profiles').insert(profile);
 
+  // ---------- Save onboarding answers ----------
+  if (body.kind === 'profile') {
+    const p = body.profile ?? {};
+    const clean = {
+      first_name: typeof p.first_name === 'string' ? p.first_name.trim().slice(0, 40) || null : null,
+      birth_date: typeof p.birth_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.birth_date) ? p.birth_date : null,
+      focus: p.focus && FOCUS[p.focus] ? p.focus : null,
+      relationship: p.relationship && REL[p.relationship] ? p.relationship : null,
+    };
+    const { error } = await supabase.from('profiles').update(clean).eq('user_id', user.id);
+    return json({ ok: !error }, error ? 500 : 200);
+  }
+
+  const who = personal(profile);
+
   try {
     // ---------- Daily card: free, one per day, cached ----------
     if (body.kind === 'daily') {
@@ -113,7 +154,7 @@ Deno.serve(async (req) => {
         if (r) return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text });
       }
       const cards = draw('tarot', 1);
-      const text = await askClaude(m, DECK_LABEL.tarot, [m.dailyPosition], cards,
+      const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
         "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400);
       const { data: r } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
@@ -140,7 +181,7 @@ Deno.serve(async (req) => {
       const positions = m.positions[deck];
       const cards = draw(deck, 3);
       const words = ent.premium ? '220-300' : '160-220';
-      const text = await askClaude(m, DECK_LABEL[deck], positions, cards,
+      const text = await askClaude(m, who, DECK_LABEL[deck], positions, cards,
         `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer and one piece of advice. ${words} words.`,
         ent.premium ? 900 : 700);
       const { data: r } = await supabase.from('readings')
@@ -166,7 +207,7 @@ Deno.serve(async (req) => {
       const question = (body.question ?? '').trim().slice(0, 300);
       const cards = draw(sp.deck, sp.positions.length);
       const month = new Intl.DateTimeFormat('en', { timeZone: m.timeZone, month: 'long', year: 'numeric' }).format(new Date());
-      const text = await askClaude(m, DECK_LABEL[sp.deck], sp.positions, cards,
+      const text = await askClaude(m, who, DECK_LABEL[sp.deck], sp.positions, cards,
         `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
         1800);
       const { data: r } = await supabase.from('readings')

@@ -4,11 +4,12 @@ A Play Store–ready Android app: an AI tarot reader with a local persona, built
 translation job, not a rebuild. It launches in Brazil as **Dona Cida**, and Mexico (**Doña Lupe**) is already drafted.
 
 **What's in it**
-- A free daily card and one free question, then a paywall
+- A Nebula-style onboarding: name, birthday, what's on your mind, relationship status, a notification opt-in, then a **free first reading** and a paywall with a 3-day trial
+- A daily card with a streak, and 8am notifications in Dona Cida's voice (a different line each day)
 - Ask a question with a 3-card spread, in Tarot or Baralho Cigano
 - 3 special readings (Love, 12 Months, Abre-Caminhos), bought one at a time or included in Premium
 - Premium subscription: monthly or yearly
-- Age gate (18+), entertainment disclaimer, in-app data deletion (Google Play requires it), and a Share button that seeds TikTok/WhatsApp
+- Age check (18+) inside onboarding, entertainment disclaimer, in-app data deletion (Google Play requires it), and sharing as an image card for WhatsApp, Instagram and TikTok
 - Card art: the public-domain Rider-Waite-Smith deck (1909) and the original Lenormand "Game of Hope" sheet (1799)
 
 **Stack:** Expo (React Native) · Supabase (anonymous auth, Postgres, edge functions) · Claude Haiku · RevenueCat (Google Play Billing)
@@ -52,6 +53,7 @@ Mexico (`es-MX`) is already done through step 4. Have a native speaker read it, 
 | RevenueCat | Free up to $2.5k/mo in revenue | Handles Google Play purchases |
 
 ### 2. Backend (Supabase)
+The live project is `oraculo` (ref `csmekqfbekigmgmmpsgw`, São Paulo). Its tables and both functions are already deployed. To redeploy:
 ```bash
 npm install -g supabase            # or: npx supabase ...
 supabase login
@@ -65,7 +67,7 @@ In the Supabase dashboard, go to **Authentication → Sign In / Providers** and 
 Optional server settings: `FREE_QUESTIONS` (default 1), `PREMIUM_DAILY_CAP` (default 40) and `ANTHROPIC_MODEL`.
 
 ### 3. App config
-Copy `.env.example` to `.env`, then fill in your Supabase URL, anon key and RevenueCat Android key.
+The Supabase URL and publishable key are already in `src/lib/config.ts` (they're public by design). The only key left to add is RevenueCat's: set `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (in `.env` for local work, or with `eas env:create` for builds).
 Before the first upload, decide on the **package name** in `app.json` (`com.oraculoapps.cartas`). You can't change it after that.
 
 ### 4. Products (Play Console → Monetize)
@@ -100,6 +102,12 @@ They need an Android phone and a Gmail address. Add their emails to the closed-t
 They have to keep the app installed and open it now and then. Google checks that they actually use it.
 
 ---
+
+## Design rules (so it doesn't look AI-built)
+- Palette: paper `#F3EBDD`, ink `#211B17`, oxblood `#7E2A26`. **No purple, no gradients.**
+- Type: IM Fell English for display, IM Fell English SC for labels, EB Garamond for body.
+- No emoji in the UI. Use the SVG ornaments, the card art and the 1799 portrait.
+- Left-aligned editorial text, hairline rules instead of boxed cards, 3px corners.
 
 ## Developing
 ```bash

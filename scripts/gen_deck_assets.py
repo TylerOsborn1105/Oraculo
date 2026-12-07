@@ -87,12 +87,21 @@ for k, en in cigano_cards():
 lines.append("];\n")
 write("src/decks/generated.ts", "\n".join(lines))
 
-# Server deck file
-srv = {"tarot": [{"key": k, "en": en} for k, en in tarot_cards()],
-       "cigano": [{"key": k, "en": en} for k, en in cigano_cards()]}
-write("supabase/functions/_shared/decks.ts",
-      HEADER + "export const DECKS: Record<'tarot' | 'cigano', { key: string; en: string }[]> = "
-      + json.dumps(srv, ensure_ascii=False, indent=2) + ";\n")
+# Server deck file (compact: names are rebuilt from short lists)
+srv = (HEADER
+       + f"const MAJORS = {json.dumps(MAJORS_EN)};\n"
+       + f"const RANKS = {json.dumps(RANKS_EN)};\n"
+       + "const SUITS: [string, string][] = [['wands', 'Wands'], ['cups', 'Cups'], ['swords', 'Swords'], ['pentacles', 'Pentacles']];\n"
+       + f"const CIGANO = {json.dumps(CIGANO_EN)};\n\n"
+       + "const pad = (n: number) => String(n).padStart(2, '0');\n"
+       + "export const DECKS: Record<'tarot' | 'cigano', { key: string; en: string }[]> = {\n"
+       + "  tarot: [\n"
+       + "    ...MAJORS.map((en, i) => ({ key: `major_${pad(i)}`, en })),\n"
+       + "    ...SUITS.flatMap(([s, S]) => RANKS.map((r, i) => ({ key: `${s}_${pad(i + 1)}`, en: `${r} of ${S}` }))),\n"
+       + "  ],\n"
+       + "  cigano: CIGANO.map((en, i) => ({ key: `cigano_${pad(i + 1)}`, en: `${i + 1}. ${en}` })),\n"
+       + "};\n")
+write("supabase/functions/_shared/decks.ts", srv)
 
 # Localized names per market
 for loc, n in NAMES.items():

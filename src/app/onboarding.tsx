@@ -1,0 +1,277 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ReadingView } from '@/components/ReadingView';
+import { Shuffle } from '@/components/Shuffle';
+import { DeckToggle } from '@/components/DeckToggle';
+import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
+import type { DeckId } from '@/decks';
+import { ApiError, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
+import { askPermission, scheduleDaily } from '@/lib/notifications';
+import { maskDate, parseBirthDate } from '@/lib/profile';
+import { useApp } from '@/lib/state';
+import { market, type Focus, type Relationship } from '@/markets';
+import { colors, fonts, radius, space } from '@/theme';
+
+const STEPS = ['welcome', 'age', 'name', 'birth', 'focus', 'rel', 'question', 'notif', 'shuffle', 'reading'] as const;
+type Step = (typeof STEPS)[number];
+const MIN_SHUFFLE_MS = 3800;
+
+export default function Onboarding() {
+  const s = market.strings.onboarding;
+  const { profile, updateProfile, setFreeLeft } = useApp();
+  const [step, setStep] = useState<Step>(profile.ageOk ? 'name' : 'welcome');
+  const [denied, setDenied] = useState(false);
+  const [name, setName] = useState(profile.name ?? '');
+  const [birth, setBirth] = useState('');
+  const [birthError, setBirthError] = useState(false);
+  const [focus, setFocus] = useState<Focus | undefined>(profile.focus);
+  const [rel, setRel] = useState<Relationship | undefined>(profile.relationship);
+  const [question, setQuestion] = useState('');
+  const [deck, setDeck] = useState<DeckId>('tarot');
+  const [reading, setReading] = useState<Reading | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const idx = STEPS.indexOf(step);
+  const go = (to: Step) => setStep(to);
+  const back = () => idx > 0 && !['shuffle', 'reading'].includes(step) && setStep(STEPS[idx - 1]);
+
+  const drawFirstReading = async () => {
+    setStep('shuffle');
+    setError(null);
+    const birthIso = parseBirthDate(birth) ?? undefined;
+    await updateProfile({ name: name.trim(), birthDate: birthIso, focus, relationship: rel });
+    const started = Date.now();
+    try {
+      await saveRemoteProfile({ first_name: name.trim(), birth_date: birthIso, focus, relationship: rel });
+      const r = await requestReading({ kind: 'ask', deck, question: question.trim() });
+      await new Promise((res) => setTimeout(res, Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started))));
+      if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
+      setReading(r);
+      await updateProfile({ onboarded: true });
+      setStep('reading');
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : 'generic';
+      setError(code === 'network' ? market.strings.errors.network : market.strings.errors.generic);
+    }
+  };
+
+  // ---------- Steps ----------
+  if (step === 'welcome') {
+    return (
+      <Screen edges={['top', 'bottom']} scroll={false}>
+        <View style={styles.center}>
+          <Portrait size={150} />
+          <Kicker>{market.persona.title}</Kicker>
+          <Heading size={40} style={{ textAlign: 'center' }}>{s.welcomeTitle}</Heading>
+          <Ornament />
+          <Body style={{ textAlign: 'center' }}>{s.welcomeBody}</Body>
+        </View>
+        <Button label={s.start} onPress={() => go('age')} />
+      </Screen>
+    );
+  }
+
+  if (step === 'shuffle') {
+    return (
+      <Screen edges={['top', 'bottom']} scroll={false}>
+        <View style={styles.center}>
+          {error ? (
+            <>
+              <Body style={{ textAlign: 'center' }}>{error}</Body>
+              <Button label={s.next} onPress={drawFirstReading} />
+            </>
+          ) : (
+            <Shuffle lines={s.shuffling} />
+          )}
+        </View>
+      </Screen>
+    );
+  }
+
+  if (step === 'reading' && reading) {
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <Kicker>{market.persona.name}</Kicker>
+        <ReadingView reading={reading} question={question.trim()} />
+        <Button
+          label={s.afterReading}
+          onPress={() => router.replace({ pathname: '/paywall', params: { from: 'onboarding' } })}
+        />
+      </Screen>
+    );
+  }
+
+  const nameOk = name.trim().length >= 2;
+  const birthOk = birth.length === 10;
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen edges={['top', 'bottom']}>
+        <Progress index={idx} total={STEPS.length - 2} onBack={idx > 1 ? back : undefined} />
+
+        {step === 'age' && (
+          <>
+            <Heading>{s.ageTitle}</Heading>
+            <Body>{denied ? s.ageDenied : s.ageBody}</Body>
+            {!denied && (
+              <View style={styles.choices}>
+                <Button
+                  label={s.ageYes}
+                  onPress={async () => {
+                    await updateProfile({ ageOk: true });
+                    go('name');
+                  }}
+                />
+                <Button label={s.ageNo} variant="secondary" onPress={() => setDenied(true)} />
+              </View>
+            )}
+          </>
+        )}
+
+        {step === 'name' && (
+          <>
+            <Heading>{s.nameTitle}</Heading>
+            <TextInput
+              autoFocus
+              value={name}
+              onChangeText={setName}
+              placeholder={s.namePlaceholder}
+              placeholderTextColor={colors.inkFaint}
+              autoCapitalize="words"
+              autoComplete="given-name"
+              returnKeyType="next"
+              onSubmitEditing={() => nameOk && go('birth')}
+              style={styles.line}
+              maxLength={40}
+            />
+            <Button label={s.next} onPress={() => go('birth')} disabled={!nameOk} />
+          </>
+        )}
+
+        {step === 'birth' && (
+          <>
+            <Heading>{s.birthTitle}</Heading>
+            <Body muted>{s.birthHint}</Body>
+            <TextInput
+              autoFocus
+              value={birth}
+              onChangeText={(t) => {
+                setBirthError(false);
+                setBirth(maskDate(t));
+              }}
+              placeholder={s.birthPlaceholder}
+              placeholderTextColor={colors.inkFaint}
+              keyboardType="number-pad"
+              style={styles.line}
+            />
+            {birthError ? <Text style={styles.error}>{s.birthInvalid}</Text> : null}
+            <Button
+              label={s.next}
+              disabled={!birthOk}
+              onPress={() => (parseBirthDate(birth) ? go('focus') : setBirthError(true))}
+            />
+          </>
+        )}
+
+        {step === 'focus' && (
+          <>
+            <Heading>{s.focusTitle}</Heading>
+            <View style={styles.choices}>
+              {(Object.keys(s.focus) as Focus[]).map((f) => (
+                <Choice key={f} label={s.focus[f]} selected={focus === f} onPress={() => { setFocus(f); setTimeout(() => go('rel'), 180); }} />
+              ))}
+            </View>
+          </>
+        )}
+
+        {step === 'rel' && (
+          <>
+            <Heading>{s.relTitle}</Heading>
+            <View style={styles.choices}>
+              {(Object.keys(s.rel) as Relationship[]).map((r) => (
+                <Choice key={r} label={s.rel[r]} selected={rel === r} onPress={() => { setRel(r); setTimeout(() => go('question'), 180); }} />
+              ))}
+            </View>
+          </>
+        )}
+
+        {step === 'question' && (
+          <>
+            <Heading>{s.questionTitle(name.trim().split(' ')[0])}</Heading>
+            <Body muted>{s.questionHint}</Body>
+            <DeckToggle deck={deck} onChange={setDeck} />
+            <TextInput
+              value={question}
+              onChangeText={setQuestion}
+              placeholder={market.strings.ask.placeholder}
+              placeholderTextColor={colors.inkFaint}
+              multiline
+              maxLength={300}
+              style={styles.box}
+            />
+            <View style={{ gap: space(2) }}>
+              {(s.suggestions[focus ?? 'self'] ?? []).map((q) => (
+                <Pressable key={q} onPress={() => setQuestion(q)}>
+                  <Text style={styles.suggestion}>— {q}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Button label={s.next} onPress={() => go('notif')} disabled={question.trim().length < 8} />
+          </>
+        )}
+
+        {step === 'notif' && (
+          <>
+            <Heading>{s.notifTitle}</Heading>
+            <Body>{s.notifBody}</Body>
+            <View style={styles.choices}>
+              <Button
+                label={s.notifYes}
+                onPress={async () => {
+                  const ok = await askPermission();
+                  await updateProfile({ notifications: ok });
+                  if (ok) await scheduleDaily(name.trim());
+                  drawFirstReading();
+                }}
+              />
+              <Button label={s.notifNo} variant="link" onPress={drawFirstReading} />
+            </View>
+          </>
+        )}
+      </Screen>
+    </KeyboardAvoidingView>
+  );
+}
+
+function Progress({ index, total, onBack }: { index: number; total: number; onBack?: () => void }) {
+  return (
+    <View style={styles.progressRow}>
+      <Pressable onPress={onBack} hitSlop={16} style={{ width: 28, opacity: onBack ? 1 : 0 }} disabled={!onBack}>
+        <Text style={{ fontSize: 26, color: colors.ink, fontFamily: fonts.body }}>‹</Text>
+      </Pressable>
+      <View style={styles.progressTrack}>
+        <View style={[styles.progressFill, { width: `${Math.min(100, (index / total) * 100)}%` }]} />
+      </View>
+      <View style={{ width: 28 }} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(4) },
+  choices: { gap: space(3), marginTop: space(2) },
+  line: {
+    fontFamily: fonts.display, fontSize: 30, color: colors.ink, borderBottomWidth: 1, borderBottomColor: colors.ink,
+    paddingVertical: space(2), marginVertical: space(2),
+  },
+  box: {
+    fontFamily: fonts.body, fontSize: 19, color: colors.ink, minHeight: 120, borderWidth: 1, borderColor: colors.ink,
+    borderRadius: radius, padding: space(4), textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.35)',
+  },
+  suggestion: { fontFamily: fonts.bodyItalic, fontSize: 18, color: colors.oxblood },
+  error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 16 },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), marginBottom: space(4) },
+  progressTrack: { flex: 1, height: 2, backgroundColor: colors.paperEdge },
+  progressFill: { height: 2, backgroundColor: colors.oxblood },
+});

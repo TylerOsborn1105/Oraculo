@@ -1,44 +1,101 @@
+import * as Sharing from 'expo-sharing';
+import { Image } from 'expo-image';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import { cardByKey } from '@/decks';
 import type { Reading } from '@/lib/api';
 import { market } from '@/markets';
-import { colors, serif, space } from '@/theme';
+import { colors, fonts, space } from '@/theme';
 import { TarotCard } from './TarotCard';
-import { Button, Card } from './ui';
+import { Body, Button, Kicker, Ornament, Paper } from './ui';
 
-/** Cards (face-down, revealed one by one) followed by Dona Cida's reading. */
-export function ReadingView({ reading, onAgain }: { reading: Reading; onAgain?: () => void }) {
+/** Cards (face-down, revealed one by one) followed by the persona's letter. */
+export function ReadingView({ reading, question, onAgain }: { reading: Reading; question?: string; onAgain?: () => void }) {
   const { width } = useWindowDimensions();
   const n = reading.cards.length;
   const perRow = n <= 3 ? n : n <= 6 ? 3 : 4;
-  const cardW = Math.min(150, (width - space(10) - space(3) * (perRow - 1)) / perRow);
+  const gap = space(3);
+  const cardW = Math.min(140, (width - space(12) - gap * (perRow - 1)) / perRow);
+  const [allRevealed, setAllRevealed] = useState(false);
+  const shareRef = useRef<ComponentRef<typeof View>>(null);
+  const paragraphs = reading.text.split(/\n+/).filter(Boolean);
 
-  const share = () => {
+  const share = async () => {
+    try {
+      const uri = await captureRef(shareRef as never, { format: 'png', quality: 1 });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: market.strings.reading.share });
+        return;
+      }
+    } catch {
+      /* fall back to text */
+    }
     const names = reading.cards.map((c) => market.deckNames[c.key]).join(' · ');
-    const excerpt = reading.text.length > 280 ? `${reading.text.slice(0, 280).trim()}…` : reading.text;
-    Share.share({ message: `${names}\n\n${excerpt}\n\n${market.strings.reading.shareFooter}\n${market.links.storeUrl}` }).catch(() => {});
+    Share.share({ message: `${names}\n\n${market.strings.reading.shareFooter}\n${market.links.storeUrl}` }).catch(() => {});
   };
 
   return (
     <View style={{ gap: space(5) }}>
-      <View style={styles.grid}>
+      {question ? <Body italic muted>“{question}”</Body> : null}
+      <View style={[styles.grid, { gap }]}>
         {reading.cards.map((c, i) => (
-          <TarotCard key={`${reading.id}-${i}`} card={c} width={cardW} faceDown autoRevealMs={400 + i * 450} label={reading.positions[i]} />
+          <TarotCard
+            key={`${reading.id}-${i}`}
+            card={c}
+            width={cardW}
+            faceDown
+            autoRevealMs={500 + i * 500}
+            label={reading.positions[i]}
+            onRevealed={i === n - 1 ? () => setAllRevealed(true) : undefined}
+          />
         ))}
       </View>
-      <Card>
-        <Text style={styles.persona}>
-          {market.persona.emoji} {market.persona.name}
-        </Text>
-        <Text style={styles.text}>{reading.text}</Text>
-      </Card>
-      <Button label={market.strings.reading.share} onPress={share} />
-      {onAgain ? <Button label={market.strings.reading.again} variant="ghost" onPress={onAgain} /> : null}
+
+      <View style={{ opacity: allRevealed ? 1 : 0.15, gap: space(3) }}>
+        <Ornament />
+        {paragraphs.map((p, i) => (
+          <Body key={i} style={i === 0 ? styles.firstPara : undefined}>{p}</Body>
+        ))}
+        <Text style={styles.signature}>{market.strings.reading.signature}</Text>
+      </View>
+
+      <Button label={market.strings.reading.share} onPress={share} variant="secondary" />
+      {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
+
+      {/* Off-screen share card (rendered, captured as an image for WhatsApp/Instagram stories). */}
+      <View style={styles.offscreen} pointerEvents="none">
+        <View ref={shareRef} collapsable={false} style={styles.shareCard}>
+          <Paper style={{ padding: 36, gap: 22 }}>
+            <Kicker style={{ textAlign: 'center' }}>{market.persona.name}</Kicker>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 14 }}>
+              {reading.cards.slice(0, 3).map((c, i) => {
+                const def = cardByKey(c.key);
+                return def ? (
+                  <Image key={i} source={def.image} style={{ width: 170, height: 170 * 1.68, borderRadius: 4, transform: [{ rotate: c.reversed ? '180deg' : '0deg' }] }} />
+                ) : null;
+              })}
+            </View>
+            <Text style={styles.shareNames}>{reading.cards.slice(0, 3).map((c) => market.deckNames[c.key]).join('  ·  ')}</Text>
+            {question ? <Text style={styles.shareQuestion}>“{question}”</Text> : null}
+            <Text style={styles.shareText} numberOfLines={7}>{paragraphs[0]}</Text>
+            <Ornament width={260} />
+            <Text style={styles.shareFooter}>{market.strings.reading.shareFooter}</Text>
+          </Paper>
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space(3) },
-  persona: { color: colors.gold, fontFamily: serif, fontSize: 18, fontWeight: '700' },
-  text: { color: colors.text, fontSize: 16, lineHeight: 25 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  firstPara: { fontSize: 20, lineHeight: 29 },
+  signature: { fontFamily: fonts.displayItalic, color: colors.oxblood, fontSize: 22, marginTop: space(2) },
+  offscreen: { position: 'absolute', left: -10000, top: 0 },
+  shareCard: { width: 720, height: 1280 },
+  shareNames: { fontFamily: fonts.bodyMedium, fontSize: 26, color: colors.ink, textAlign: 'center' },
+  shareQuestion: { fontFamily: fonts.bodyItalic, fontSize: 28, color: colors.inkSoft, textAlign: 'center' },
+  shareText: { fontFamily: fonts.body, fontSize: 30, lineHeight: 42, color: colors.ink },
+  shareFooter: { fontFamily: fonts.caps, fontSize: 24, color: colors.oxblood, textAlign: 'center', letterSpacing: 1.5 },
 });

@@ -7,43 +7,76 @@ import type { DeckId } from '@/decks';
  * supabase/functions/_shared/markets.ts. No screen code changes.
  */
 export type MarketId = 'pt-BR' | 'es-MX';
+export type Focus = 'love' | 'work' | 'family' | 'self';
+export type Relationship = 'single' | 'dating' | 'committed' | 'complicated';
+export type PartOfDay = 'morning' | 'afternoon' | 'night';
 
 export type Special = {
   id: string;
-  /** Google Play in-app product id (consumable). Same id can be reused across markets. */
+  /** Google Play in-app product id (consumable). Same id across markets. */
   productId: string;
   deck: DeckId;
   cards: number;
-  emoji: string;
+  /** Card shown as the thumbnail for this reading. */
+  cardKey: string;
   title: string;
   blurb: string;
-  positions: string[];
 };
 
 export type Market = {
   id: MarketId;
-  persona: {
-    name: string;
-    title: string;
-    emoji: string;
-    greeting: (partOfDay: 'morning' | 'afternoon' | 'night') => string;
-  };
+  /** BCP-47 tag used for date formatting. */
+  locale: string;
+  persona: { name: string; title: string };
   deckNames: Record<string, string>;
   deckLabels: Record<DeckId, string>;
-  positions: Record<DeckId, string[]>;
   specials: Special[];
   links: { privacy: string; terms: string; storeUrl: string };
+  /** Daily notification lines, in the persona's voice. `{name}` is replaced with the user's name. */
+  notifications: string[];
   strings: {
-    ageGate: { title: string; body: string; confirm: string; deny: string; denied: string };
+    onboarding: {
+      welcomeTitle: string;
+      welcomeBody: string;
+      start: string;
+      ageTitle: string;
+      ageBody: string;
+      ageYes: string;
+      ageNo: string;
+      ageDenied: string;
+      nameTitle: string;
+      namePlaceholder: string;
+      birthTitle: string;
+      birthHint: string;
+      birthPlaceholder: string;
+      birthInvalid: string;
+      focusTitle: string;
+      focus: Record<Focus, string>;
+      relTitle: string;
+      rel: Record<Relationship, string>;
+      questionTitle: (name: string) => string;
+      questionHint: string;
+      suggestions: Record<Focus, string[]>;
+      notifTitle: string;
+      notifBody: string;
+      notifYes: string;
+      notifNo: string;
+      shuffling: string[];
+      next: string;
+      afterReading: string;
+    };
     home: {
-      dailyTitle: string;
+      greeting: (part: PartOfDay, name?: string) => string;
+      streak: (days: number) => string;
+      dailyKicker: string;
       dailyCta: string;
       dailyRevealHint: string;
+      askKicker: string;
       askTitle: string;
       askBody: string;
       askCta: string;
-      specialsTitle: string;
-      premiumBadge: string;
+      specialsKicker: string;
+      premiumCta: string;
     };
     ask: {
       title: string;
@@ -55,14 +88,20 @@ export type Market = {
       unlimited: string;
       tooShort: string;
     };
-    reading: { yourCards: string; reversed: string; share: string; again: string; shareFooter: string };
-    specials: { buy: string; included: string; owned: string };
+    reading: { reversed: string; share: string; again: string; shareFooter: string; signature: string };
+    specials: { buy: string; included: string; open: string; contextPlaceholder: string };
     paywall: {
+      kicker: string;
       title: string;
       subtitle: string;
       bullets: string[];
+      timeline: [string, string][];
+      trialLine: (price: string) => string;
+      ctaTrial: string;
+      cta: string;
       monthly: string;
       yearly: string;
+      perMonth: (price: string) => string;
       bestValue: string;
       restore: string;
       restored: string;
@@ -75,6 +114,9 @@ export type Market = {
       title: string;
       disclaimerTitle: string;
       disclaimer: string;
+      notifications: string;
+      notificationsOn: string;
+      notificationsOff: string;
       privacy: string;
       terms: string;
       restore: string;

@@ -3,7 +3,7 @@ import esMX from './es-MX';
 import ptBR from './pt-BR';
 import type { Market, MarketId } from './types';
 
-export type { Market, MarketId, Special } from './types';
+export type { Focus, Market, MarketId, PartOfDay, Relationship, Special } from './types';
 
 /** Register markets here. LAUNCH_MARKETS controls which ones users can actually get. */
 const MARKETS: Record<MarketId, Market> = { 'pt-BR': ptBR, 'es-MX': esMX };

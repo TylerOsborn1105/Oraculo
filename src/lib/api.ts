@@ -53,3 +53,12 @@ export async function deleteMyData(): Promise<boolean> {
   await supabase.auth.signOut().catch(() => {});
   return true;
 }
+
+export async function saveRemoteProfile(p: { first_name?: string; birth_date?: string; focus?: string; relationship?: string }) {
+  try {
+    await ensureUser();
+    await supabase.functions.invoke('reading', { body: { kind: 'profile', market: market.id, profile: p } });
+  } catch {
+    /* personalisation is best-effort */
+  }
+}

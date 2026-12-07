@@ -1,14 +1,24 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Body, Button, Screen, Title } from '@/components/ui';
+import Svg, { Path } from 'react-native-svg';
+import { Body, Button, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
-import { colors, radius, space } from '@/theme';
+import { colors, fonts, radius, space } from '@/theme';
+
+function Lozenge({ color = colors.oxblood }: { color?: string }) {
+  return (
+    <Svg width={10} height={14} style={{ marginTop: 7 }}>
+      <Path d="M5 1 L9 7 L5 13 L1 7 Z" fill={color} />
+    </Svg>
+  );
+}
 
 export default function Paywall() {
   const s = market.strings.paywall;
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const { refreshPremium } = useApp();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [selected, setSelected] = useState<Plan['id']>('yearly');
@@ -22,15 +32,18 @@ export default function Paywall() {
     });
   }, []);
 
+  const leave = () => (from === 'onboarding' || !router.canGoBack() ? router.replace('/') : router.back());
+  const plan = plans?.find((p) => p.id === selected);
+  const hasTrial = !!plan?.trialDays;
+
   const buy = async () => {
-    const plan = plans?.find((p) => p.id === selected);
     if (!plan) return setMsg(s.unavailable);
     setBusy(true);
     const ok = await buyPlan(plan);
     setBusy(false);
     if (ok) {
       await refreshPremium();
-      router.back();
+      leave();
     }
   };
 
@@ -40,54 +53,100 @@ export default function Paywall() {
     await refreshPremium();
     setBusy(false);
     setMsg(ok ? s.restored : s.nothingToRestore);
-    if (ok) router.back();
+    if (ok) leave();
   };
 
   return (
-    <Screen>
-      <View style={{ alignItems: 'center', gap: space(2), marginTop: space(8) }}>
-        <Text style={{ fontSize: 52 }}>{market.persona.emoji}</Text>
-        <Title>{s.title}</Title>
-        <Body muted center>{s.subtitle}</Body>
+    <Screen edges={['top', 'bottom']}>
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+        <Pressable onPress={leave} hitSlop={16} accessibilityLabel={s.close}>
+          <Text style={styles.close}>×</Text>
+        </Pressable>
       </View>
-      <View style={{ gap: space(2) }}>
+
+      <View style={{ alignItems: 'center', gap: space(3) }}>
+        <Portrait size={84} />
+        <Kicker>{s.kicker}</Kicker>
+        <Heading size={32} style={{ textAlign: 'center' }}>{s.title}</Heading>
+        <Body muted italic style={{ textAlign: 'center' }}>{s.subtitle}</Body>
+      </View>
+
+      <Ornament />
+
+      <View style={{ gap: space(3) }}>
         {s.bullets.map((b) => (
-          <Text key={b} style={styles.bullet}>✦  {b}</Text>
+          <View key={b} style={{ flexDirection: 'row', gap: space(3) }}>
+            <Lozenge />
+            <Body style={{ flex: 1 }}>{b}</Body>
+          </View>
         ))}
       </View>
-      {plans === null ? null : plans.length === 0 ? (
-        <Body muted center>{s.unavailable}</Body>
-      ) : (
-        <View style={{ gap: space(3) }}>
-          {plans.map((p) => (
-            <Pressable key={p.id} onPress={() => setSelected(p.id)} style={[styles.plan, selected === p.id && styles.planOn]}>
-              <View>
-                <Text style={styles.planName}>{p.id === 'yearly' ? s.yearly : s.monthly}</Text>
-                {p.id === 'yearly' ? <Text style={styles.best}>{s.bestValue}</Text> : null}
+
+      {hasTrial && (
+        <View style={styles.timeline}>
+          {s.timeline.map(([when, what], i) => (
+            <View key={when} style={{ flexDirection: 'row', gap: space(3) }}>
+              <View style={{ alignItems: 'center', width: 14 }}>
+                <View style={[styles.dot, i === 0 && { backgroundColor: colors.oxblood }]} />
+                {i < s.timeline.length - 1 ? <View style={styles.rail} /> : null}
               </View>
-              <Text style={styles.planPrice}>{p.price}</Text>
-            </Pressable>
+              <View style={{ flex: 1, paddingBottom: space(3) }}>
+                <Text style={styles.when}>{when}</Text>
+                <Text style={styles.what}>{what}</Text>
+              </View>
+            </View>
           ))}
-          <Button label={s.title} onPress={buy} loading={busy} />
         </View>
       )}
-      {msg ? <Body muted center>{msg}</Body> : null}
-      <Button label={s.restore} variant="ghost" onPress={doRestore} disabled={busy} />
-      <Button label={s.close} variant="ghost" onPress={() => router.back()} />
+
+      {plans === null ? null : plans.length === 0 ? (
+        <Body muted style={{ textAlign: 'center' }}>{s.unavailable}</Body>
+      ) : (
+        <View style={{ gap: space(3) }}>
+          {plans.map((p) => {
+            const on = selected === p.id;
+            return (
+              <Pressable key={p.id} onPress={() => setSelected(p.id)} style={[styles.plan, on && styles.planOn]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[styles.planName, on && { color: colors.paper }]}>
+                    {p.id === 'yearly' ? s.yearly : s.monthly}
+                    {p.id === 'yearly' ? <Text style={[styles.best, on && { color: colors.paper }]}>{`   ${s.bestValue}`}</Text> : null}
+                  </Text>
+                  {p.id === 'yearly' && p.monthlyEquivalent ? (
+                    <Text style={[styles.planSub, on && { color: colors.paperDeep }]}>{s.perMonth(p.monthlyEquivalent)}</Text>
+                  ) : null}
+                </View>
+                <Text style={[styles.planPrice, on && { color: colors.paper }]}>{p.price}</Text>
+              </Pressable>
+            );
+          })}
+          {hasTrial && plan ? <Body muted style={{ textAlign: 'center' }}>{s.trialLine(plan.price)}</Body> : null}
+          <Button label={hasTrial ? s.ctaTrial : s.cta} onPress={buy} loading={busy} />
+        </View>
+      )}
+
+      {msg ? <Body muted style={{ textAlign: 'center' }}>{msg}</Body> : null}
+      <Button label={s.restore} variant="link" onPress={doRestore} disabled={busy} />
       <Text style={styles.legal}>{s.legal}</Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  bullet: { color: colors.text, fontSize: 16, lineHeight: 24 },
+  close: { fontSize: 34, color: colors.inkSoft, fontFamily: fonts.body, lineHeight: 36 },
+  timeline: { marginTop: space(2), paddingTop: space(4), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.inkFaint },
+  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: colors.oxblood, marginTop: 6 },
+  rail: { flex: 1, width: 1, backgroundColor: colors.paperEdge, marginTop: 2 },
+  when: { fontFamily: fonts.caps, fontSize: 15, color: colors.oxblood, letterSpacing: 1 },
+  what: { fontFamily: fonts.body, fontSize: 17, color: colors.ink, lineHeight: 23 },
   plan: {
-    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: space(4),
-    borderRadius: radius.md, borderWidth: 1, borderColor: '#3a2c5e', backgroundColor: colors.surface,
+    flexDirection: 'row', alignItems: 'center', paddingVertical: space(4), paddingHorizontal: space(4),
+    borderWidth: 1, borderColor: colors.ink, borderRadius: radius,
   },
-  planOn: { borderColor: colors.gold, borderWidth: 2 },
-  planName: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  best: { color: colors.gold, fontSize: 12, marginTop: 2 },
-  planPrice: { color: colors.text, fontSize: 17 },
-  legal: { color: colors.muted, fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  planOn: { backgroundColor: colors.ink },
+  planName: { fontFamily: fonts.bodyBold, fontSize: 19, color: colors.ink },
+  best: { fontFamily: fonts.caps, fontSize: 14, color: colors.oxblood, letterSpacing: 1 },
+  planSub: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
+  planPrice: { fontFamily: fonts.bodyMedium, fontSize: 19, color: colors.ink },
+  legal: { fontFamily: fonts.body, color: colors.inkFaint, fontSize: 13, textAlign: 'center', lineHeight: 18 },
 });
