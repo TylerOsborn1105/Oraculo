@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
+import { confirmCheckout, getWebPlans } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
@@ -18,14 +19,27 @@ function Lozenge({ color = colors.oxblood }: { color?: string }) {
 
 export default function Paywall() {
   const s = market.strings.paywall;
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const { from, checkout, session_id: sessionId } = useLocalSearchParams<{ from?: string; checkout?: string; session_id?: string }>();
+  const [pix, setPix] = useState(false);
+  const [confirming, setConfirming] = useState(checkout === 'success' && !!sessionId);
   const { refreshPremium } = useApp();
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [selected, setSelected] = useState<Plan['id']>('yearly');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
+  // Back from Stripe Checkout (web): record the purchase, then continue.
   useEffect(() => {
+    if (checkout !== 'success' || !sessionId) return;
+    confirmCheckout(sessionId).then(async (st) => {
+      await refreshPremium();
+      setConfirming(false);
+      if (st?.premium) router.replace('/');
+    });
+  }, [checkout, sessionId, refreshPremium]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') getWebPlans().then((p) => setPix(!!p?.pix));
     getPlans().then((p) => {
       setPlans(p);
       if (p.length && !p.find((x) => x.id === 'yearly')) setSelected(p[0].id);
@@ -36,10 +50,10 @@ export default function Paywall() {
   const plan = plans?.find((p) => p.id === selected);
   const hasTrial = !!plan?.trialDays;
 
-  const buy = async () => {
+  const buy = async (opts?: { pix?: boolean }) => {
     if (!plan) return setMsg(s.unavailable);
     setBusy(true);
-    const ok = await buyPlan(plan);
+    const ok = await buyPlan(plan, { ...opts, returnPath: `/paywall${from ? `?from=${from}` : ''}` });
     setBusy(false);
     if (ok) {
       await refreshPremium();
@@ -55,6 +69,17 @@ export default function Paywall() {
     setMsg(ok ? s.restored : s.nothingToRestore);
     if (ok) leave();
   };
+
+  if (confirming) {
+    return (
+      <Screen edges={['top', 'bottom']} scroll={false}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(4) }}>
+          <Portrait size={84} />
+          <Body italic muted>{s.confirming}</Body>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen edges={['top', 'bottom']}>
@@ -121,7 +146,13 @@ export default function Paywall() {
             );
           })}
           {hasTrial && plan ? <Body muted style={{ textAlign: 'center' }}>{s.trialLine(plan.price)}</Body> : null}
-          <Button label={hasTrial ? s.ctaTrial : s.cta} onPress={buy} loading={busy} />
+          <Button label={hasTrial ? s.ctaTrial : s.cta} onPress={() => buy()} loading={busy} />
+          {pix ? (
+            <>
+              <Button label={`${s.payPix}  ·  ${plan?.price ?? ''}`} variant="secondary" onPress={() => buy({ pix: true })} disabled={busy} />
+              <Text style={styles.legal}>{s.pixNote}</Text>
+            </>
+          ) : null}
         </View>
       )}
 

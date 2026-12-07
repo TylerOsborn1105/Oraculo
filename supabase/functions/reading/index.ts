@@ -4,6 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { DECKS } from '../_shared/decks.ts';
 import { MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
+import { secret, webStatus } from '../_shared/web.ts';
 
 const FREE_QUESTIONS = Number(Deno.env.get('FREE_QUESTIONS') ?? '1');
 const PREMIUM_DAILY_CAP = Number(Deno.env.get('PREMIUM_DAILY_CAP') ?? '40');
@@ -41,10 +42,16 @@ function todayIn(tz: string) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 }
 
-type Entitlements = { premium: boolean; purchases: Record<string, number> };
+type Entitlements = { premium: boolean; purchases: Record<string, number>; webSpecials: Record<string, number> };
 
+/** Premium if either Google Play (via RevenueCat) or a web purchase (Stripe) says so. */
 async function entitlements(userId: string): Promise<Entitlements> {
-  const key = Deno.env.get('REVENUECAT_SECRET_KEY');
+  const [play, web] = await Promise.all([playEntitlements(userId), webStatus(supabase, userId)]);
+  return { premium: play.premium || web.premium, purchases: play.purchases, webSpecials: web.specials };
+}
+
+async function playEntitlements(userId: string): Promise<{ premium: boolean; purchases: Record<string, number> }> {
+  const key = secret('REVENUECAT_SECRET_KEY');
   if (!key) return { premium: false, purchases: {} };
   const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
     headers: { Authorization: `Bearer ${key}` },
@@ -60,12 +67,7 @@ async function entitlements(userId: string): Promise<Entitlements> {
   return { premium, purchases };
 }
 
-/** Finds the key even if the secret was named "Anthropic API Key", "anthropic_api_key", etc. */
-function anthropicKey(): string {
-  const env = Deno.env.toObject();
-  const name = Object.keys(env).find((n) => n.replace(/[\s_-]/g, '').toLowerCase() === 'anthropicapikey');
-  return (name ? env[name] : '').trim().replace(/^['"]|['"]$/g, '');
-}
+const anthropicKey = () => secret('ANTHROPIC_API_KEY');
 
 async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number) {
   const layout = cards
@@ -213,7 +215,8 @@ Deno.serve(async (req) => {
       if (!ent.premium) {
         const { count } = await supabase.from('readings').select('id', { count: 'exact', head: true })
           .eq('user_id', user.id).eq('kind', 'special').eq('special_id', body.specialId!).eq('paid', true);
-        if ((count ?? 0) >= (ent.purchases[sp.productId] ?? 0)) return json({ error: 'not_purchased' }, 402);
+        const owned = (ent.purchases[sp.productId] ?? 0) + (ent.webSpecials[body.specialId!] ?? 0);
+        if ((count ?? 0) >= owned) return json({ error: 'not_purchased' }, 402);
       }
       const question = (body.question ?? '').trim().slice(0, 300);
       const cards = draw(sp.deck, sp.positions.length);

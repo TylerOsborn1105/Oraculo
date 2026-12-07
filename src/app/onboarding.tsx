@@ -217,7 +217,11 @@ export default function Onboarding() {
                 </Pressable>
               ))}
             </View>
-            <Button label={s.next} onPress={() => go('notif')} disabled={question.trim().length < 8} />
+            <Button
+              label={s.next}
+              onPress={() => (Platform.OS === 'web' ? drawFirstReading() : go('notif'))}
+              disabled={question.trim().length < 8}
+            />
           </>
         )}
 

@@ -1,30 +1,42 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Heading, Kicker, Ornament, Screen } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { ApiError, requestReading, type Reading } from '@/lib/api';
 import { buyProduct, getProductPrices } from '@/lib/purchases';
+import { confirmCheckout } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
 export default function SpecialScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, checkout, session_id: sessionId } = useLocalSearchParams<{ id: string; checkout?: string; session_id?: string }>();
   const sp = market.specials.find((x) => x.id === id);
   const { premium } = useApp();
   const [price, setPrice] = useState<string | null>(null);
   const [context, setContext] = useState('');
-  const [loading, setLoading] = useState(false);
+  const returning = checkout === 'success' && !!sessionId;
+  const [loading, setLoading] = useState(returning);
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
 
   useEffect(() => {
     if (sp && !premium) getProductPrices([sp.productId]).then((p) => setPrice(p[sp.productId] ?? null));
   }, [sp, premium]);
+
+  // Back from Stripe Checkout (web): record the purchase, then draw the reading straight away.
+  useEffect(() => {
+    if (!sp || !returning || !sessionId) return;
+    confirmCheckout(sessionId)
+      .then(() => requestReading({ kind: 'special', specialId: sp.id }))
+      .then(setReading)
+      .catch(() => setError(market.strings.errors.generic))
+      .finally(() => setLoading(false));
+  }, [sp, returning, sessionId]);
 
   if (!sp) return null;
   const thumb = cardByKey(sp.cardKey);
@@ -41,6 +53,7 @@ export default function SpecialScreen() {
         if (e instanceof ApiError && e.code === 'not_purchased') {
           setLoading(false);
           const ok = await buyProduct(sp.productId);
+          if (Platform.OS === 'web') return; // navigating to Stripe Checkout
           if (!ok) return setError(market.strings.paywall.unavailable);
           setLoading(true);
           setReading(await run());

@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Body, Button, Hairline, Heading, Screen } from '@/components/ui';
 import { deleteMyData } from '@/lib/api';
 import { askPermission, cancelDaily, scheduleDaily } from '@/lib/notifications';
@@ -33,7 +33,7 @@ export default function Settings() {
       <Body>{s.disclaimer}</Body>
       <Hairline />
 
-      <Row label={s.notifications} value={profile.notifications ? s.notificationsOn : s.notificationsOff} onPress={toggleNotifications} />
+      {Platform.OS !== 'web' && <Row label={s.notifications} value={profile.notifications ? s.notificationsOn : s.notificationsOff} onPress={toggleNotifications} />}
       <Row
         label={s.restore}
         onPress={async () => {

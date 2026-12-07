@@ -49,6 +49,17 @@
     },
     "extra": {
       "router": {}
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png",
+      "name": "Dona Cida — Tarot e Baralho Cigano",
+      "shortName": "Dona Cida",
+      "description": "Tire suas cartas com a Dona Cida: Tarot e Baralho Cigano, carta do dia e leituras do amor.",
+      "themeColor": "#7E2A26",
+      "backgroundColor": "#F3EBDD",
+      "lang": "pt-BR"
     }
   }
 }

@@ -1,6 +1,10 @@
 import { Platform } from 'react-native';
 import { REVENUECAT_ANDROID_KEY } from './config';
 import { ensureUser } from './supabase';
+import { formatMoney, getWebPlans, getWebStatus, startCheckout } from './webBilling';
+import { market } from '@/markets';
+
+const WEB = Platform.OS === 'web';
 
 // RevenueCat needs a development/production build (not Expo Go). We load it lazily so the
 // app still runs in Expo Go for UI work; purchases just report "unavailable" there.
@@ -21,6 +25,7 @@ async function load(): Promise<RC | null> {
 }
 
 export async function initPurchases() {
+  if (WEB) return;
   const key = Platform.OS === 'android' ? REVENUECAT_ANDROID_KEY : undefined;
   const P = await load();
   if (!P || !key || ready) return;
@@ -34,6 +39,7 @@ export async function initPurchases() {
 }
 
 export async function isPremium(): Promise<boolean> {
+  if (WEB) return !!(await getWebStatus())?.premium;
   const P = await load();
   if (!P || !ready) return false;
   try {
@@ -71,6 +77,14 @@ function toPlan(id: Plan['id'], pkg: { product: RcProduct }): Plan {
 }
 
 export async function getPlans(): Promise<Plan[]> {
+  if (WEB) {
+    const p = await getWebPlans();
+    if (!p) return [];
+    return [
+      { id: 'yearly', price: formatMoney(p.amounts.yearly, p), monthlyEquivalent: formatMoney(Math.round(p.amounts.yearly / 12), p), trialDays: p.trialDays, pkg: null },
+      { id: 'monthly', price: formatMoney(p.amounts.monthly, p), pkg: null },
+    ];
+  }
   const P = await load();
   if (!P || !ready) return [];
   try {
@@ -86,7 +100,12 @@ export async function getPlans(): Promise<Plan[]> {
 }
 
 /** Returns true when the user ends up premium. Cancelling returns false without throwing. */
-export async function buyPlan(plan: Plan): Promise<boolean> {
+export async function buyPlan(plan: Plan, opts?: { pix?: boolean; returnPath?: string }): Promise<boolean> {
+  if (WEB) {
+    const webPlan = opts?.pix ? (plan.id === 'yearly' ? 'pass_year' : 'pass_month') : plan.id;
+    await startCheckout(webPlan, opts?.returnPath ?? '/paywall');
+    return false; // the page navigates to Stripe; premium is confirmed on return
+  }
   const P = await load();
   if (!P || !ready) return false;
   try {
@@ -98,6 +117,10 @@ export async function buyPlan(plan: Plan): Promise<boolean> {
 }
 
 export async function getProductPrices(ids: string[]): Promise<Record<string, string>> {
+  if (WEB) {
+    const p = await getWebPlans();
+    return p ? Object.fromEntries(ids.map((id) => [id, formatMoney(p.amounts.special, p)])) : {};
+  }
   const P = await load();
   if (!P || !ready) return {};
   try {
@@ -109,7 +132,12 @@ export async function getProductPrices(ids: string[]): Promise<Record<string, st
 }
 
 /** One-off reading purchase (consumable). */
-export async function buyProduct(productId: string): Promise<boolean> {
+export async function buyProduct(productId: string, returnPath?: string): Promise<boolean> {
+  if (WEB) {
+    const sp = market.specials.find((x) => x.productId === productId);
+    if (sp) await startCheckout('special', returnPath ?? `/special/${sp.id}`, sp.id);
+    return false;
+  }
   const P = await load();
   if (!P || !ready) return false;
   try {
@@ -123,6 +151,7 @@ export async function buyProduct(productId: string): Promise<boolean> {
 }
 
 export async function restore(): Promise<boolean> {
+  if (WEB) return !!(await getWebStatus())?.premium;
   const P = await load();
   if (!P || !ready) return false;
   try {

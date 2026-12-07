@@ -109,6 +109,9 @@ export type Market = {
       legal: string;
       close: string;
       unavailable: string;
+      payPix: string;
+      pixNote: string;
+      confirming: string;
     };
     settings: {
       title: string;

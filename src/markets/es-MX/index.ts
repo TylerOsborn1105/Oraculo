@@ -159,6 +159,9 @@ const market: Market = {
         'La suscripción se renueva automáticamente hasta que la canceles en Google Play. Cancela antes de que termine la prueba y no se cobra nada. Lecturas de entretenimiento.',
       close: 'Ahora no',
       unavailable: 'Las suscripciones aún no están disponibles. Intenta más tarde.',
+      payPix: 'Pagar con Pix',
+      pixNote: 'Pago único: vale por el periodo elegido y no se renueva solo.',
+      confirming: 'Confirmando tu pago…',
     },
     settings: {
       title: 'Ajustes',

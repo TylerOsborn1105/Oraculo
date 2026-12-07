@@ -158,6 +158,9 @@ const market: Market = {
         'A assinatura renova automaticamente até ser cancelada no Google Play. Cancele antes do fim do teste e nada será cobrado. Leituras para entretenimento.',
       close: 'Agora não',
       unavailable: 'As assinaturas ainda não estão disponíveis. Tente mais tarde.',
+      payPix: 'Pagar com Pix',
+      pixNote: 'No Pix o pagamento é único: vale pelo período escolhido e não renova sozinho.',
+      confirming: 'Confirmando seu pagamento…',
     },
     settings: {
       title: 'Ajustes',
