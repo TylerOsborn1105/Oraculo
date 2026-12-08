@@ -61,7 +61,7 @@ function nearBirthday(iso?: string) {
 export function SeasonBanner({ name, birthDate }: { name?: string; birthDate?: string }) {
   const now = new Date();
   const year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
-  let item: { id: string; specialId?: string; question?: string; kicker: string; title: string; body: string } | undefined;
+  let item: { id: string; specialId?: string; question?: string; cardKey?: string; kicker: string; title: string; body: string } | undefined;
   if (nearBirthday(birthDate)) {
     const b = market.strings.birthday;
     item = { id: 'birthday', specialId: 'ano', kicker: b.kicker, title: b.title(name?.split(' ')[0]), body: b.body };
@@ -72,7 +72,7 @@ export function SeasonBanner({ name, birthDate }: { name?: string; birthDate?: s
   if (!item) return null;
   const sp = item.specialId ? market.specials.find((x) => x.id === item.specialId) : undefined;
   // Question-only seasons (Dia das Mães) show The Empress, the mother card.
-  const thumb = cardByKey(sp ? sp.cardKey : 'major_03');
+  const thumb = cardByKey(sp ? sp.cardKey : item.cardKey ?? 'major_03');
   return (
     <Pressable
       onPress={() => {

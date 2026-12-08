@@ -76,6 +76,11 @@ const market: Market = {
       title: 'Fogueira, quadrilha e aquele crush',
       body: 'Noite de Santo Antônio e São João pede leitura de amor. Vem ver o que a fogueira revela.',
     },
+    {
+      id: 'bruxas', from: '10-20', to: '10-31', question: 'O que o oculto quer me revelar agora?', cardKey: 'major_18', kicker: 'Dia das Bruxas',
+      title: 'Noite das bruxas, meu bem',
+      body: 'O véu fica mais fino no fim de outubro. Pergunte o que você quer saber de verdade.',
+    },
   ],
   notifications: [
     '{name}, sua carta de hoje já está na mesa. Vem ver antes do café esfriar.',

@@ -44,6 +44,8 @@ export type Market = {
     rule?: 'carnaval' | 'maes';
     specialId?: string;
     question?: string;
+    /** Card shown on the banner when it opens a question rather than a special reading. */
+    cardKey?: string;
     kicker: string;
     title: string;
     body: string;
