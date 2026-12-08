@@ -2,8 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { InstallBanner, SeasonBanner } from '@/components/Banners';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { InstallBanner, NotifyCard, SeasonBanner } from '@/components/Banners';
 import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
@@ -158,6 +158,7 @@ export default function Home() {
             <Body>{daily.text}</Body>
             <Text style={styles.tomorrow}>{r.tomorrow(hoursToMidnight())}</Text>
             <Button label={inv.shareDaily} variant="secondary" onPress={shareDaily} />
+            {Platform.OS === 'web' ? <NotifyCard /> : null}
           </View>
         ) : null}
       </Frame>

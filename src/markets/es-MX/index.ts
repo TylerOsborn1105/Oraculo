@@ -227,6 +227,15 @@ const market: Market = {
       copied: 'Link copiado. Pégalo en Chrome o Safari.',
       settings: 'Poner en la pantalla del celular',
     },
+    push: {
+      askTitle: '¿Te aviso?',
+      askBody: 'Te mando un recadito a las 8 cuando tu carta del día esté lista. Nada de spam, te lo prometo.',
+      yes: 'Sí, avísame',
+      later: 'Ahora no',
+      iosFirst: 'En iPhone, los avisos solo funcionan con Doña Lupe en la pantalla de inicio. Ponla ahí primero, son 10 segundos.',
+      denied: 'Los avisos están bloqueados en este navegador. Actívalos en la configuración del sitio.',
+      enabled: '¡Listo! Mañana a las 8 te escribo.',
+    },
     birthday: {
       kicker: 'Tu cumpleaños',
       title: (n) => (n ? `¡Feliz año nuevo personal, ${n}!` : '¡Feliz año nuevo personal!'),

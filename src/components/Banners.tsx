@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { cardByKey } from '@/decks';
 import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
+import { enablePush, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
@@ -198,7 +199,55 @@ export function InstallBanner() {
 }
 
 
+// ---------- "Shall I remind you?" (web push) ----------
+
+/** Shown right after the daily card is revealed: the moment people most want tomorrow's. */
+export function NotifyCard() {
+  const t = market.strings.push;
+  const [state, setState] = useState<PushState | null>(null);
+  const [ask, setAsk] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const { mode } = useInstall();
+
+  useEffect(() => {
+    Promise.all([pushState(), shouldAsk()]).then(([st, ok]) => {
+      setState(st);
+      setAsk(ok && (st === 'off' || st === 'install-first'));
+    });
+  }, []);
+
+  if (done) return <Body muted italic style={{ textAlign: 'center' }}>{done}</Body>;
+  if (!ask || !state) return null;
+
+  const yes = async () => {
+    if (state === 'install-first') return setSheet(true);
+    const st = await enablePush('daily');
+    setState(st);
+    if (st === 'on') setDone(t.enabled);
+    else if (st === 'denied') setDone(t.denied);
+    else setAsk(false);
+  };
+
+  return (
+    <View style={styles.notify}>
+      <Text style={styles.installTitle}>{t.askTitle}</Text>
+      <Text style={styles.installBody}>{state === 'install-first' ? t.iosFirst : t.askBody}</Text>
+      <View style={{ flexDirection: 'row', gap: space(3), alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Button label={state === 'install-first' ? market.strings.install.now : t.yes} onPress={yes} />
+        </View>
+        <Pressable hitSlop={10} onPress={() => { snoozeAsk(); setAsk(false); }}>
+          <Text style={styles.later}>{t.later}</Text>
+        </Pressable>
+      </View>
+      <InstallSheet mode={mode ?? 'ios'} visible={sheet} onClose={() => setSheet(false)} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  notify: { gap: space(3), padding: space(4), borderRadius: radius, borderWidth: 1, borderColor: colors.ink, backgroundColor: 'rgba(255,255,255,0.35)' },
   season: {
     flexDirection: 'row', alignItems: 'center', gap: space(4), padding: space(3),
     backgroundColor: colors.ink, borderRadius: radius,

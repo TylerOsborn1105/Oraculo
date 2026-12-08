@@ -241,6 +241,15 @@ const market: Market = {
       copied: 'Link copiado. Cole no Chrome ou no Safari.',
       settings: 'Colocar na tela do celular',
     },
+    push: {
+      askTitle: 'Quer que eu te avise?',
+      askBody: 'Te mando um recadinho às 8h quando a carta do dia estiver pronta. Nada de spam, prometo.',
+      yes: 'Sim, me avisa',
+      later: 'Agora não',
+      iosFirst: 'No iPhone, os avisos só funcionam com a Dona Cida na tela de início. Coloque lá primeiro, leva 10 segundos.',
+      denied: 'Os avisos estão bloqueados neste navegador. Libere nas configurações do site pra eu poder te avisar.',
+      enabled: 'Combinado! Amanhã às 8h tem recado meu.',
+    },
     birthday: {
       kicker: 'Seu aniversário',
       title: (n) => (n ? `Feliz ano novo pessoal, ${n}!` : 'Feliz ano novo pessoal!'),

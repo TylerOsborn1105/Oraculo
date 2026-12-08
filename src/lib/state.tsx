@@ -6,6 +6,7 @@ import { initPurchases, isPremium } from './purchases';
 import { ensureUser } from './supabase';
 import { getRitual, type Ritual } from './api';
 import { captureRef } from './track';
+import { refreshPush } from './webpush';
 
 const FREE_KEY = 'free_left_v1';
 
@@ -61,6 +62,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         if (free != null) setFree(Number(free));
         await ensureUser().catch(() => {});
         await captureRef();
+        refreshPush().catch(() => {});
         await initPurchases();
         await refreshPremium();
         const r = p.onboarded ? await refreshRitual() : null;

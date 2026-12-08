@@ -161,6 +161,7 @@ export type Market = {
       settings: string;
     };
     birthday: { kicker: string; title: (name?: string) => string; body: string };
+    push: { askTitle: string; askBody: string; yes: string; later: string; iosFirst: string; denied: string; enabled: string };
     ritual: {
       weekKicker: string;
       giftNames: { question: string; special: string };

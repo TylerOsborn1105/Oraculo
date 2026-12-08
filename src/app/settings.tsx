@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Body, Button, Hairline, Heading, Screen } from '@/components/ui';
 import { deleteMyData } from '@/lib/api';
@@ -8,6 +8,7 @@ import { askPermission, cancelDaily, scheduleDaily } from '@/lib/notifications';
 import { restore } from '@/lib/purchases';
 import { InstallSheet, useInstall } from '@/components/Banners';
 import { promptInstall } from '@/lib/pwa';
+import { disablePush, enablePush, pushState, type PushState } from '@/lib/webpush';
 import { openBillingPortal } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
@@ -19,6 +20,10 @@ export default function Settings() {
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const install = useInstall();
+  const [webPush, setWebPush] = useState<PushState | null>(null);
+  useEffect(() => {
+    pushState().then(setWebPush);
+  }, []);
   const [installSheet, setInstallSheet] = useState(false);
 
   const toggleNotifications = async () => {
@@ -38,7 +43,27 @@ export default function Settings() {
       <Body>{s.disclaimer}</Body>
       <Hairline />
 
-      {Platform.OS !== 'web' && <Row label={s.notifications} value={profile.notifications ? s.notificationsOn : s.notificationsOff} onPress={toggleNotifications} />}
+      {Platform.OS !== 'web' ? (
+        <Row label={s.notifications} value={profile.notifications ? s.notificationsOn : s.notificationsOff} onPress={toggleNotifications} />
+      ) : webPush !== 'unsupported' && webPush !== null ? (
+        <Row
+          label={s.notifications}
+          value={webPush === 'on' ? s.notificationsOn : s.notificationsOff}
+          onPress={async () => {
+            if (webPush === 'on') {
+              await disablePush();
+              setWebPush('off');
+            } else if (webPush === 'install-first') {
+              setMsg(market.strings.push.iosFirst);
+              setInstallSheet(true);
+            } else {
+              const st = await enablePush('settings');
+              setWebPush(st);
+              if (st === 'denied') setMsg(market.strings.push.denied);
+            }
+          }}
+        />
+      ) : null}
       <Row
         label={s.manage}
         onPress={async () => {
