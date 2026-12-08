@@ -44,27 +44,33 @@ export default function SpecialScreen() {
   const thumb = cardByKey(sp.cardKey);
   const run = () => requestReading({ kind: 'special', specialId: sp.id, question: context.trim() || undefined });
 
+  const [paying, setPaying] = useState(false);
+
   const start = async () => {
     setError(null);
+    // Not covered (no Premium, no streak gift): go straight to payment. Trying the reading first
+    // flashed the shuffle screen before the checkout opened.
+    if (!premium && !hasGift) {
+      setPaying(true);
+      const ok = await buyProduct(sp.productId, `/special/${sp.id}`);
+      if (Platform.OS === 'web') {
+        if (!ok) {
+          setPaying(false);
+          setError(market.strings.paywall.unavailable);
+        }
+        return; // the browser is on its way to Stripe Checkout
+      }
+      setPaying(false);
+      if (!ok) return setError(market.strings.paywall.unavailable);
+    }
     try {
       setLoading(true);
-      try {
-        setReading(await run());
-        track('reading', { kind: 'special', id: sp.id, gift: hasGift || undefined });
-        if (hasGift) refreshRitual();
-      } catch (e) {
-        // Not paid yet → buy the one-off reading, then run it.
-        if (e instanceof ApiError && e.code === 'not_purchased') {
-          setLoading(false);
-          const ok = await buyProduct(sp.productId);
-          if (Platform.OS === 'web') return; // navigating to Stripe Checkout
-          if (!ok) return setError(market.strings.paywall.unavailable);
-          setLoading(true);
-          setReading(await run());
-        } else throw e;
-      }
+      setReading(await run());
+      track('reading', { kind: 'special', id: sp.id, gift: hasGift || undefined });
+      if (hasGift) refreshRitual();
     } catch (e) {
-      setError(e instanceof ApiError && e.code === 'network' ? market.strings.errors.network : market.strings.errors.generic);
+      const code = e instanceof ApiError ? e.code : 'generic';
+      setError(code === 'network' ? market.strings.errors.network : code === 'not_purchased' ? market.strings.paywall.unavailable : market.strings.errors.generic);
     } finally {
       setLoading(false);
     }
@@ -99,7 +105,7 @@ export default function SpecialScreen() {
           />
           {premium ? <Body muted italic>{market.strings.specials.included}</Body> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Button label={cta} onPress={start} />
+          <Button label={cta} onPress={start} loading={paying} />
         </>
       )}
     </Screen>

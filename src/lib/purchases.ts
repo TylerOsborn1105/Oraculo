@@ -135,8 +135,8 @@ export async function getProductPrices(ids: string[]): Promise<Record<string, st
 export async function buyProduct(productId: string, returnPath?: string): Promise<boolean> {
   if (WEB) {
     const sp = market.specials.find((x) => x.productId === productId);
-    if (sp) await startCheckout('special', returnPath ?? `/special/${sp.id}`, sp.id);
-    return false;
+    // true = redirecting to Stripe Checkout.
+    return sp ? startCheckout('special', returnPath ?? `/special/${sp.id}`, sp.id) : false;
   }
   const P = await load();
   if (!P || !ready) return false;
