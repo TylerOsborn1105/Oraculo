@@ -12,10 +12,26 @@ const DEFAULT_MARKET: MarketId = 'pt-BR';
 
 const BY_LANGUAGE: Record<string, MarketId> = { pt: 'pt-BR', es: 'es-MX' };
 
+/**
+ * On the web the domain decides the market: one deployment, one domain per country/brand.
+ * Add a line here when a new domain is pointed at the Vercel project. Unknown hosts fall back to language.
+ */
+const BY_HOST: Record<string, MarketId> = {
+  'donacida.app': 'pt-BR',
+  'www.donacida.app': 'pt-BR',
+  'donacida.vercel.app': 'pt-BR',
+  'donalupe.app': 'es-MX',
+  'www.donalupe.app': 'es-MX',
+};
+
 function detect(): MarketId {
   // Dev override: EXPO_PUBLIC_FORCE_MARKET=es-MX npx expo start
   const forced = process.env.EXPO_PUBLIC_FORCE_MARKET as MarketId | undefined;
   if (forced && MARKETS[forced]) return forced;
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    const byHost = BY_HOST[window.location.hostname.toLowerCase()];
+    if (byHost) return byHost; // a market's own domain works even before it is in LAUNCH_MARKETS (for testing)
+  }
   const lang = getLocales()[0]?.languageCode ?? '';
   const id = BY_LANGUAGE[lang];
   return id && LAUNCH_MARKETS.includes(id) ? id : DEFAULT_MARKET;

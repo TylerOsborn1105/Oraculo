@@ -31,7 +31,7 @@ export type Market = {
   deckNames: Record<string, string>;
   deckLabels: Record<DeckId, string>;
   specials: Special[];
-  links: { privacy: string; terms: string; storeUrl: string };
+  links: { site: string; privacy: string; terms: string; storeUrl: string };
   /** Daily notification lines, in the persona's voice. `{name}` is replaced with the user's name. */
   /**
    * Seasonal banners on home. Either fixed dates (from/to as MM-DD, inclusive, may wrap the year end) or a

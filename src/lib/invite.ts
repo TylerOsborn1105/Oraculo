@@ -2,10 +2,9 @@ import { Platform, Share } from 'react-native';
 import { market } from '@/markets';
 import { track } from './track';
 
-const SITE = 'https://donacida.vercel.app';
 
 export function inviteUrl(code: string | undefined, opts?: { casal?: boolean; name?: string }) {
-  const base = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : SITE;
+  const base = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : market.links.site;
   if (!code) return base;
   const q = new URLSearchParams({ i: code });
   if (opts?.casal) q.set('p', 'casal');

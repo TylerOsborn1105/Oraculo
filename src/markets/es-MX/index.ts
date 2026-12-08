@@ -47,6 +47,7 @@ const market: Market = {
     },
   ],
   links: {
+    site: 'https://donalupe.app',
     privacy: 'https://example.com/privacidad',
     terms: 'https://example.com/terminos',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.oraculoapps.cartas',
