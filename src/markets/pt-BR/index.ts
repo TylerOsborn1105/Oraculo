@@ -162,6 +162,11 @@ const market: Market = {
       freeLeft: (n) => (n === 1 ? 'Você ainda tem 1 pergunta grátis.' : `Você ainda tem ${n} perguntas grátis.`),
       unlimited: 'Premium: perguntas à vontade.',
       tooShort: 'Escreve um pouquinho mais pra mim, meu bem.',
+      packTitle: 'Suas perguntas grátis acabaram',
+      packBody: 'Mas a sua pergunta já está aqui, guardadinha. É só escolher:',
+      packCta: (p) => `3 perguntas por ${p}`,
+      packNote: 'Pix ou cartão · pagamento único · esta pergunta já sai na hora',
+      packPremium: 'Perguntas à vontade com o Premium',
     },
     reading: {
       reversed: 'invertida',

@@ -147,6 +147,11 @@ const market: Market = {
       drawing: 'Barajando…',
       freeLeft: (n) => (n === 1 ? 'Te queda 1 pregunta gratis.' : `Te quedan ${n} preguntas gratis.`),
       unlimited: 'Premium: preguntas sin límite.',
+      packTitle: 'Se acabaron tus preguntas gratis',
+      packBody: 'Pero tu pregunta ya está aquí, guardadita. Solo elige:',
+      packCta: (p) => `3 preguntas por ${p}`,
+      packNote: 'Pago único · esta pregunta sale en el momento',
+      packPremium: 'Preguntas sin límite con Premium',
       tooShort: 'Escríbeme un poquito más, corazón.',
     },
     reading: {

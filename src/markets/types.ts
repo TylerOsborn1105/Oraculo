@@ -106,6 +106,11 @@ export type Market = {
       freeLeft: (n: number) => string;
       unlimited: string;
       tooShort: string;
+      packTitle: string;
+      packBody: string;
+      packCta: (price: string) => string;
+      packNote: string;
+      packPremium: string;
     };
     reading: { reversed: string; share: string; again: string; shareFooter: string; signature: string; copied: string };
     specials: { buy: string; included: string; open: string; contextPlaceholder: string; useGift: string };

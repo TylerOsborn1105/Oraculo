@@ -1,9 +1,10 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 // Web-only purchases through Stripe Checkout (handled by the `billing` edge function).
 import { market } from '@/markets';
 import { ensureUser, supabase } from './supabase';
 import { track } from './track';
 
-export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special';
+export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'questions3';
 export type WebPlans = { currency: string; locale: string; amounts: Record<WebPlan, number>; trialDays: number; pix: boolean };
 export type WebStatus = { premium: boolean; premiumUntil: string | null; specials: Record<string, number> };
 
@@ -47,7 +48,11 @@ export async function confirmCheckout(sessionId: string): Promise<WebStatus | nu
   try {
     const r = await call<WebStatus & { ok?: boolean; plan?: string }>({ action: 'confirm', sessionId });
     clearCheckoutParams();
-    if (r?.ok) track('purchase', { plan: r.plan, via: 'stripe' });
+    if (r?.ok) {
+      track('purchase', { plan: r.plan, via: 'stripe' });
+      // A buyer is the most motivated person to keep the app: bring the home-screen banner back.
+      AsyncStorage.removeItem('install_dismissed_at').catch(() => {});
+    }
     return r;
   } catch {
     return null;

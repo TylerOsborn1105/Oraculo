@@ -21,7 +21,9 @@ function Lozenge({ color = colors.oxblood }: { color?: string }) {
 
 export default function Paywall() {
   const s = market.strings.paywall;
-  const { from, checkout, session_id: sessionId } = useLocalSearchParams<{ from?: string; checkout?: string; session_id?: string }>();
+  const { from, q, checkout, session_id: sessionId } = useLocalSearchParams<{ from?: string; q?: string; checkout?: string; session_id?: string }>();
+  // Where to come back to after paying, keeping a question she already typed.
+  const back = `/paywall?${new URLSearchParams({ ...(from ? { from } : {}), ...(q ? { q } : {}) }).toString()}`;
   const [pix, setPix] = useState(false);
   const [webPlans, setWebPlans] = useState<WebPlans | null>(null);
   const [offer, setOffer] = useState(false);
@@ -39,9 +41,11 @@ export default function Paywall() {
     confirmCheckout(sessionId).then(async (st) => {
       await refreshPremium();
       setConfirming(false);
-      if (st?.premium) router.replace('/');
+      if (!st?.premium) return;
+      if (q) router.replace({ pathname: '/ask', params: { q } });
+      else router.replace('/');
     });
-  }, [checkout, sessionId, refreshPremium]);
+  }, [checkout, sessionId, refreshPremium, q]);
 
   useEffect(() => {
     track('paywall_view', { from: from ?? 'direct' });
@@ -73,7 +77,7 @@ export default function Paywall() {
 
   const takeOffer = async (viaPix: boolean) => {
     setOfferBusy(true);
-    const ok = await startCheckout(viaPix ? 'pass_year_offer' : 'yearly_offer', `/paywall${from ? `?from=${from}` : ''}`);
+    const ok = await startCheckout(viaPix ? 'pass_year_offer' : 'yearly_offer', back);
     if (!ok) setOfferBusy(false);
   };
   const plan = plans?.find((p) => p.id === selected);
@@ -82,7 +86,7 @@ export default function Paywall() {
   const buy = async (opts?: { pix?: boolean }) => {
     if (!plan) return setMsg(s.unavailable);
     setBusy(true);
-    const ok = await buyPlan(plan, { ...opts, returnPath: `/paywall${from ? `?from=${from}` : ''}` });
+    const ok = await buyPlan(plan, { ...opts, returnPath: back });
     setBusy(false);
     if (ok) {
       if (Platform.OS !== 'web') track('purchase', { plan: plan.id, via: 'play' });

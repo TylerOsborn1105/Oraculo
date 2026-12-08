@@ -14,13 +14,13 @@ const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPAB
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-type Plan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special';
+type Plan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'questions3';
 
 const PRICES: Record<string, { currency: string; locale: string; amounts: Record<Plan, number>; names: Record<Plan, string> }> = {
   'pt-BR': {
     currency: 'brl',
     locale: 'pt-BR',
-    amounts: { monthly: 990, yearly: 5990, yearly_offer: 3990, pass_month: 990, pass_year: 5990, pass_year_offer: 3990, special: 490 },
+    amounts: { monthly: 990, yearly: 5990, yearly_offer: 3990, pass_month: 990, pass_year: 5990, pass_year_offer: 3990, special: 490, questions3: 490 },
     names: {
       monthly: 'Dona Cida Premium (mensal)',
       yearly: 'Dona Cida Premium (anual)',
@@ -29,12 +29,13 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
       pass_year: 'Dona Cida Premium: 1 ano',
       pass_year_offer: 'Dona Cida Premium: 1 ano (oferta de boas-vindas)',
       special: 'Leitura especial',
+      questions3: '3 perguntas para a Dona Cida',
     },
   },
   'es-MX': {
     currency: 'mxn',
     locale: 'es-MX',
-    amounts: { monthly: 3900, yearly: 23900, yearly_offer: 15900, pass_month: 3900, pass_year: 23900, pass_year_offer: 15900, special: 1900 },
+    amounts: { monthly: 3900, yearly: 23900, yearly_offer: 15900, pass_month: 3900, pass_year: 23900, pass_year_offer: 15900, special: 1900, questions3: 1900 },
     names: {
       monthly: 'Doña Lupe Premium (mensual)',
       yearly: 'Doña Lupe Premium (anual)',
@@ -43,6 +44,7 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
       pass_year: 'Doña Lupe Premium: 1 año',
       pass_year_offer: 'Doña Lupe Premium: 1 año (oferta de bienvenida)',
       special: 'Lectura especial',
+      questions3: '3 preguntas para Doña Lupe',
     },
   },
 };
@@ -170,6 +172,11 @@ Deno.serve(async (req) => {
           user_id: user.id, email: s.customer_details?.email ?? null, stripe_customer: s.customer,
           premium_until: new Date(base + PASS_DAYS[plan]! * 86400000).toISOString(), updated_at: new Date().toISOString(),
         });
+      }
+      // Question pack: three extra questions on top of the free one.
+      if (firstTime && plan === 'questions3') {
+        const { data: prof } = await supabase.from('profiles').select('bonus_questions').eq('user_id', user.id).maybeSingle();
+        await supabase.from('profiles').update({ bonus_questions: (prof?.bonus_questions ?? 0) + 3 }).eq('user_id', user.id);
       }
       return json({ ok: true, plan, ...(await webStatus(supabase, user.id)) });
     }
