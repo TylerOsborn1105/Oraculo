@@ -181,6 +181,8 @@ const market: Market = {
       nothingToRestore: 'Não encontrei compras nesta conta.',
       legal:
         'A assinatura renova automaticamente até ser cancelada no Google Play. Cancele antes do fim do teste e nada será cobrado. Leituras para entretenimento.',
+      legalWeb:
+        'No cartão, a assinatura renova automaticamente até você cancelar em Ajustes → Gerenciar assinatura. Cancele antes do fim do teste e nada será cobrado. Leituras para entretenimento.',
       close: 'Agora não',
       unavailable: 'As assinaturas ainda não estão disponíveis. Tente mais tarde.',
       payPix: 'Pagar com Pix',

@@ -182,6 +182,8 @@ const market: Market = {
       nothingToRestore: 'No encontré compras en esta cuenta.',
       legal:
         'La suscripción se renueva automáticamente hasta que la canceles en Google Play. Cancela antes de que termine la prueba y no se cobra nada. Lecturas de entretenimiento.',
+      legalWeb:
+        'Con tarjeta, la suscripción se renueva automáticamente hasta que la canceles en Ajustes → Administrar suscripción. Cancela antes de que termine la prueba y no se cobra nada. Lecturas de entretenimiento.',
       close: 'Ahora no',
       unavailable: 'Las suscripciones aún no están disponibles. Intenta más tarde.',
       payPix: 'Pagar con Pix',

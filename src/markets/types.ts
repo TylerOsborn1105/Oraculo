@@ -127,6 +127,7 @@ export type Market = {
       restored: string;
       nothingToRestore: string;
       legal: string;
+      legalWeb: string;
       close: string;
       unavailable: string;
       payPix: string;

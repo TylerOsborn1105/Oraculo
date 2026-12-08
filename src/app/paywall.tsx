@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Ornament, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
@@ -168,8 +168,14 @@ export default function Paywall() {
       )}
 
       {msg ? <Body muted style={{ textAlign: 'center' }}>{msg}</Body> : null}
-      <Button label={s.restore} variant="link" onPress={doRestore} disabled={busy} />
-      <Text style={styles.legal}>{s.legal}</Text>
+      {/* Web purchases are tied to this browser; "restore" only means something on Google Play. */}
+      {Platform.OS !== 'web' ? <Button label={s.restore} variant="link" onPress={doRestore} disabled={busy} /> : null}
+      <Text style={styles.legal}>{Platform.OS === 'web' ? s.legalWeb : s.legal}</Text>
+      <Text style={styles.legal}>
+        <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.terms)}>{market.strings.settings.terms}</Text>
+        {'  ·  '}
+        <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.privacy)}>{market.strings.settings.privacy}</Text>
+      </Text>
     </Screen>
   );
 }
@@ -190,5 +196,6 @@ const styles = StyleSheet.create({
   best: { fontFamily: fonts.caps, fontSize: 14, color: colors.oxblood, letterSpacing: 1 },
   planSub: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
   planPrice: { fontFamily: fonts.bodyMedium, fontSize: 19, color: colors.ink },
+  legalLink: { textDecorationLine: 'underline' },
   legal: { fontFamily: fonts.body, color: colors.inkFaint, fontSize: 13, textAlign: 'center', lineHeight: 18 },
 });

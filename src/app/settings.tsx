@@ -45,14 +45,16 @@ export default function Settings() {
           }
         }}
       />
-      <Row
-        label={s.restore}
-        onPress={async () => {
-          const ok = await restore();
-          await refreshPremium();
-          setMsg(ok ? market.strings.paywall.restored : market.strings.paywall.nothingToRestore);
-        }}
-      />
+      {Platform.OS !== 'web' ? (
+        <Row
+          label={s.restore}
+          onPress={async () => {
+            const ok = await restore();
+            await refreshPremium();
+            setMsg(ok ? market.strings.paywall.restored : market.strings.paywall.nothingToRestore);
+          }}
+        />
+      ) : null}
       <Row label={s.privacy} onPress={() => Linking.openURL(market.links.privacy)} />
       <Row label={s.terms} onPress={() => Linking.openURL(market.links.terms)} />
       {msg ? <Body muted italic>{msg}</Body> : null}
