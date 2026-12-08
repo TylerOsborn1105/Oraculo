@@ -4,33 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Política de Privacidade · Dona Cida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@0;1&family=IM+Fell+English&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; line-height: 1.6; color: #222; }
-  h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
-  .note { background: #fff6dd; padding: 12px 16px; border-radius: 8px; }
+  body { font-family: 'EB Garamond', Georgia, serif; font-size: 19px; max-width: 680px; margin: 0 auto; padding: 48px 22px 80px; line-height: 1.6; color: #211B17; background: #F3EBDD; }
+  h1, h2 { font-family: 'IM Fell English', Georgia, serif; font-weight: normal; }
+  h1 { font-size: 2rem; margin-bottom: .2rem; } h2 { font-size: 1.3rem; margin-top: 2.2rem; color: #7E2A26; }
+  a { color: #7E2A26; }
+  .note { border: 1px solid #211B17; outline: 1px solid #211B17; outline-offset: 3px; padding: 14px 18px; margin-top: 2.5rem; font-style: italic; }
+  .meta { font-style: italic; color: #5A4E44; }
 </style>
 </head>
 <body>
 <!-- TODO before publishing: replace [RESPONSÁVEL] and [EMAIL], and have a Brazilian lawyer review (LGPD). -->
 <h1>Política de Privacidade: Dona Cida</h1>
-<p>Última atualização: dezembro de 2026.</p>
+<p class="meta">Última atualização: dezembro de 2026.</p>
 <p>Esta política explica quais dados o aplicativo <strong>Dona Cida: Tarot e Cigano</strong> ("app") coleta, por que coleta e quais são os seus direitos segundo a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD). Responsável pelo tratamento: [RESPONSÁVEL]. Contato: [EMAIL].</p>
 
 <h2>1. Quais dados coletamos</h2>
 <ul>
-  <li><strong>Identificador anônimo:</strong> ao abrir o app, criamos uma conta anônima. Não pedimos nome, e-mail nem telefone.</li>
+  <li><strong>Identificador anônimo:</strong> ao abrir o app, criamos uma conta anônima. Não pedimos e-mail nem telefone para usar o app.</li>
+  <li><strong>O que você nos conta (opcional):</strong> primeiro nome, data de nascimento (para o signo), o assunto que mais importa e sua situação amorosa. Servem só para personalizar as leituras.</li>
+  <li><strong>Uso do app:</strong> eventos simples como "abriu a carta do dia" ou "viu a tela de assinatura", e o código do criador de conteúdo que indicou o app, se houver. Não usamos cookies de publicidade nem ferramentas de rastreamento de terceiros.</li>
   <li><strong>Suas perguntas e leituras:</strong> o texto que você escreve e as leituras geradas, para entregar o serviço e mostrar seu histórico.</li>
-  <li><strong>Status de compras:</strong> se você é assinante ou comprou uma leitura especial. Os pagamentos são processados pelo Google Play; nunca recebemos os dados do seu cartão ou do Pix.</li>
+  <li><strong>Status de compras:</strong> se você é assinante ou comprou uma leitura especial. Os pagamentos são processados pelo Google Play (no app Android) ou pela Stripe (no site), que pode nos informar seu e-mail para recibos e gestão da assinatura; nunca recebemos os dados do seu cartão ou do Pix.</li>
 </ul>
 
 <h2>2. Para que usamos</h2>
-<p>Usamos esses dados para gerar as leituras, controlar o limite de perguntas grátis, liberar o conteúdo pago e evitar abusos. Não vendemos seus dados e não os usamos para publicidade.</p>
+<p>Usamos esses dados para gerar e personalizar as leituras, entender quais partes do app funcionam melhor, controlar o limite de perguntas grátis, liberar o conteúdo pago e evitar abusos. Não vendemos seus dados e não os usamos para publicidade.</p>
 
 <h2>3. Com quem compartilhamos</h2>
 <ul>
   <li><strong>Supabase</strong>: armazenamento e servidor do app.</li>
   <li><strong>Anthropic</strong>: a inteligência artificial que escreve as leituras recebe sua pergunta e as cartas sorteadas, sem seu identificador.</li>
-  <li><strong>RevenueCat</strong> e <strong>Google Play</strong>: verificação de assinaturas e compras.</li>
+  <li><strong>RevenueCat</strong> e <strong>Google Play</strong>: verificação de assinaturas e compras no Android.</li>
+  <li><strong>Stripe</strong>: pagamentos no site (cartão e Pix).</li>
+  <li><strong>Vercel</strong>: hospedagem do site.</li>
 </ul>
 <p>Alguns desses fornecedores processam dados fora do Brasil, com as salvaguardas previstas na LGPD.</p>
 
@@ -38,7 +47,7 @@
 <p>Enquanto sua conta existir. Você pode apagar tudo a qualquer momento (veja abaixo).</p>
 
 <h2 id="apagar">5. Como apagar seus dados</h2>
-<p>No app, vá em <strong>Ajustes → Apagar meus dados</strong> e confirme. Sua conta anônima e todas as suas leituras são apagadas na hora. Você também pode pedir por e-mail para [EMAIL]. Assinaturas devem ser canceladas no Google Play.</p>
+<p>No app, vá em <strong>Ajustes → Apagar meus dados</strong> e confirme. Sua conta anônima e todas as suas leituras são apagadas na hora. Você também pode pedir por e-mail para [EMAIL]. Assinaturas devem ser canceladas no Google Play (Android) ou em Ajustes → Gerenciar assinatura (site).</p>
 
 <h2>6. Seus direitos (LGPD)</h2>
 <p>Você pode pedir confirmação, acesso, correção, anonimização, portabilidade e eliminação dos seus dados, além de informações sobre compartilhamento, pelo e-mail [EMAIL].</p>

@@ -8,6 +8,7 @@ import { Body, Button, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
 import { ApiError, requestReading, type Reading } from '@/lib/api';
 import { useApp } from '@/lib/state';
+import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -22,7 +23,10 @@ export default function Ask() {
 
   const submit = async () => {
     if (question.trim().length < 8) return setError(s.tooShort);
-    if (!premium && freeLeft <= 0) return router.push('/paywall');
+    if (!premium && freeLeft <= 0) {
+      track('ask_limit');
+      return router.push('/paywall');
+    }
     setLoading(true);
     setError(null);
     try {
@@ -32,10 +36,12 @@ export default function Ask() {
       ]);
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
       setReading(r);
+      track('reading', { kind: 'ask', deck });
     } catch (e) {
       const code = e instanceof ApiError ? e.code : 'generic';
       if (code === 'limit') {
         setFreeLeft(0);
+        track('ask_limit');
         router.push('/paywall');
       } else if (code === 'too_short') setError(s.tooShort);
       else if (code === 'network') setError(market.strings.errors.network);

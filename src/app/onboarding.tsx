@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
@@ -10,6 +10,7 @@ import { ApiError, requestReading, saveRemoteProfile, type Reading } from '@/lib
 import { askPermission, scheduleDaily } from '@/lib/notifications';
 import { maskDate, parseBirthDate } from '@/lib/profile';
 import { useApp } from '@/lib/state';
+import { track } from '@/lib/track';
 import { market, type Focus, type Relationship } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -33,6 +34,9 @@ export default function Onboarding() {
   const [error, setError] = useState<string | null>(null);
 
   const idx = STEPS.indexOf(step);
+  useEffect(() => {
+    track('onboarding_step', { step });
+  }, [step]);
   const go = (to: Step) => setStep(to);
   const back = () => idx > 0 && !['shuffle', 'reading'].includes(step) && setStep(STEPS[idx - 1]);
 
@@ -48,6 +52,7 @@ export default function Onboarding() {
       await new Promise((res) => setTimeout(res, Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started))));
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
       setReading(r);
+      track('reading', { kind: 'ask', deck, onboarding: true });
       await updateProfile({ onboarded: true });
       setStep('reading');
     } catch (e) {

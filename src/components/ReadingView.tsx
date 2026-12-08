@@ -5,6 +5,7 @@ import { Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native
 import { captureRef } from 'react-native-view-shot';
 import { cardByKey } from '@/decks';
 import type { Reading } from '@/lib/api';
+import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 import { TarotCard } from './TarotCard';
@@ -22,6 +23,7 @@ export function ReadingView({ reading, question, onAgain }: { reading: Reading; 
   const paragraphs = reading.text.split(/\n+/).filter(Boolean);
 
   const share = async () => {
+    track('share', { cards: reading.cards.length });
     try {
       const uri = await captureRef(shareRef as never, { format: 'png', quality: 1 });
       if (await Sharing.isAvailableAsync()) {

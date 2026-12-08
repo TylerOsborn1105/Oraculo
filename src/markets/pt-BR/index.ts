@@ -37,8 +37,8 @@ const market: Market = {
     },
   ],
   links: {
-    privacy: 'https://example.com/privacidade',
-    terms: 'https://example.com/termos',
+    privacy: 'https://donacida.vercel.app/privacidade.html',
+    terms: 'https://donacida.vercel.app/termos.html',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.oraculoapps.cartas',
   },
   notifications: [

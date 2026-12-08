@@ -5,6 +5,7 @@ import { loadProfile, storeProfile, type LocalProfile } from './profile';
 import { initPurchases, isPremium } from './purchases';
 import { ensureUser } from './supabase';
 import { getRitual, type Ritual } from './api';
+import { captureRef } from './track';
 
 const FREE_KEY = 'free_left_v1';
 
@@ -59,6 +60,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setProfile(p);
         if (free != null) setFree(Number(free));
         await ensureUser().catch(() => {});
+        captureRef();
         await initPurchases();
         await refreshPremium();
         const r = p.onboarded ? await refreshRitual() : null;

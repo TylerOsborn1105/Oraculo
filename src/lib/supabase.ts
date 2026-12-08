@@ -8,10 +8,20 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 
 /** Every install gets an anonymous account — no sign-up screen, no email. */
-export async function ensureUser(): Promise<string> {
-  const { data } = await supabase.auth.getSession();
-  if (data.session?.user) return data.session.user.id;
-  const { data: signed, error } = await supabase.auth.signInAnonymously();
-  if (error || !signed.user) throw error ?? new Error('anon sign-in failed');
-  return signed.user.id;
+let pending: Promise<string> | null = null;
+
+/** Signs in anonymously once; concurrent callers share the same attempt (no duplicate users). */
+export function ensureUser(): Promise<string> {
+  if (!pending) {
+    pending = (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user) return data.session.user.id;
+      const { data: signed, error } = await supabase.auth.signInAnonymously();
+      if (error || !signed.user) throw error ?? new Error('anon sign-in failed');
+      return signed.user.id;
+    })().finally(() => {
+      pending = null;
+    });
+  }
+  return pending;
 }

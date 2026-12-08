@@ -1,6 +1,7 @@
 // Web-only purchases through Stripe Checkout (handled by the `billing` edge function).
 import { market } from '@/markets';
 import { ensureUser, supabase } from './supabase';
+import { track } from './track';
 
 export type WebPlan = 'monthly' | 'yearly' | 'pass_month' | 'pass_year' | 'special';
 export type WebPlans = { currency: string; locale: string; amounts: Record<WebPlan, number>; trialDays: number; pix: boolean };
@@ -30,6 +31,7 @@ export function formatMoney(cents: number, p: Pick<WebPlans, 'currency' | 'local
 /** Sends the browser to Stripe Checkout. Comes back to `path` with ?checkout=success&session_id=… */
 export async function startCheckout(plan: WebPlan, path: string, specialId?: string): Promise<boolean> {
   try {
+    track('checkout_start', { plan, specialId });
     const { url } = await call<{ url: string }>({ action: 'checkout', plan, specialId, path });
     if (url && typeof window !== 'undefined') {
       window.location.href = url;
@@ -43,8 +45,9 @@ export async function startCheckout(plan: WebPlan, path: string, specialId?: str
 
 export async function confirmCheckout(sessionId: string): Promise<WebStatus | null> {
   try {
-    const r = await call<WebStatus & { ok?: boolean }>({ action: 'confirm', sessionId });
+    const r = await call<WebStatus & { ok?: boolean; plan?: string }>({ action: 'confirm', sessionId });
     clearCheckoutParams();
+    if (r?.ok) track('purchase', { plan: r.plan, via: 'stripe' });
     return r;
   } catch {
     return null;

@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Ornament, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
 import { confirmCheckout, getWebPlans } from '@/lib/webBilling';
+import { track } from '@/lib/track';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
@@ -39,6 +40,10 @@ export default function Paywall() {
   }, [checkout, sessionId, refreshPremium]);
 
   useEffect(() => {
+    track('paywall_view', { from: from ?? 'direct' });
+  }, [from]);
+
+  useEffect(() => {
     if (Platform.OS === 'web') getWebPlans().then((p) => setPix(!!p?.pix));
     getPlans().then((p) => {
       setPlans(p);
@@ -56,6 +61,7 @@ export default function Paywall() {
     const ok = await buyPlan(plan, { ...opts, returnPath: `/paywall${from ? `?from=${from}` : ''}` });
     setBusy(false);
     if (ok) {
+      if (Platform.OS !== 'web') track('purchase', { plan: plan.id, via: 'play' });
       await refreshPremium();
       leave();
     }

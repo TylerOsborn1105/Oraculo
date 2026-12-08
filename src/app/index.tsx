@@ -9,6 +9,7 @@ import { cardByKey } from '@/decks';
 import { ApiError, getDiary, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
 import { clearTonight } from '@/lib/notifications';
 import { useApp } from '@/lib/state';
+import { track } from '@/lib/track';
 import { market, type PartOfDay } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 
@@ -53,6 +54,7 @@ export default function Home() {
       const d = await requestReading({ kind: 'daily' });
       setDaily(d);
       clearTonight();
+      track('daily_open', { streak: d.streak, gift: d.gift ?? undefined });
       if (d.gift) setGift({ kind: d.gift, streak: d.streak ?? 0 });
       const st = await refreshRitual();
       if (st) setFreeLeft(st.freeLeft);

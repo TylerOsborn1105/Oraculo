@@ -10,6 +10,7 @@ import { ApiError, requestReading, type Reading } from '@/lib/api';
 import { buyProduct, getProductPrices } from '@/lib/purchases';
 import { confirmCheckout } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
+import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -49,6 +50,7 @@ export default function SpecialScreen() {
       setLoading(true);
       try {
         setReading(await run());
+        track('reading', { kind: 'special', id: sp.id, gift: hasGift || undefined });
         if (hasGift) refreshRitual();
       } catch (e) {
         // Not paid yet → buy the one-off reading, then run it.
