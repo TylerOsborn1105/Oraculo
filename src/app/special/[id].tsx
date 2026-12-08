@@ -25,6 +25,7 @@ export default function SpecialScreen() {
   const [loading, setLoading] = useState(returning);
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
+  const [paying, setPaying] = useState(false);
 
   useEffect(() => {
     if (sp && !premium) getProductPrices([sp.productId]).then((p) => setPrice(p[sp.productId] ?? null));
@@ -43,8 +44,6 @@ export default function SpecialScreen() {
   if (!sp) return null;
   const thumb = cardByKey(sp.cardKey);
   const run = () => requestReading({ kind: 'special', specialId: sp.id, question: context.trim() || undefined });
-
-  const [paying, setPaying] = useState(false);
 
   const start = async () => {
     setError(null);
