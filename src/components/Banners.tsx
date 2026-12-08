@@ -8,7 +8,9 @@ import { installMode, onInstallAvailable, promptInstall, type InstallMode } from
 import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
-import { Body, Button, Heading, Portrait } from './ui';
+import { Body, Button, Heading } from './ui';
+
+const ICON = require('../../assets/icon.png');
 
 // ---------- Seasons ----------
 
@@ -144,7 +146,8 @@ export function InstallBanner() {
   return (
     <View style={styles.install}>
       <View style={{ flexDirection: 'row', gap: space(3), alignItems: 'center' }}>
-        <Portrait size={44} />
+        {/* The icon she'll see on her home screen. */}
+        <Image source={ICON} style={styles.icon} contentFit="cover" />
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={styles.installTitle}>{t.title}</Text>
           <Text style={styles.installBody}>{t.body}</Text>
@@ -184,6 +187,7 @@ const styles = StyleSheet.create({
     gap: space(3), padding: space(4), borderRadius: radius, borderWidth: 1, borderColor: colors.oxblood,
     backgroundColor: 'rgba(126,42,38,0.06)',
   },
+  icon: { width: 52, height: 52, borderRadius: 12 },
   installTitle: { fontFamily: fonts.display, fontSize: 21, color: colors.ink },
   installBody: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, lineHeight: 20 },
   later: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft, textDecorationLine: 'underline' },
