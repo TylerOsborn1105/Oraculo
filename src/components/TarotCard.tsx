@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { cardByKey, type DrawnCard } from '@/decks';
 import { market } from '@/markets';
@@ -26,8 +26,13 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
   const height = width * CARD_RATIO;
   const def = card ? cardByKey(card.key) : undefined;
 
+  const [zoomed, setZoomed] = useState(false);
+  const win = useWindowDimensions();
+
   const reveal = useCallback(() => {
-    if (revealed || !card) return;
+    if (!card) return;
+    // Face up already: a tap opens the card large, to see the old engraving up close.
+    if (revealed) return setZoomed(true);
     setRevealed(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     Animated.timing(flip, { toValue: 1, duration: 600, useNativeDriver: true }).start(() => onRevealed?.());
@@ -71,6 +76,25 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
           {card?.reversed ? <Text style={styles.reversed}>{`\n${market.strings.reading.reversed}`}</Text> : null}
         </Text>
       ) : null}
+      {def ? (
+        <Modal visible={zoomed} transparent animationType="fade" onRequestClose={() => setZoomed(false)}>
+          <Pressable style={styles.backdrop} onPress={() => setZoomed(false)} accessibilityRole="button">
+            {label ? <Text style={styles.zoomLabel}>{label}</Text> : null}
+            {(() => {
+              const w = Math.min(win.width - 48, (win.height - 200) / CARD_RATIO, 420);
+              return (
+                <Image
+                  source={def.image}
+                  style={{ width: w, height: w * CARD_RATIO, borderRadius: 6, transform: [{ rotate: card?.reversed ? '180deg' : '0deg' }] }}
+                  contentFit="cover"
+                />
+              );
+            })()}
+            <Text style={styles.zoomName}>{market.deckNames[def.key]}</Text>
+            {card?.reversed ? <Text style={styles.zoomRev}>{market.strings.reading.reversed}</Text> : null}
+          </Pressable>
+        </Modal>
+      ) : null}
     </View>
   );
 }
@@ -113,5 +137,9 @@ const styles = StyleSheet.create({
   shadow: { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3, borderRadius: 4 },
   label: { fontFamily: fonts.caps, color: colors.oxblood, fontSize: 13, letterSpacing: 1 },
   name: { fontFamily: fonts.bodyMedium, color: colors.ink, fontSize: 15, textAlign: 'center', lineHeight: 19 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.88)', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
+  zoomLabel: { fontFamily: fonts.caps, color: colors.paperEdge, fontSize: 15, letterSpacing: 1.4 },
+  zoomName: { fontFamily: fonts.display, color: colors.paper, fontSize: 28, marginTop: 6 },
+  zoomRev: { fontFamily: fonts.bodyItalic, color: colors.paperEdge, fontSize: 17 },
   reversed: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 13 },
 });
