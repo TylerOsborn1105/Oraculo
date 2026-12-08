@@ -129,6 +129,7 @@ const market: Market = {
       again: 'Hacer otra pregunta',
       shareFooter: 'Me leyó las cartas Doña Lupe',
       signature: 'Con cariño, Doña Lupe',
+      copied: 'Lectura copiada. Solo pégala en WhatsApp.',
     },
     specials: {
       buy: 'Comprar lectura',

@@ -90,7 +90,7 @@ export type Market = {
       unlimited: string;
       tooShort: string;
     };
-    reading: { reversed: string; share: string; again: string; shareFooter: string; signature: string };
+    reading: { reversed: string; share: string; again: string; shareFooter: string; signature: string; copied: string };
     specials: { buy: string; included: string; open: string; contextPlaceholder: string; useGift: string };
     ritual: {
       weekKicker: string;

@@ -2,6 +2,7 @@
 // Body: { kind: 'daily' | 'ask' | 'special', market: 'pt-BR', deck?: 'tarot' | 'cigano', question?: string, specialId?: string }
 // Draws cards server-side, enforces free/premium limits, and asks Claude for the reading.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { CARD_NAMES } from '../_shared/cardNames.ts';
 import { DECKS } from '../_shared/decks.ts';
 import { MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
 import { secret, webStatus } from '../_shared/web.ts';
@@ -86,8 +87,10 @@ async function playEntitlements(userId: string): Promise<{ premium: boolean; pur
 const anthropicKey = () => secret('ANTHROPIC_API_KEY');
 
 async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number) {
+  const names = CARD_NAMES[m.locale] ?? {};
+  // The local name is what the app prints under each card; the English name is only for meaning.
   const layout = cards
-    .map((c, i) => `${i + 1}. ${positions[i]}: ${c.en}${c.reversed ? ' (reversed)' : ''}`)
+    .map((c, i) => `${i + 1}. ${positions[i]}: "${names[c.key] ?? c.en}" (${c.en})${c.reversed ? ' (reversed)' : ''}`)
     .join('\n');
   const system = `${m.persona}\n\n${RULES}\n\nSafety: ${m.crisis}\n\nAlways reply in ${m.language}.`;
   const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}`;

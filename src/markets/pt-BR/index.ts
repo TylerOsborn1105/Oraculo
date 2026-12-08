@@ -128,6 +128,7 @@ const market: Market = {
       again: 'Fazer outra pergunta',
       shareFooter: 'Tirei minhas cartas com a Dona Cida',
       signature: 'Com carinho, Dona Cida',
+      copied: 'Leitura copiada. É só colar no WhatsApp.',
     },
     specials: {
       buy: 'Comprar leitura',

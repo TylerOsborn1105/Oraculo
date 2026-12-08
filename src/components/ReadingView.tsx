@@ -1,7 +1,7 @@
 import * as Sharing from 'expo-sharing';
 import { Image } from 'expo-image';
 import { useRef, useState, type ComponentRef } from 'react';
-import { Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { cardByKey } from '@/decks';
 import type { Reading } from '@/lib/api';
@@ -22,8 +22,28 @@ export function ReadingView({ reading, question, onAgain }: { reading: Reading; 
   const shareRef = useRef<ComponentRef<typeof View>>(null);
   const paragraphs = reading.text.split(/\n+/).filter(Boolean);
 
+  const [copied, setCopied] = useState(false);
+
   const share = async () => {
-    track('share', { cards: reading.cards.length });
+    track('share', { cards: reading.cards.length, platform: Platform.OS });
+    if (Platform.OS === 'web') {
+      // Browser: the phone's share sheet where there is one (WhatsApp, Instagram…), else copy the text.
+      const names = reading.cards.map((c) => market.deckNames[c.key]).join(' · ');
+      const url = typeof window !== 'undefined' ? window.location.origin : '';
+      const text = `${names}\n\n“${paragraphs[0]?.slice(0, 220) ?? ''}…”\n\n${market.strings.reading.shareFooter}`;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.share) {
+          await navigator.share({ title: market.persona.name, text, url });
+          return;
+        }
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 3000);
+      } catch {
+        /* user closed the share sheet */
+      }
+      return;
+    }
     try {
       const uri = await captureRef(shareRef as never, { format: 'png', quality: 1 });
       if (await Sharing.isAvailableAsync()) {
@@ -61,6 +81,7 @@ export function ReadingView({ reading, question, onAgain }: { reading: Reading; 
       </View>
 
       <Button label={market.strings.reading.share} onPress={share} variant="secondary" />
+      {copied ? <Body muted italic style={{ textAlign: 'center' }}>{market.strings.reading.copied}</Body> : null}
       {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
 
       {/* Off-screen share card (rendered, captured as an image for WhatsApp/Instagram stories). */}
