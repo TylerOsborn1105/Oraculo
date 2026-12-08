@@ -172,6 +172,7 @@ const market: Market = {
       title: 'Antes de você ir, meu bem…',
       body: (p, was) => `Premium por um ano inteiro por ${p}, em vez de ${was}. Perguntas à vontade, todas as leituras especiais e o seu caderno completo.`,
       once: 'Esta oferta aparece uma vez só.',
+      renewNote: (p) => `No cartão, renova por ${p} por ano até você cancelar. No Pix, vale um ano e não renova.`,
       card: 'Quero no cartão',
       pix: 'Pagar com Pix',
       decline: 'Agora não',
@@ -202,7 +203,7 @@ const market: Market = {
       subtitle: 'Sua primeira leitura foi só o começo.',
       bullets: [
         'Perguntas ilimitadas no Tarot e no Baralho Cigano',
-        'Leitura do Amor, 12 Meses e Abre-Caminhos incluídas',
+        'Todas as leituras especiais incluídas: Amor, Casal, 12 Meses e Abre-Caminhos',
         'Leituras mais longas e detalhadas',
       ],
       timeline: [

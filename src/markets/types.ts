@@ -118,6 +118,7 @@ export type Market = {
       title: string;
       body: (price: string, was: string) => string;
       once: string;
+      renewNote: (price: string) => string;
       card: string;
       pix: string;
       decline: string;

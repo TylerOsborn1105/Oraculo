@@ -217,6 +217,7 @@ export default function Paywall() {
             <Button label={market.strings.offer.card} onPress={() => takeOffer(false)} loading={offerBusy} />
             {pix ? <Button label={market.strings.offer.pix} variant="secondary" onPress={() => takeOffer(true)} disabled={offerBusy} /> : null}
             <Button label={market.strings.offer.decline} variant="link" onPress={() => { setOffer(false); exit(); }} />
+            {webPlans ? <Text style={styles.legal}>{market.strings.offer.renewNote(formatMoney(webPlans.amounts.yearly_offer, webPlans))}</Text> : null}
           </View>
         </View>
       </Modal>

@@ -195,7 +195,7 @@ export async function makeStoryImage(opts: { cards: DrawnCard[]; text: string; q
     ctx.font = `40px ${fonts.body}`;
     ctx.fillText(opts.url.replace(/^https?:\/\//, ''), W / 2, H - 92);
 
-    return await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.9));
   } catch {
     return null;
   }

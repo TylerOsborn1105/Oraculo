@@ -173,6 +173,7 @@ const market: Market = {
       title: 'Antes de que te vayas, corazón…',
       body: (p, was) => `Premium por un año entero por ${p}, en vez de ${was}. Preguntas sin límite, todas las lecturas especiales y tu cuaderno completo.`,
       once: 'Esta oferta aparece una sola vez.',
+      renewNote: (p) => `Con tarjeta, se renueva por ${p} al año hasta que la canceles.`,
       card: 'La quiero con tarjeta',
       pix: 'Pagar con Pix',
       decline: 'Ahora no',
@@ -203,7 +204,7 @@ const market: Market = {
       subtitle: 'Tu primera lectura fue solo el principio.',
       bullets: [
         'Preguntas ilimitadas con Tarot y Baraja Gitana',
-        'Lectura del Amor, 12 Meses y Abre Caminos incluidas',
+        'Todas las lecturas especiales incluidas: Amor, Pareja, 12 Meses y Abre Caminos',
         'Lecturas más largas y detalladas',
       ],
       timeline: [
