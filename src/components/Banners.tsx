@@ -22,6 +22,29 @@ function inWindow(today: string, from: string, to: string) {
   return from <= to ? today >= from && today <= to : today >= from || today <= to;
 }
 
+/** Gregorian Easter (Anonymous algorithm). Carnaval Tuesday is 47 days before it. */
+function easter(y: number) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+
+const atMidnight = (y: number, m: number, d: number) => new Date(y, m, d).getTime();
+
+/** Moving holidays: Carnaval (12 days before through Ash Wednesday) and Dia das Mães (May 1 to 2nd Sunday of May). */
+function inRule(rule: 'carnaval' | 'maes', now: Date) {
+  const y = now.getFullYear();
+  const t = atMidnight(y, now.getMonth(), now.getDate());
+  if (rule === 'carnaval') {
+    const e = easter(y); // calendar arithmetic via setDate-style constructor, so DST can't shift a day
+    return t >= atMidnight(y, e.getMonth(), e.getDate() - 58) && t <= atMidnight(y, e.getMonth(), e.getDate() - 46);
+  }
+  const firstSunday = 1 + ((7 - new Date(y, 4, 1).getDay()) % 7);
+  return t >= atMidnight(y, 4, 1) && t <= atMidnight(y, 4, firstSunday + 7);
+}
+
 /** Within a week either side of the birthday (ignoring the year). */
 function nearBirthday(iso?: string) {
   if (!iso) return false;
@@ -38,22 +61,24 @@ function nearBirthday(iso?: string) {
 export function SeasonBanner({ name, birthDate }: { name?: string; birthDate?: string }) {
   const now = new Date();
   const year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
-  let item: { id: string; specialId: string; kicker: string; title: string; body: string } | undefined;
+  let item: { id: string; specialId?: string; question?: string; kicker: string; title: string; body: string } | undefined;
   if (nearBirthday(birthDate)) {
     const b = market.strings.birthday;
     item = { id: 'birthday', specialId: 'ano', kicker: b.kicker, title: b.title(name?.split(' ')[0]), body: b.body };
   } else {
-    const s = market.seasons.find((x) => inWindow(mmdd(now), x.from, x.to));
+    const s = market.seasons.find((x) => (x.rule ? inRule(x.rule, now) : x.from && x.to && inWindow(mmdd(now), x.from, x.to)));
     if (s) item = { ...s, title: s.title.replace('{year}', String(year)) };
   }
   if (!item) return null;
-  const sp = market.specials.find((x) => x.id === item.specialId);
-  const thumb = sp ? cardByKey(sp.cardKey) : undefined;
+  const sp = item.specialId ? market.specials.find((x) => x.id === item.specialId) : undefined;
+  // Question-only seasons (Dia das Mães) show The Empress, the mother card.
+  const thumb = cardByKey(sp ? sp.cardKey : 'major_03');
   return (
     <Pressable
       onPress={() => {
         track('season_tap', { id: item.id });
-        router.push({ pathname: '/special/[id]', params: { id: item.specialId } });
+        if (item.specialId) router.push({ pathname: '/special/[id]', params: { id: item.specialId } });
+        else router.push({ pathname: '/ask', params: { q: item.question ?? '' } });
       }}
       style={({ pressed }) => [styles.season, pressed && { opacity: 0.85 }]}
     >

@@ -62,6 +62,11 @@ const market: Market = {
       title: '¿Y ustedes dos qué?',
       body: 'La Lectura de Pareja: lo que siente, el futuro de los dos y el consejo de las cartas.',
     },
+    {
+      id: 'madres', from: '05-01', to: '05-10', question: '¿Qué me quieren decir las cartas como mamá en este momento?', kicker: 'Día de las Madres',
+      title: 'Un momento solo tuyo, mamá',
+      body: 'Tú cuidas a todos. Hoy Doña Lupe te echa las cartas a ti.',
+    },
   ],
   notifications: [
     '{name}, tu carta de hoy ya está en la mesa. Ven antes de que se enfríe el café.',

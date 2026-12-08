@@ -61,6 +61,21 @@ const market: Market = {
       title: 'E vocês dois, hein?',
       body: 'A Leitura do Casal: o que ele sente, o futuro de vocês e o conselho das cartas.',
     },
+    {
+      id: 'carnaval', rule: 'carnaval', specialId: 'amor', kicker: 'Carnaval',
+      title: 'Amor de Carnaval ou amor pra vida?',
+      body: 'Antes de cair na folia, veja o que as cartas dizem sobre o seu coração.',
+    },
+    {
+      id: 'maes', rule: 'maes', question: 'O que as cartas querem me dizer como mãe neste momento?', kicker: 'Dia das Mães',
+      title: 'Um momento só seu, mãe',
+      body: 'Você cuida de todo mundo. Hoje a Dona Cida tira as cartas pra você.',
+    },
+    {
+      id: 'saojoao', from: '06-13', to: '06-24', specialId: 'amor', kicker: 'São João',
+      title: 'Fogueira, quadrilha e aquele crush',
+      body: 'Noite de Santo Antônio e São João pede leitura de amor. Vem ver o que a fogueira revela.',
+    },
   ],
   notifications: [
     '{name}, sua carta de hoje já está na mesa. Vem ver antes do café esfriar.',

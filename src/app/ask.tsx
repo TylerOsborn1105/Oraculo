@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput } from 'react-native';
 import { DeckToggle } from '@/components/DeckToggle';
@@ -16,7 +16,8 @@ export default function Ask() {
   const { premium, freeLeft, setFreeLeft } = useApp();
   const s = market.strings.ask;
   const [deck, setDeck] = useState<DeckId>('tarot');
-  const [question, setQuestion] = useState('');
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [question, setQuestion] = useState(typeof q === 'string' ? q.slice(0, 300) : '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);

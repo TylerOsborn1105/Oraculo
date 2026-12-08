@@ -33,8 +33,21 @@ export type Market = {
   specials: Special[];
   links: { privacy: string; terms: string; storeUrl: string };
   /** Daily notification lines, in the persona's voice. `{name}` is replaced with the user's name. */
-  /** Seasonal banners on home. Dates are MM-DD, inclusive; a window may wrap the year end. */
-  seasons: { id: string; from: string; to: string; specialId: string; kicker: string; title: string; body: string }[];
+  /**
+   * Seasonal banners on home. Either fixed dates (from/to as MM-DD, inclusive, may wrap the year end) or a
+   * moving holiday (rule). Each opens a special reading, or the question screen with `question` filled in.
+   */
+  seasons: {
+    id: string;
+    from?: string;
+    to?: string;
+    rule?: 'carnaval' | 'maes';
+    specialId?: string;
+    question?: string;
+    kicker: string;
+    title: string;
+    body: string;
+  }[];
   notifications: string[];
   /** 8pm "rescue" pings, only on days the card wasn't opened. */
   eveningNotifications: string[];
