@@ -200,3 +200,8 @@ export async function makeStoryImage(opts: { cards: DrawnCard[]; text: string; q
     return null;
   }
 }
+
+// QA hook: /?debugstory exposes the generator so the image can be checked in a browser.
+if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.search.includes('debugstory')) {
+  (window as unknown as { __makeStory: typeof makeStoryImage }).__makeStory = makeStoryImage;
+}
