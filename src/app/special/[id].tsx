@@ -36,7 +36,10 @@ export default function SpecialScreen() {
     if (!sp || !returning || !sessionId) return;
     confirmCheckout(sessionId)
       .then(() => requestReading({ kind: 'special', specialId: sp.id }))
-      .then(setReading)
+      .then((r) => {
+        setReading(r);
+        track('reading', { kind: 'special', id: sp.id, paid: true });
+      })
       .catch(() => setError(market.strings.errors.generic))
       .finally(() => setLoading(false));
   }, [sp, returning, sessionId]);
