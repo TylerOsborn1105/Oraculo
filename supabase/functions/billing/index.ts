@@ -14,37 +14,41 @@ const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPAB
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-type Plan = 'monthly' | 'yearly' | 'pass_month' | 'pass_year' | 'special';
+type Plan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special';
 
 const PRICES: Record<string, { currency: string; locale: string; amounts: Record<Plan, number>; names: Record<Plan, string> }> = {
   'pt-BR': {
     currency: 'brl',
     locale: 'pt-BR',
-    amounts: { monthly: 990, yearly: 5990, pass_month: 990, pass_year: 5990, special: 490 },
+    amounts: { monthly: 990, yearly: 5990, yearly_offer: 3990, pass_month: 990, pass_year: 5990, pass_year_offer: 3990, special: 490 },
     names: {
       monthly: 'Dona Cida Premium (mensal)',
       yearly: 'Dona Cida Premium (anual)',
+      yearly_offer: 'Dona Cida Premium (anual, oferta de boas-vindas)',
       pass_month: 'Dona Cida Premium: 1 mês',
       pass_year: 'Dona Cida Premium: 1 ano',
+      pass_year_offer: 'Dona Cida Premium: 1 ano (oferta de boas-vindas)',
       special: 'Leitura especial',
     },
   },
   'es-MX': {
     currency: 'mxn',
     locale: 'es-MX',
-    amounts: { monthly: 3900, yearly: 23900, pass_month: 3900, pass_year: 23900, special: 1900 },
+    amounts: { monthly: 3900, yearly: 23900, yearly_offer: 15900, pass_month: 3900, pass_year: 23900, pass_year_offer: 15900, special: 1900 },
     names: {
       monthly: 'Doña Lupe Premium (mensual)',
       yearly: 'Doña Lupe Premium (anual)',
+      yearly_offer: 'Doña Lupe Premium (anual, oferta de bienvenida)',
       pass_month: 'Doña Lupe Premium: 1 mes',
       pass_year: 'Doña Lupe Premium: 1 año',
+      pass_year_offer: 'Doña Lupe Premium: 1 año (oferta de bienvenida)',
       special: 'Lectura especial',
     },
   },
 };
 const DESCRIPTOR = 'DONA CIDA';
 const TRIAL_DAYS = 3;
-const PASS_DAYS: Partial<Record<Plan, number>> = { pass_month: 31, pass_year: 366 };
+const PASS_DAYS: Partial<Record<Plan, number>> = { pass_month: 31, pass_year: 366, pass_year_offer: 366 };
 // Pix only exists for BRL; other markets get cards.
 const methodsFor = (currency: string) => (currency === 'brl' ? ['pix', 'card'] : ['card']);
 
@@ -93,7 +97,7 @@ Deno.serve(async (req) => {
       if (!/^https?:\/\//.test(origin)) return json({ error: 'bad_origin' }, 400);
       const path = (body.path ?? '/').startsWith('/') ? body.path ?? '/' : '/';
       const sep = path.includes('?') ? '&' : '?';
-      const isSub = plan === 'monthly' || plan === 'yearly';
+      const isSub = plan === 'monthly' || plan === 'yearly' || plan === 'yearly_offer';
       const metadata = { user_id: user.id, plan, special_id: body.specialId ?? '', market };
 
       const params = {
@@ -109,7 +113,7 @@ Deno.serve(async (req) => {
               currency: P.currency,
               unit_amount: P.amounts[plan],
               product_data: { name: P.names[plan] },
-              recurring: isSub ? { interval: plan === 'yearly' ? 'year' : 'month' } : undefined,
+              recurring: isSub ? { interval: plan === 'monthly' ? 'month' : 'year' } : undefined,
             },
           },
         ],
@@ -151,7 +155,7 @@ Deno.serve(async (req) => {
       });
       const firstTime = !dup;
 
-      if (firstTime && (plan === 'monthly' || plan === 'yearly') && s.subscription) {
+      if (firstTime && (plan === 'monthly' || plan === 'yearly' || plan === 'yearly_offer') && s.subscription) {
         const sub = s.subscription;
         const end = sub.trial_end ?? sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
         await supabase.from('web_entitlements').upsert({

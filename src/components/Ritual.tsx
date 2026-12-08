@@ -41,7 +41,7 @@ export function WeekStrip({ entries, doneToday }: { entries: DiaryEntry[]; doneT
 }
 
 /** Shown once, right after the draw that unlocks a gift. */
-export function GiftCard({ gift, streak, onUse }: { gift: Gift; streak: number; onUse: () => void }) {
+export function GiftCard({ gift, streak, onUse, onShare }: { gift: Gift; streak: number; onUse: () => void; onShare?: () => void }) {
   const r = market.strings.ritual;
   return (
     <Frame style={{ marginTop: space(2) }}>
@@ -52,6 +52,7 @@ export function GiftCard({ gift, streak, onUse }: { gift: Gift; streak: number; 
         <View style={{ alignSelf: 'stretch' }}>
           <Button label={gift === 'question' ? r.giftUseQuestion : r.giftUseSpecial} onPress={onUse} />
         </View>
+        {onShare ? <Button label={market.strings.invite.shareGift} variant="link" onPress={onShare} /> : null}
       </View>
     </Frame>
   );

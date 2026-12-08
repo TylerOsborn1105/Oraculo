@@ -3,5 +3,10 @@
   "installCommand": "npm install",
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!_expo|assets|favicon).*)", "destination": "/index.html" }]
+  "rewrites": [
+    {
+      "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw).*)",
+      "destination": "/index.html"
+    }
+  ]
 }

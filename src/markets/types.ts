@@ -92,6 +92,37 @@ export type Market = {
     };
     reading: { reversed: string; share: string; again: string; shareFooter: string; signature: string; copied: string };
     specials: { buy: string; included: string; open: string; contextPlaceholder: string; useGift: string };
+    invite: {
+      welcomeFriend: (name: string | null) => string;
+      welcomeCasal: (name: string | null) => string;
+      casalBody: string;
+      giftLine: string;
+      casalQuestion: (name: string | null) => string;
+      cardKicker: string;
+      cardTitle: string;
+      cardBody: string;
+      cardCta: string;
+      count: (n: number) => string;
+      shareText: string;
+      casalSendTitle: string;
+      casalSendBody: string;
+      casalSendCta: string;
+      casalShareText: string;
+      shareDaily: string;
+      shareGift: string;
+      copied: string;
+      storyCta: string;
+    };
+    offer: {
+      kicker: string;
+      title: string;
+      body: (price: string, was: string) => string;
+      once: string;
+      card: string;
+      pix: string;
+      decline: string;
+    };
+    install: { cta: string; iosHint: string };
     ritual: {
       weekKicker: string;
       giftNames: { question: string; special: string };

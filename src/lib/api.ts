@@ -15,7 +15,10 @@ export type Reading = {
 
 export type Gift = 'question' | 'special';
 export type NextGift = { in: number; kind: Gift };
-export type Ritual = { streak: number; best: number; doneToday: boolean; next: NextGift | null; freeLeft: number; giftSpecials: number };
+export type Ritual = {
+  streak: number; best: number; doneToday: boolean; next: NextGift | null; freeLeft: number; giftSpecials: number;
+  inviteCode?: string; invitesRewarded?: number;
+};
 export type DiaryEntry = { id: string; cards: DrawnCard[]; text: string; created_at: string };
 
 export type ApiErrorCode = 'limit' | 'not_purchased' | 'too_short' | 'fair_use' | 'network' | 'generic';
@@ -29,6 +32,7 @@ export class ApiError extends Error {
 type Body =
   | { kind: 'daily' }
   | { kind: 'status' }
+  | { kind: 'invited'; code: string }
   | { kind: 'ask'; deck: DeckId; question: string }
   | { kind: 'special'; specialId: string; question?: string };
 
@@ -89,5 +93,15 @@ export async function getDiary(limit = 60): Promise<DiaryEntry[]> {
     return (data ?? []) as DiaryEntry[];
   } catch {
     return [];
+  }
+}
+
+/** Links this new account to the friend whose link brought it here (once, before the first reading). */
+export async function claimInvite(code: string): Promise<boolean> {
+  try {
+    const r = (await requestReading({ kind: 'invited', code })) as unknown as { ok: boolean };
+    return !!r?.ok;
+  } catch {
+    return false;
   }
 }

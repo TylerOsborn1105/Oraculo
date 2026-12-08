@@ -2,6 +2,7 @@ import { EBGaramond_400Regular, EBGaramond_400Regular_Italic, EBGaramond_500Medi
 import { IMFellEnglish_400Regular, IMFellEnglish_400Regular_Italic } from '@expo-google-fonts/im-fell-english';
 import { IMFellEnglishSC_400Regular } from '@expo-google-fonts/im-fell-english-sc';
 import { useFonts } from 'expo-font';
+import '@/lib/pwa';
 import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';

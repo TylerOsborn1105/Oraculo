@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
-import { Body, Button, Heading, Kicker, Ornament, Screen } from '@/components/ui';
+import { Body, Button, Frame, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { ApiError, requestReading, type Reading } from '@/lib/api';
 import { buyProduct, getProductPrices } from '@/lib/purchases';
 import { confirmCheckout } from '@/lib/webBilling';
+import { inviteUrl, shareOut } from '@/lib/invite';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
@@ -17,7 +18,8 @@ import { colors, fonts, radius, space } from '@/theme';
 export default function SpecialScreen() {
   const { id, checkout, session_id: sessionId } = useLocalSearchParams<{ id: string; checkout?: string; session_id?: string }>();
   const sp = market.specials.find((x) => x.id === id);
-  const { premium, ritual, refreshRitual } = useApp();
+  const { premium, ritual, refreshRitual, profile } = useApp();
+  const [sent, setSent] = useState<string | null>(null);
   const hasGift = !premium && (ritual?.giftSpecials ?? 0) > 0;
   const [price, setPrice] = useState<string | null>(null);
   const [context, setContext] = useState('');
@@ -86,7 +88,34 @@ export default function SpecialScreen() {
       {loading ? (
         <Shuffle lines={market.strings.onboarding.shuffling} />
       ) : reading ? (
-        <ReadingView reading={reading} />
+        <ReadingView
+          reading={reading}
+          after={
+            sp.id === 'casal' ? (
+              <Frame>
+                <View style={{ alignItems: 'center', gap: space(3) }}>
+                  <WaxSeal size={52} glyph="♥" />
+                  <Heading size={26} style={{ textAlign: 'center' }}>{market.strings.invite.casalSendTitle}</Heading>
+                  <Body muted style={{ textAlign: 'center' }}>{market.strings.invite.casalSendBody}</Body>
+                  <View style={{ alignSelf: 'stretch' }}>
+                    <Button
+                      label={market.strings.invite.casalSendCta}
+                      onPress={async () => {
+                        const r = await shareOut(
+                          market.strings.invite.casalShareText,
+                          inviteUrl(ritual?.inviteCode, { casal: true, name: profile.name }),
+                          'casal',
+                        );
+                        if (r === 'copied') setSent(market.strings.invite.copied);
+                      }}
+                    />
+                  </View>
+                  {sent ? <Body muted italic>{sent}</Body> : null}
+                </View>
+              </Frame>
+            ) : null
+          }
+        />
       ) : (
         <>
           <View style={{ alignItems: 'center', gap: space(3) }}>

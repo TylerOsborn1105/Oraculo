@@ -3,7 +3,7 @@ import { market } from '@/markets';
 import { ensureUser, supabase } from './supabase';
 import { track } from './track';
 
-export type WebPlan = 'monthly' | 'yearly' | 'pass_month' | 'pass_year' | 'special';
+export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special';
 export type WebPlans = { currency: string; locale: string; amounts: Record<WebPlan, number>; trialDays: number; pix: boolean };
 export type WebStatus = { premium: boolean; premiumUntil: string | null; specials: Record<string, number> };
 

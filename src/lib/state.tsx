@@ -60,7 +60,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setProfile(p);
         if (free != null) setFree(Number(free));
         await ensureUser().catch(() => {});
-        captureRef();
+        await captureRef();
         await initPurchases();
         await refreshPremium();
         const r = p.onboarded ? await refreshRitual() : null;

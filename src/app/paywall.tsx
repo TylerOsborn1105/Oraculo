@@ -1,10 +1,11 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Ornament, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
-import { confirmCheckout, getWebPlans } from '@/lib/webBilling';
+import { confirmCheckout, formatMoney, getWebPlans, startCheckout, type WebPlans } from '@/lib/webBilling';
 import { track } from '@/lib/track';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
@@ -22,6 +23,9 @@ export default function Paywall() {
   const s = market.strings.paywall;
   const { from, checkout, session_id: sessionId } = useLocalSearchParams<{ from?: string; checkout?: string; session_id?: string }>();
   const [pix, setPix] = useState(false);
+  const [webPlans, setWebPlans] = useState<WebPlans | null>(null);
+  const [offer, setOffer] = useState(false);
+  const [offerBusy, setOfferBusy] = useState(false);
   const [confirming, setConfirming] = useState(checkout === 'success' && !!sessionId);
   const { refreshPremium } = useApp();
   const [plans, setPlans] = useState<Plan[] | null>(null);
@@ -41,17 +45,37 @@ export default function Paywall() {
 
   useEffect(() => {
     track('paywall_view', { from: from ?? 'direct' });
+    AsyncStorage.setItem('paywall_day', new Date().toDateString()).catch(() => {});
   }, [from]);
 
   useEffect(() => {
-    if (Platform.OS === 'web') getWebPlans().then((p) => setPix(!!p?.pix));
+    if (Platform.OS === 'web') getWebPlans().then((p) => {
+      setPix(!!p?.pix);
+      setWebPlans(p);
+    });
     getPlans().then((p) => {
       setPlans(p);
       if (p.length && !p.find((x) => x.id === 'yearly')) setSelected(p[0].id);
     });
   }, []);
 
-  const leave = () => (from === 'onboarding' || !router.canGoBack() ? router.replace('/') : router.back());
+  const exit = () => (from === 'onboarding' || !router.canGoBack() ? router.replace('/') : router.back());
+
+  // One-time welcome offer the first time someone closes the paywall (web; Play needs its own product).
+  const leave = async () => {
+    if (Platform.OS === 'web' && webPlans?.amounts.yearly_offer && !(await AsyncStorage.getItem('offer_seen').catch(() => '1'))) {
+      await AsyncStorage.setItem('offer_seen', '1').catch(() => {});
+      track('offer_view', { from: from ?? 'direct' });
+      return setOffer(true);
+    }
+    exit();
+  };
+
+  const takeOffer = async (viaPix: boolean) => {
+    setOfferBusy(true);
+    const ok = await startCheckout(viaPix ? 'pass_year_offer' : 'yearly_offer', `/paywall${from ? `?from=${from}` : ''}`);
+    if (!ok) setOfferBusy(false);
+  };
   const plan = plans?.find((p) => p.id === selected);
   const hasTrial = !!plan?.trialDays;
 
@@ -63,7 +87,7 @@ export default function Paywall() {
     if (ok) {
       if (Platform.OS !== 'web') track('purchase', { plan: plan.id, via: 'play' });
       await refreshPremium();
-      leave();
+      exit();
     }
   };
 
@@ -73,7 +97,7 @@ export default function Paywall() {
     await refreshPremium();
     setBusy(false);
     setMsg(ok ? s.restored : s.nothingToRestore);
-    if (ok) leave();
+    if (ok) exit();
   };
 
   if (confirming) {
@@ -176,6 +200,26 @@ export default function Paywall() {
         {'  ·  '}
         <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.privacy)}>{market.strings.settings.privacy}</Text>
       </Text>
+      <Modal visible={offer} transparent animationType="fade" onRequestClose={exit}>
+        <View style={styles.offerBackdrop}>
+          <View style={styles.offerSheet}>
+            <View style={{ alignItems: 'center', gap: space(3) }}>
+              <WaxSeal size={60} glyph="✶" />
+              <Kicker>{market.strings.offer.kicker}</Kicker>
+              <Heading size={28} style={{ textAlign: 'center' }}>{market.strings.offer.title}</Heading>
+              {webPlans ? (
+                <Body style={{ textAlign: 'center' }}>
+                  {market.strings.offer.body(formatMoney(webPlans.amounts.yearly_offer, webPlans), formatMoney(webPlans.amounts.yearly, webPlans))}
+                </Body>
+              ) : null}
+              <Body muted italic style={{ textAlign: 'center' }}>{market.strings.offer.once}</Body>
+            </View>
+            <Button label={market.strings.offer.card} onPress={() => takeOffer(false)} loading={offerBusy} />
+            {pix ? <Button label={market.strings.offer.pix} variant="secondary" onPress={() => takeOffer(true)} disabled={offerBusy} /> : null}
+            <Button label={market.strings.offer.decline} variant="link" onPress={() => { setOffer(false); exit(); }} />
+          </View>
+        </View>
+      </Modal>
     </Screen>
   );
 }
@@ -196,6 +240,8 @@ const styles = StyleSheet.create({
   best: { fontFamily: fonts.caps, fontSize: 14, color: colors.oxblood, letterSpacing: 1 },
   planSub: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
   planPrice: { fontFamily: fonts.bodyMedium, fontSize: 19, color: colors.ink },
+  offerBackdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.6)', justifyContent: 'center', padding: space(5) },
+  offerSheet: { backgroundColor: colors.paper, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6), gap: space(3), width: '100%', maxWidth: 480, alignSelf: 'center' },
   legalLink: { textDecorationLine: 'underline' },
   legal: { fontFamily: fonts.body, color: colors.inkFaint, fontSize: 13, textAlign: 'center', lineHeight: 18 },
 });

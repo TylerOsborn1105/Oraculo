@@ -11,6 +11,42 @@ const FREE_QUESTIONS = Number(Deno.env.get('FREE_QUESTIONS') ?? '1');
 const PREMIUM_DAILY_CAP = Number(Deno.env.get('PREMIUM_DAILY_CAP') ?? '40');
 const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5';
 const ENTITLEMENT = Deno.env.get('REVENUECAT_ENTITLEMENT') ?? 'premium';
+// Invites: the friend gets a bonus question on arrival; the inviter gets a special reading once she finishes
+// her first reading. Capped so a pile of throwaway accounts can't farm free readings.
+const INVITE_REWARDS_PER_30_DAYS = 10;
+const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+function newCode() {
+  const bytes = new Uint8Array(7);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+}
+
+async function ensureInviteCode(userId: string, current: string | null | undefined): Promise<string> {
+  if (current) return current;
+  for (let i = 0; i < 5; i++) {
+    const code = newCode();
+    const { error } = await supabase.from('profiles').update({ invite_code: code }).eq('user_id', userId).is('invite_code', null);
+    if (!error) {
+      const { data } = await supabase.from('profiles').select('invite_code').eq('user_id', userId).single();
+      if (data?.invite_code) return data.invite_code;
+    }
+  }
+  return '';
+}
+
+/** Called after an invited person's first reading: reward the inviter once. */
+async function rewardInviter(profile: { user_id: string; invited_by?: string | null; invite_rewarded_at?: string | null }) {
+  if (!profile.invited_by || profile.invite_rewarded_at) return;
+  await supabase.from('profiles').update({ invite_rewarded_at: new Date().toISOString() }).eq('user_id', profile.user_id);
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const { count } = await supabase.from('profiles').select('user_id', { count: 'exact', head: true })
+    .eq('invited_by', profile.invited_by).gte('invite_rewarded_at', since);
+  if ((count ?? 0) > INVITE_REWARDS_PER_30_DAYS) return;
+  const { data: inviter } = await supabase.from('profiles').select('gift_specials').eq('user_id', profile.invited_by).maybeSingle();
+  if (!inviter) return;
+  await supabase.from('profiles').update({ gift_specials: (inviter.gift_specials ?? 0) + 1 }).eq('user_id', profile.invited_by);
+}
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
@@ -126,7 +162,7 @@ function sunSign(iso: string | null): string | null {
 const FOCUS: Record<string, string> = { love: 'love life', work: 'work and money', family: 'family', self: 'themselves and their own path' };
 const REL: Record<string, string> = { single: 'single', dating: 'seeing someone', committed: 'in a committed relationship', complicated: "in a complicated situation" };
 
-type Profile = { first_name?: string | null; birth_date?: string | null; focus?: string | null; relationship?: string | null };
+type Profile = { first_name?: string | null; birth_date?: string | null; focus?: string | null; relationship?: string | null; invite?: string | null };
 
 function personal(p: Profile): string {
   const bits: string[] = [];
@@ -149,7 +185,7 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'auth' }, 401);
 
-  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile };
+  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile; code?: string };
   try {
     body = await req.json();
   } catch {
@@ -176,6 +212,20 @@ Deno.serve(async (req) => {
     return json({ ok: !error }, error ? 500 : 200);
   }
 
+  // ---------- Arrived through a friend's link (once, before the first reading) ----------
+  if (body.kind === 'invited') {
+    const code = typeof body.code === 'string' ? body.code.trim().toLowerCase() : '';
+    if (!/^[a-z0-9]{5,12}$/.test(code) || profile.invited_by) return json({ ok: false });
+    const { count: done } = await supabase.from('readings').select('id', { count: 'exact', head: true }).eq('user_id', user.id);
+    if ((done ?? 0) > 0) return json({ ok: false });
+    const { data: inviter } = await supabase.from('profiles').select('user_id, first_name').eq('invite_code', code).maybeSingle();
+    if (!inviter || inviter.user_id === user.id) return json({ ok: false });
+    await supabase.from('profiles').update({
+      invited_by: inviter.user_id, bonus_questions: (profile.bonus_questions ?? 0) + 1,
+    }).eq('user_id', user.id);
+    return json({ ok: true, inviterName: inviter.first_name ?? null });
+  }
+
   const who = personal(profile);
   const yesterday = todayIn(m.timeZone, -1);
   const liveStreak = profile.daily_date === today || profile.daily_date === yesterday ? profile.streak ?? 0 : 0;
@@ -183,7 +233,12 @@ Deno.serve(async (req) => {
 
   // ---------- Ritual status (home screen) ----------
   if (body.kind === 'status') {
+    const inviteCode = await ensureInviteCode(user.id, profile.invite_code);
+    const { count: invited } = await supabase.from('profiles').select('user_id', { count: 'exact', head: true })
+      .eq('invited_by', user.id).not('invite_rewarded_at', 'is', null);
     return json({
+      inviteCode,
+      invitesRewarded: invited ?? 0,
       streak: liveStreak,
       best: profile.best_streak ?? 0,
       doneToday: profile.daily_date === today,
@@ -246,6 +301,7 @@ Deno.serve(async (req) => {
         const upd = useBonus ? { bonus_questions: bonus - 1 } : { free_questions_used: profile.free_questions_used + 1 };
         await supabase.from('profiles').update(upd).eq('user_id', user.id);
       }
+      await rewardInviter(profile);
       return json({
         id: r!.id, cards, positions, text,
         freeLeft: ent.premium ? null : useBonus ? freeLeftOf(profile.free_questions_used, bonus - 1) : freeLeftOf(profile.free_questions_used + 1, bonus),

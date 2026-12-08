@@ -1,10 +1,13 @@
 import * as Sharing from 'expo-sharing';
 import { Image } from 'expo-image';
-import { useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { cardByKey } from '@/decks';
 import type { Reading } from '@/lib/api';
+import { inviteUrl, shareOut } from '@/lib/invite';
+import { useApp } from '@/lib/state';
+import { makeStoryImage } from '@/lib/storyImage';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
@@ -12,7 +15,10 @@ import { TarotCard } from './TarotCard';
 import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
 
 /** Cards (face-down, revealed one by one) followed by the persona's letter. */
-export function ReadingView({ reading, question, onAgain }: { reading: Reading; question?: string; onAgain?: () => void }) {
+export function ReadingView({ reading, question, onAgain, label, after }: {
+  reading: Reading; question?: string; onAgain?: () => void; label?: string; after?: ReactNode;
+}) {
+  const { ritual } = useApp();
   const { width } = useWindowDimensions();
   const n = reading.cards.length;
   const perRow = n <= 3 ? n : n <= 6 ? 3 : 4;
@@ -24,26 +30,24 @@ export function ReadingView({ reading, question, onAgain }: { reading: Reading; 
 
   const [copied, setCopied] = useState(false);
 
+  const [sharing, setSharing] = useState(false);
+
   const share = async () => {
-    track('share', { cards: reading.cards.length, platform: Platform.OS });
     if (Platform.OS === 'web') {
-      // Browser: the phone's share sheet where there is one (WhatsApp, Instagram…), else copy the text.
+      // Browser: a story-sized image plus the person's own invite link, into the phone's share sheet.
+      setSharing(true);
+      const url = inviteUrl(ritual?.inviteCode);
       const names = reading.cards.map((c) => market.deckNames[c.key]).join(' · ');
-      const url = typeof window !== 'undefined' ? window.location.origin : '';
-      const text = `${names}\n\n“${paragraphs[0]?.slice(0, 220) ?? ''}…”\n\n${market.strings.reading.shareFooter}`;
-      try {
-        if (typeof navigator !== 'undefined' && navigator.share) {
-          await navigator.share({ title: market.persona.name, text, url });
-          return;
-        }
-        await navigator.clipboard.writeText(`${text}\n${url}`);
+      const image = await makeStoryImage({ cards: reading.cards, text: reading.text, question, label, url });
+      const result = await shareOut(`${names}\n\n${market.strings.invite.shareText}`, url, label ? 'daily' : 'reading', image);
+      setSharing(false);
+      if (result === 'copied') {
         setCopied(true);
         setTimeout(() => setCopied(false), 3000);
-      } catch {
-        /* user closed the share sheet */
       }
       return;
     }
+    track('share', { cards: reading.cards.length, platform: Platform.OS });
     try {
       const uri = await captureRef(shareRef as never, { format: 'png', quality: 1 });
       if (await Sharing.isAvailableAsync()) {
@@ -54,7 +58,7 @@ export function ReadingView({ reading, question, onAgain }: { reading: Reading; 
       /* fall back to text */
     }
     const names = reading.cards.map((c) => market.deckNames[c.key]).join(' · ');
-    Share.share({ message: `${names}\n\n${market.strings.reading.shareFooter}\n${market.links.storeUrl}` }).catch(() => {});
+    Share.share({ message: `${names}\n\n${market.strings.invite.shareText}\n${inviteUrl(ritual?.inviteCode)}` }).catch(() => {});
   };
 
   return (
@@ -80,8 +84,9 @@ export function ReadingView({ reading, question, onAgain }: { reading: Reading; 
         <Text style={styles.signature}>{market.strings.reading.signature}</Text>
       </View>
 
-      <Button label={market.strings.reading.share} onPress={share} variant="secondary" />
-      {copied ? <Body muted italic style={{ textAlign: 'center' }}>{market.strings.reading.copied}</Body> : null}
+      {after}
+      <Button label={market.strings.reading.share} onPress={share} variant="secondary" loading={sharing} />
+      {copied ? <Body muted italic style={{ textAlign: 'center' }}>{market.strings.invite.copied}</Body> : null}
       {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
 
       {/* Off-screen share card (rendered, captured as an image for WhatsApp/Instagram stories). */}

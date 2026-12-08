@@ -6,11 +6,11 @@ import { Shuffle } from '@/components/Shuffle';
 import { DeckToggle } from '@/components/DeckToggle';
 import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
-import { ApiError, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
+import { ApiError, claimInvite, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
 import { askPermission, scheduleDaily } from '@/lib/notifications';
 import { maskDate, parseBirthDate } from '@/lib/profile';
 import { useApp } from '@/lib/state';
-import { track } from '@/lib/track';
+import { clearInvite, getInvite, track, type InviteContext } from '@/lib/track';
 import { market, type Focus, type Relationship } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -33,6 +33,13 @@ export default function Onboarding() {
   const [reading, setReading] = useState<Reading | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [invite, setInvite] = useState<InviteContext | null>(null);
+  useEffect(() => {
+    getInvite().then((inv) => {
+      setInvite(inv);
+      if (inv?.kind === 'casal') setQuestion(market.strings.invite.casalQuestion(inv.name));
+    });
+  }, []);
   const idx = STEPS.indexOf(step);
   useEffect(() => {
     track('onboarding_step', { step });
@@ -48,6 +55,11 @@ export default function Onboarding() {
     const started = Date.now();
     try {
       await saveRemoteProfile({ first_name: name.trim(), birth_date: birthIso, focus, relationship: rel });
+      if (invite) {
+        const ok = await claimInvite(invite.code);
+        track('invite_claimed', { ok, kind: invite.kind });
+        await clearInvite();
+      }
       const r = await requestReading({ kind: 'ask', deck, question: question.trim() });
       await new Promise((res) => setTimeout(res, Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started))));
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
@@ -68,9 +80,12 @@ export default function Onboarding() {
         <View style={styles.center}>
           <Portrait size={150} />
           <Kicker>{market.persona.title}</Kicker>
-          <Heading size={40} style={{ textAlign: 'center' }}>{s.welcomeTitle}</Heading>
+          <Heading size={40} style={{ textAlign: 'center' }}>
+            {invite ? (invite.kind === 'casal' ? market.strings.invite.welcomeCasal(invite.name) : market.strings.invite.welcomeFriend(invite.name)) : s.welcomeTitle}
+          </Heading>
           <Ornament />
-          <Body style={{ textAlign: 'center' }}>{s.welcomeBody}</Body>
+          <Body style={{ textAlign: 'center' }}>{invite?.kind === 'casal' ? market.strings.invite.casalBody : s.welcomeBody}</Body>
+          {invite ? <Body italic style={{ textAlign: 'center', color: colors.oxblood }}>{market.strings.invite.giftLine}</Body> : null}
         </View>
         <Button label={s.start} onPress={() => go('age')} />
       </Screen>
