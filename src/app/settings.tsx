@@ -6,6 +6,8 @@ import { Body, Button, Hairline, Heading, Screen } from '@/components/ui';
 import { deleteMyData } from '@/lib/api';
 import { askPermission, cancelDaily, scheduleDaily } from '@/lib/notifications';
 import { restore } from '@/lib/purchases';
+import { InstallSheet, useInstall } from '@/components/Banners';
+import { promptInstall } from '@/lib/pwa';
 import { openBillingPortal } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
@@ -16,6 +18,8 @@ export default function Settings() {
   const { profile, updateProfile, refreshPremium } = useApp();
   const [msg, setMsg] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const install = useInstall();
+  const [installSheet, setInstallSheet] = useState(false);
 
   const toggleNotifications = async () => {
     if (profile.notifications) {
@@ -55,6 +59,18 @@ export default function Settings() {
           }}
         />
       ) : null}
+      {install.mode ? (
+        <Row
+          label={market.strings.install.settings}
+          onPress={async () => {
+            if (install.mode === 'prompt') {
+              await promptInstall();
+              install.refresh();
+            } else setInstallSheet(true);
+          }}
+        />
+      ) : null}
+      <InstallSheet mode={install.mode} visible={installSheet} onClose={() => setInstallSheet(false)} />
       <Row label={s.privacy} onPress={() => Linking.openURL(market.links.privacy)} />
       <Row label={s.terms} onPress={() => Linking.openURL(market.links.terms)} />
       {msg ? <Body muted italic>{msg}</Body> : null}

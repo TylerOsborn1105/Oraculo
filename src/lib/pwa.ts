@@ -34,11 +34,23 @@ export function isIOS() {
   return Platform.OS === 'web' && typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
 
-/** 'prompt' = Android/Chrome can install with one tap; 'ios' = show the Share-menu hint; null = nothing to offer. */
-export function installMode(): 'prompt' | 'ios' | null {
-  if (isStandalone()) return null;
+/** Instagram, TikTok and Facebook open links in their own browser, which can't install anything. */
+export function isInAppBrowser() {
+  return Platform.OS === 'web' && typeof navigator !== 'undefined' && /Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|BytedanceWebview|Line\//i.test(navigator.userAgent);
+}
+
+export type InstallMode = 'prompt' | 'ios' | 'inapp' | 'android' | null;
+
+/**
+ * 'prompt' = one-tap install; 'ios' = Safari Share-menu steps; 'inapp' = open in the real browser first;
+ * 'android' = Chrome menu fallback; null = already installed or not on the web.
+ */
+export function installMode(): InstallMode {
+  if (Platform.OS !== 'web' || isStandalone()) return null;
+  if (isInAppBrowser()) return 'inapp';
   if (deferred) return 'prompt';
   if (isIOS()) return 'ios';
+  if (/android/i.test(navigator.userAgent)) return 'android';
   return null;
 }
 

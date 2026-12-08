@@ -1,0 +1,198 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { cardByKey } from '@/decks';
+import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
+import { track } from '@/lib/track';
+import { market } from '@/markets';
+import { colors, fonts, radius, space } from '@/theme';
+import { Body, Button, Heading, Portrait } from './ui';
+
+// ---------- Seasons ----------
+
+function mmdd(d: Date) {
+  return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function inWindow(today: string, from: string, to: string) {
+  return from <= to ? today >= from && today <= to : today >= from || today <= to;
+}
+
+/** Within a week either side of the birthday (ignoring the year). */
+function nearBirthday(iso?: string) {
+  if (!iso) return false;
+  const [, m, d] = iso.split('-').map(Number);
+  const now = new Date();
+  for (const y of [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1]) {
+    const diff = (new Date(y, m - 1, d).getTime() - now.getTime()) / 86400000;
+    if (diff > -7 && diff < 7) return true;
+  }
+  return false;
+}
+
+/** The one seasonal card to show today: the person's birthday wins, then the calendar. */
+export function SeasonBanner({ name, birthDate }: { name?: string; birthDate?: string }) {
+  const now = new Date();
+  const year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
+  let item: { id: string; specialId: string; kicker: string; title: string; body: string } | undefined;
+  if (nearBirthday(birthDate)) {
+    const b = market.strings.birthday;
+    item = { id: 'birthday', specialId: 'ano', kicker: b.kicker, title: b.title(name?.split(' ')[0]), body: b.body };
+  } else {
+    const s = market.seasons.find((x) => inWindow(mmdd(now), x.from, x.to));
+    if (s) item = { ...s, title: s.title.replace('{year}', String(year)) };
+  }
+  if (!item) return null;
+  const sp = market.specials.find((x) => x.id === item.specialId);
+  const thumb = sp ? cardByKey(sp.cardKey) : undefined;
+  return (
+    <Pressable
+      onPress={() => {
+        track('season_tap', { id: item.id });
+        router.push({ pathname: '/special/[id]', params: { id: item.specialId } });
+      }}
+      style={({ pressed }) => [styles.season, pressed && { opacity: 0.85 }]}
+    >
+      {thumb ? <Image source={thumb.image} style={styles.seasonThumb} contentFit="cover" /> : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.seasonKicker}>{item.kicker.toUpperCase()}</Text>
+        <Text style={styles.seasonTitle}>{item.title}</Text>
+        <Text style={styles.seasonBody}>{item.body}</Text>
+      </View>
+      <Text style={styles.chev}>›</Text>
+    </Pressable>
+  );
+}
+
+// ---------- Add to home screen ----------
+
+const DISMISS_KEY = 'install_dismissed_at';
+const DISMISS_DAYS = 3;
+
+export function useInstall() {
+  const [mode, setMode] = useState<InstallMode>(installMode());
+  useEffect(() => onInstallAvailable(() => setMode(installMode())), []);
+  return { mode, refresh: () => setMode(installMode()) };
+}
+
+/** Steps sheet (iPhone, Android menu, or "open in your browser" for Instagram/TikTok). */
+export function InstallSheet({ mode, visible, onClose }: { mode: InstallMode; visible: boolean; onClose: () => void }) {
+  const t = market.strings.install;
+  const [copied, setCopied] = useState(false);
+  const inApp = mode === 'inapp';
+  const steps = inApp ? t.inAppSteps : mode === 'ios' ? t.iosSteps : t.androidSteps;
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.backdrop} onPress={onClose}>
+        <Pressable style={styles.sheet} onPress={() => {}}>
+          <Heading size={26} style={{ textAlign: 'center' }}>{inApp ? t.inAppTitle : t.title}</Heading>
+          {steps.map((step, i) => (
+            <View key={i} style={styles.step}>
+              <View style={styles.stepNum}><Text style={styles.stepNumText}>{i + 1}</Text></View>
+              <Body style={{ flex: 1 }}>{step}</Body>
+            </View>
+          ))}
+          {inApp ? (
+            <Button
+              label={copied ? t.copied : t.copyLink}
+              variant="secondary"
+              onPress={async () => {
+                try {
+                  await navigator.clipboard.writeText(window.location.origin + window.location.search);
+                  setCopied(true);
+                } catch {
+                  /* ignore */
+                }
+              }}
+            />
+          ) : null}
+          <Button label="OK" onPress={onClose} />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/** Big, obvious banner on home until the app is on the home screen (snoozes 3 days when dismissed). */
+export function InstallBanner() {
+  const t = market.strings.install;
+  const { mode, refresh } = useInstall();
+  const [hidden, setHidden] = useState(true);
+  const [sheet, setSheet] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(DISMISS_KEY).then((v) => {
+      setHidden(!!v && Date.now() - Number(v) < DISMISS_DAYS * 86400000);
+    });
+  }, []);
+
+  if (!mode || hidden) return null;
+
+  const install = async () => {
+    track('install_tap', { mode });
+    if (mode === 'prompt') {
+      const ok = await promptInstall();
+      track('install_result', { ok });
+      refresh();
+      return;
+    }
+    setSheet(true);
+  };
+
+  return (
+    <View style={styles.install}>
+      <View style={{ flexDirection: 'row', gap: space(3), alignItems: 'center' }}>
+        <Portrait size={44} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.installTitle}>{t.title}</Text>
+          <Text style={styles.installBody}>{t.body}</Text>
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', gap: space(3), alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Button label={t.now} onPress={install} />
+        </View>
+        <Pressable
+          hitSlop={10}
+          onPress={() => {
+            AsyncStorage.setItem(DISMISS_KEY, String(Date.now())).catch(() => {});
+            setHidden(true);
+          }}
+        >
+          <Text style={styles.later}>{t.later}</Text>
+        </Pressable>
+      </View>
+      <InstallSheet mode={mode} visible={sheet} onClose={() => setSheet(false)} />
+    </View>
+  );
+}
+
+
+const styles = StyleSheet.create({
+  season: {
+    flexDirection: 'row', alignItems: 'center', gap: space(4), padding: space(3),
+    backgroundColor: colors.ink, borderRadius: radius,
+  },
+  seasonThumb: { width: 58, height: 58 * 1.68, borderRadius: 3 },
+  seasonKicker: { fontFamily: fonts.caps, color: colors.brass, fontSize: 13, letterSpacing: 1.4 },
+  seasonTitle: { fontFamily: fonts.display, color: colors.paper, fontSize: 22, lineHeight: 26 },
+  seasonBody: { fontFamily: fonts.body, color: colors.paperEdge, fontSize: 15, lineHeight: 20 },
+  chev: { fontFamily: fonts.body, fontSize: 28, color: colors.paperEdge },
+  install: {
+    gap: space(3), padding: space(4), borderRadius: radius, borderWidth: 1, borderColor: colors.oxblood,
+    backgroundColor: 'rgba(126,42,38,0.06)',
+  },
+  installTitle: { fontFamily: fonts.display, fontSize: 21, color: colors.ink },
+  installBody: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, lineHeight: 20 },
+  later: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft, textDecorationLine: 'underline' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.6)', justifyContent: 'center', padding: space(5) },
+  sheet: {
+    backgroundColor: colors.paper, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6),
+    gap: space(4), width: '100%', maxWidth: 460, alignSelf: 'center',
+  },
+  step: { flexDirection: 'row', gap: space(3), alignItems: 'flex-start' },
+  stepNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.oxblood, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  stepNumText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 15 },
+});

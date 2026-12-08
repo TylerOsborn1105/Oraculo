@@ -50,6 +50,18 @@ const market: Market = {
     terms: 'https://donacida.vercel.app/termos.html',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.oraculoapps.cartas',
   },
+  seasons: [
+    {
+      id: 'virada', from: '12-01', to: '01-10', specialId: 'ano', kicker: 'Virada do ano',
+      title: 'O que {year} guarda pra você?',
+      body: 'Uma carta para cada mês do ano novo. A leitura que todo mundo faz antes da meia-noite.',
+    },
+    {
+      id: 'namorados', from: '05-25', to: '06-12', specialId: 'casal', kicker: 'Dia dos Namorados',
+      title: 'E vocês dois, hein?',
+      body: 'A Leitura do Casal: o que ele sente, o futuro de vocês e o conselho das cartas.',
+    },
+  ],
   notifications: [
     '{name}, sua carta de hoje já está na mesa. Vem ver antes do café esfriar.',
     'Hoje não é dia de mandar mensagem pra quem não merece. Mas quem manda é a carta. Vem ver.',
@@ -177,7 +189,38 @@ const market: Market = {
       pix: 'Pagar com Pix',
       decline: 'Agora não',
     },
-    install: { cta: 'Colocar a Dona Cida na tela do celular', iosHint: 'No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.' },
+    install: {
+      cta: 'Colocar a Dona Cida na tela do celular',
+      iosHint: 'No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início”.',
+      title: 'Deixe a Dona Cida na sua tela',
+      body: 'Fica igualzinho a um app: abre direto, sem precisar procurar o link.',
+      now: 'Colocar na tela agora',
+      later: 'Agora não',
+      iosSteps: [
+        'Toque no botão Compartilhar do Safari (o quadradinho com a seta pra cima).',
+        'Role a lista e toque em “Adicionar à Tela de Início”.',
+        'Toque em “Adicionar”. Pronto, a Dona Cida fica na sua tela.',
+      ],
+      androidSteps: [
+        'Toque nos três pontinhos (⋮) no canto de cima do Chrome.',
+        'Toque em “Instalar app” ou “Adicionar à tela inicial”.',
+        'Confirme. Pronto, a Dona Cida fica na sua tela.',
+      ],
+      inAppTitle: 'Abra no navegador primeiro',
+      inAppSteps: [
+        'Você está dentro do Instagram ou do TikTok, que não deixa instalar.',
+        'Toque nos três pontinhos (⋯) no canto da tela.',
+        'Escolha “Abrir no navegador” e volte aqui.',
+      ],
+      copyLink: 'Copiar o link',
+      copied: 'Link copiado. Cole no Chrome ou no Safari.',
+      settings: 'Colocar na tela do celular',
+    },
+    birthday: {
+      kicker: 'Seu aniversário',
+      title: (n) => (n ? `Feliz ano novo pessoal, ${n}!` : 'Feliz ano novo pessoal!'),
+      body: 'Seu aniversário é o começo do seu ano. Veja o que os próximos 12 meses trazem, carta por carta.',
+    },
     ritual: {
       weekKicker: 'Sua semana',
       giftNames: { question: 'uma pergunta grátis', special: 'uma leitura especial de presente' },

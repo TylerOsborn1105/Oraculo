@@ -33,6 +33,8 @@ export type Market = {
   specials: Special[];
   links: { privacy: string; terms: string; storeUrl: string };
   /** Daily notification lines, in the persona's voice. `{name}` is replaced with the user's name. */
+  /** Seasonal banners on home. Dates are MM-DD, inclusive; a window may wrap the year end. */
+  seasons: { id: string; from: string; to: string; specialId: string; kicker: string; title: string; body: string }[];
   notifications: string[];
   /** 8pm "rescue" pings, only on days the card wasn't opened. */
   eveningNotifications: string[];
@@ -123,7 +125,22 @@ export type Market = {
       pix: string;
       decline: string;
     };
-    install: { cta: string; iosHint: string };
+    install: {
+      cta: string;
+      iosHint: string;
+      title: string;
+      body: string;
+      now: string;
+      later: string;
+      iosSteps: string[];
+      androidSteps: string[];
+      inAppTitle: string;
+      inAppSteps: string[];
+      copyLink: string;
+      copied: string;
+      settings: string;
+    };
+    birthday: { kicker: string; title: (name?: string) => string; body: string };
     ritual: {
       weekKicker: string;
       giftNames: { question: string; special: string };

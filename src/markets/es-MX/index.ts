@@ -51,6 +51,18 @@ const market: Market = {
     terms: 'https://example.com/terminos',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.oraculoapps.cartas',
   },
+  seasons: [
+    {
+      id: 'virada', from: '12-01', to: '01-10', specialId: 'ano', kicker: 'Año nuevo',
+      title: '¿Qué te guarda {year}?',
+      body: 'Una carta para cada mes del año nuevo. La lectura que todos hacen antes de las doce.',
+    },
+    {
+      id: 'sanvalentin', from: '02-01', to: '02-14', specialId: 'casal', kicker: 'San Valentín',
+      title: '¿Y ustedes dos qué?',
+      body: 'La Lectura de Pareja: lo que siente, el futuro de los dos y el consejo de las cartas.',
+    },
+  ],
   notifications: [
     '{name}, tu carta de hoy ya está en la mesa. Ven antes de que se enfríe el café.',
     'Hoy no es día de escribirle a quien no lo merece. Pero manda la carta. Ven a verla.',
@@ -178,7 +190,38 @@ const market: Market = {
       pix: 'Pagar con Pix',
       decline: 'Ahora no',
     },
-    install: { cta: 'Poner a Doña Lupe en la pantalla del celular', iosHint: 'En iPhone: toca Compartir y luego “Agregar a inicio”.' },
+    install: {
+      cta: 'Poner a Doña Lupe en la pantalla del celular',
+      iosHint: 'En iPhone: toca Compartir y luego “Agregar a inicio”.',
+      title: 'Deja a Doña Lupe en tu pantalla',
+      body: 'Queda igualito a una app: abre directo, sin buscar el link.',
+      now: 'Ponerla en la pantalla',
+      later: 'Ahora no',
+      iosSteps: [
+        'Toca el botón Compartir de Safari (el cuadrito con la flecha hacia arriba).',
+        'Baja y toca “Agregar a inicio”.',
+        'Toca “Agregar”. Listo.',
+      ],
+      androidSteps: [
+        'Toca los tres puntitos (⋮) arriba en Chrome.',
+        'Toca “Instalar app” o “Agregar a la pantalla principal”.',
+        'Confirma. Listo.',
+      ],
+      inAppTitle: 'Ábrelo en el navegador primero',
+      inAppSteps: [
+        'Estás dentro de Instagram o TikTok, que no deja instalar.',
+        'Toca los tres puntitos (⋯) en la esquina.',
+        'Elige “Abrir en el navegador” y vuelve aquí.',
+      ],
+      copyLink: 'Copiar el link',
+      copied: 'Link copiado. Pégalo en Chrome o Safari.',
+      settings: 'Poner en la pantalla del celular',
+    },
+    birthday: {
+      kicker: 'Tu cumpleaños',
+      title: (n) => (n ? `¡Feliz año nuevo personal, ${n}!` : '¡Feliz año nuevo personal!'),
+      body: 'Tu cumpleaños es el inicio de tu año. Mira lo que traen los próximos 12 meses, carta por carta.',
+    },
     ritual: {
       weekKicker: 'Tu semana',
       giftNames: { question: 'una pregunta gratis', special: 'una lectura especial de regalo' },

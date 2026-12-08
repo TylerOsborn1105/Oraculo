@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { InstallBanner, SeasonBanner } from '@/components/Banners';
 import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
@@ -10,7 +11,6 @@ import { cardByKey } from '@/decks';
 import { ApiError, getDiary, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
 import { inviteUrl, shareOut } from '@/lib/invite';
 import { clearTonight } from '@/lib/notifications';
-import { installMode, onInstallAvailable, promptInstall } from '@/lib/pwa';
 import { makeStoryImage } from '@/lib/storyImage';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
@@ -33,10 +33,7 @@ export default function Home() {
   const [gift, setGift] = useState<{ kind: Gift; streak: number } | null>(null);
   const [diary, setDiary] = useState<DiaryEntry[]>([]);
   const [note, setNote] = useState<string | null>(null);
-  const [install, setInstall] = useState(installMode());
   const inv = market.strings.invite;
-
-  useEffect(() => onInstallAvailable(() => setInstall(installMode())), []);
 
   // Like the top apps: free users see the paywall once a day when they come back (not on the day they joined).
   useEffect(() => {
@@ -129,6 +126,9 @@ export default function Home() {
         <Text style={styles.date}>{today}</Text>
       </View>
 
+      <InstallBanner />
+      <SeasonBanner name={profile.name} birthDate={profile.birthDate} />
+
       {/* The ritual: today's card, framed, centre stage. */}
       <Frame padding={space(5)} style={{ marginTop: space(2) }}>
         <View style={{ alignItems: 'center', gap: space(4) }}>
@@ -158,11 +158,6 @@ export default function Home() {
             <Body>{daily.text}</Body>
             <Text style={styles.tomorrow}>{r.tomorrow(hoursToMidnight())}</Text>
             <Button label={inv.shareDaily} variant="secondary" onPress={shareDaily} />
-            {install === 'prompt' ? (
-              <Button label={market.strings.install.cta} variant="link" onPress={async () => { await promptInstall(); setInstall(installMode()); }} />
-            ) : install === 'ios' ? (
-              <Text style={styles.hint}>{market.strings.install.iosHint}</Text>
-            ) : null}
           </View>
         ) : null}
       </Frame>
