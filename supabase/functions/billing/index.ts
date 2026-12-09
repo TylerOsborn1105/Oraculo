@@ -1,13 +1,17 @@
 // POST /functions/v1/billing — web purchases with Stripe Checkout.
 // Body:
 //   { action: 'plans', market }                                  → prices to show on the paywall
+//   { action: 'offer' }                                           → { eligible } for the welcome price
 //   { action: 'checkout', market, plan, specialId?, path, email? } → { url } to redirect to
 //   { action: 'confirm', sessionId }                              → records the purchase, returns status
 //   { action: 'status' }                                          → { premium, premiumUntil, specials }
 //   { action: 'transfer_code' } → { code } · { action: 'transfer_redeem', code } → moves Premium bought in another browser
 //   { action: 'portal', path }                                    → { url } of the Stripe customer portal
 // Plans: monthly | yearly (card subscription, yearly has a 3-day trial) · pass_month | pass_year (Pix or card,
-// one-time, no auto-renew) · special (one reading).
+// one-time, no auto-renew) · yearly_offer | pass_year_offer (welcome price, once per account) ·
+// specials3 (3 special readings, any of them) · special (one reading).
+// yearly_offer and pass_year_offer return 409 offer_used once this account has bought that offer
+// or already holds a Premium subscription or pass, current or past.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { stripe, webStatus } from '../_shared/web.ts';
 import { grantCheckout, type Plan } from '../_shared/grant.ts';
@@ -22,7 +26,7 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
   'pt-BR': {
     currency: 'brl',
     locale: 'pt-BR',
-    amounts: { monthly: 990, yearly: 5990, yearly_offer: 3990, pass_month: 990, pass_year: 5990, pass_year_offer: 3990, special: 490, questions3: 490 },
+    amounts: { monthly: 990, yearly: 5990, yearly_offer: 3990, pass_month: 990, pass_year: 5990, pass_year_offer: 3990, special: 490, specials3: 990, questions3: 490 },
     names: {
       monthly: 'Dona Cida Premium (mensal)',
       yearly: 'Dona Cida Premium (anual)',
@@ -31,13 +35,14 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
       pass_year: 'Dona Cida Premium: 1 ano',
       pass_year_offer: 'Dona Cida Premium: 1 ano (oferta de boas-vindas)',
       special: 'Leitura especial',
+      specials3: 'Dona Cida: 3 leituras especiais',
       questions3: '3 perguntas para a Dona Cida',
     },
   },
   'es-MX': {
     currency: 'mxn',
     locale: 'es-MX',
-    amounts: { monthly: 3900, yearly: 23900, yearly_offer: 15900, pass_month: 3900, pass_year: 23900, pass_year_offer: 15900, special: 1900, questions3: 1900 },
+    amounts: { monthly: 3900, yearly: 23900, yearly_offer: 15900, pass_month: 3900, pass_year: 23900, pass_year_offer: 15900, special: 1900, specials3: 3900, questions3: 1900 },
     names: {
       monthly: 'Doña Lupe Premium (mensual)',
       yearly: 'Doña Lupe Premium (anual)',
@@ -46,6 +51,7 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
       pass_year: 'Doña Lupe Premium: 1 año',
       pass_year_offer: 'Doña Lupe Premium: 1 año (oferta de bienvenida)',
       special: 'Lectura especial',
+      specials3: 'Doña Lupe: 3 lecturas especiales',
       questions3: '3 preguntas para Doña Lupe',
     },
   },
@@ -54,6 +60,29 @@ const DESCRIPTOR = 'DONA CIDA';
 const TRIAL_DAYS = 3;
 // Pix only exists for BRL; other markets get cards.
 const methodsFor = (currency: string) => (currency === 'brl' ? ['pix', 'card'] : ['card']);
+const OFFER_PLANS: Plan[] = ['yearly_offer', 'pass_year_offer'];
+const PREMIUM_PLANS: Plan[] = ['monthly', 'yearly', 'yearly_offer', 'pass_month', 'pass_year', 'pass_year_offer'];
+
+/** True when this account already bought the welcome offer or has (had) Premium. null if the check failed. */
+async function offerBlocked(userId: string): Promise<boolean | null> {
+  const [buys, ent, ledger] = await Promise.all([
+    supabase.from('web_purchases').select('session_id').eq('user_id', userId).in('plan', PREMIUM_PLANS).limit(1),
+    supabase.from('web_entitlements').select('premium_until, stripe_subscription').eq('user_id', userId).maybeSingle(),
+    supabase.from('stripe_ledger').select('id').eq('user_id', userId).in('kind', ['payment', 'renewal']).in('plan', PREMIUM_PLANS).limit(1),
+  ]);
+  if (buys.error || ent.error || ledger.error) return null;
+  if (buys.data?.length) return true;
+  if (ent.data?.premium_until || ent.data?.stripe_subscription) return true;
+  if (ledger.data?.length) return true;
+  return false;
+}
+
+/** One row per account: the offer was shown, or they took it. Analytics only; the purchase rows are the gate. */
+async function noteOffer(userId: string, name: 'offer_shown' | 'offer_claimed', market: string, plan?: string) {
+  const { data } = await supabase.from('events').select('id').eq('user_id', userId).eq('name', name).limit(1);
+  if (data?.length) return;
+  await supabase.from('events').insert({ user_id: userId, name, props: plan ? { plan } : {}, market });
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -74,6 +103,13 @@ Deno.serve(async (req) => {
   try {
     if (body.action === 'plans') {
       return json({ currency: P.currency, locale: P.locale, amounts: P.amounts, trialDays: TRIAL_DAYS, pix: P.currency === 'brl' });
+    }
+
+    if (body.action === 'offer') {
+      const blocked = await offerBlocked(user.id);
+      if (blocked === null) return json({ error: 'generic' }, 500);
+      if (!blocked) await noteOffer(user.id, 'offer_shown', market);
+      return json({ eligible: !blocked });
     }
 
     if (body.action === 'status') return json(await webStatus(supabase, user.id));
@@ -104,6 +140,10 @@ Deno.serve(async (req) => {
       const plan = body.plan;
       if (!plan || !(plan in P.amounts)) return json({ error: 'bad_request' }, 400);
       if (plan === 'special' && !body.specialId) return json({ error: 'bad_request' }, 400);
+      if (OFFER_PLANS.includes(plan)) {
+        const blocked = await offerBlocked(user.id);
+        if (blocked !== false) return json({ error: 'offer_used' }, 409);
+      }
       // Only redirect back to the site that called us.
       const origin = req.headers.get('origin') ?? '';
       if (!/^https?:\/\//.test(origin)) return json({ error: 'bad_origin' }, 400);
@@ -145,6 +185,7 @@ Deno.serve(async (req) => {
         if (!String(e).includes('statement_descriptor') || isSub) throw e;
         session = await stripe('POST', 'checkout/sessions', { ...params, payment_intent_data: { metadata } });
       }
+      if (OFFER_PLANS.includes(plan)) await noteOffer(user.id, 'offer_claimed', market, plan);
       return json({ url: session.url });
     }
 

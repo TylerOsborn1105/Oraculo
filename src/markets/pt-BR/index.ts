@@ -186,10 +186,13 @@ const market: Market = {
     },
     specials: {
       buy: 'Comprar leitura',
+      buyOne: 'Comprar',
       included: 'Incluída no seu Premium',
       open: 'Tirar as cartas',
       contextPlaceholder: 'Quer me contar algo antes? (opcional)',
       useGift: 'Usar meu presente',
+      bundle: (price) => `3 leituras por ${price} (melhor preço)`,
+      bundleEach: (price) => `${price} cada`,
     },
     invite: {
       welcomeFriend: (n) => (n ? `${n} te mandou pra mim.` : 'Alguém te mandou pra mim.'),
@@ -325,7 +328,10 @@ const market: Market = {
         'Sem fidelidade. Cancele em Ajustes → Gerenciar assinatura antes do 3º dia e nada é cobrado. Pagamento seguro pela Stripe. Reembolso em até 7 dias.',
       fairTermsPlain:
         'Sem fidelidade. Cancele em Ajustes → Gerenciar assinatura quando quiser. Pagamento seguro pela Stripe. Reembolso em até 7 dias.',
-      pixPrefers: (price) => `Prefere Pix? 1 ano por ${price}, sem renovação automática. O teste grátis é só no cartão.`,
+      yearlyBadge: 'menos de R$5 por mês',
+      pixPrefers: (price, span) => span === 'month'
+        ? `Prefere Pix? 1 mês por ${price}, sem renovação automática.`
+        : `Prefere Pix? 1 ano por ${price}, sem renovação automática. O teste grátis é só no cartão.`,
       softClose: 'Agora não. Quero seguir com a carta do dia grátis.',
     },
     settings: {

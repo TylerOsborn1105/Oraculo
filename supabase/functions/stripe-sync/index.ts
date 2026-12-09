@@ -11,7 +11,7 @@
 // Stripe keeps events for 30 days; the cursor lives in push_config.stripe_cursor.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { stripe } from '../_shared/web.ts';
-import { grantCheckout, isSubPlan, PASS_DAYS, type PaidSession, type Plan } from '../_shared/grant.ts';
+import { grantCheckout, isSubPlan, PASS_DAYS, SPECIAL_BUNDLE, type PaidSession, type Plan } from '../_shared/grant.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
@@ -56,6 +56,11 @@ async function revoke(userId: string, paymentIntent: string | null, customer: st
   if (plan === 'questions3') {
     const { data: p } = await db.from('profiles').select('bonus_questions').eq('user_id', userId).maybeSingle();
     await db.from('profiles').update({ bonus_questions: Math.max(0, (p?.bonus_questions ?? 0) - 3) }).eq('user_id', userId);
+    return;
+  }
+  if (plan === 'specials3') {
+    const { data: p } = await db.from('profiles').select('gift_specials').eq('user_id', userId).maybeSingle();
+    await db.from('profiles').update({ gift_specials: Math.max(0, (p?.gift_specials ?? 0) - SPECIAL_BUNDLE) }).eq('user_id', userId);
     return;
   }
   if (plan && !isSubPlan(plan)) return;

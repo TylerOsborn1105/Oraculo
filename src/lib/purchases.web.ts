@@ -44,8 +44,14 @@ export async function getProductPrices(ids: string[]): Promise<Record<string, st
 /** One-off reading purchase (consumable). */
 export async function buyProduct(productId: string, returnPath?: string): Promise<boolean> {
   const sp = market.specials.find((x) => x.productId === productId);
+  if (!sp) return false;
   // true = redirecting to Stripe Checkout.
-  return sp ? startCheckout('special', returnPath ?? `/special/${sp.id}`, sp.id) : false;
+  return (await startCheckout('special', returnPath ?? `/special/${sp.id}`, sp.id)) === true;
+}
+
+/** Three special readings, usable on any of them. Web only (Stripe). */
+export async function buySpecialBundle(returnPath?: string): Promise<boolean> {
+  return (await startCheckout('specials3', returnPath ?? '/')) === true;
 }
 
 export async function restore(): Promise<boolean> {

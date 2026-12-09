@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   btn: { borderRadius: radius, paddingVertical: space(4), paddingHorizontal: space(6), alignItems: 'center', justifyContent: 'center', minHeight: 54 },
   btnPrimary: { backgroundColor: colors.oxblood },
   btnSecondary: { borderWidth: 1, borderColor: colors.ink },
-  btnText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 18, letterSpacing: 1.2 },
+  btnText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 18, letterSpacing: 1.2, textAlign: 'center' },
   link: { paddingVertical: space(3), alignItems: 'center' },
   linkText: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 17, textDecorationLine: 'underline' },
   corner: { position: 'absolute' },

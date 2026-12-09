@@ -130,7 +130,19 @@ export type Market = {
       /** Local fallback when a crisis question never gets the server's support reply. */
       crisisNote: string;
     };
-    specials: { buy: string; included: string; open: string; contextPlaceholder: string; useGift: string };
+    specials: {
+      buy: string;
+      /** Short label for the single reading when the 3-pack is shown beside it. */
+      buyOne: string;
+      included: string;
+      open: string;
+      contextPlaceholder: string;
+      useGift: string;
+      /** Highlighted 3-pack, price already formatted. */
+      bundle: (price: string) => string;
+      /** Per-reading price under the 3-pack. */
+      bundleEach: (price: string) => string;
+    };
     invite: {
       welcomeFriend: (name: string | null) => string;
       welcomeCasal: (name: string | null) => string;
@@ -232,7 +244,9 @@ export type Market = {
       fairTerms: string;
       /** Web fine print when the selected plan has no trial. */
       fairTermsPlain: string;
-      pixPrefers: (price: string) => string;
+      pixPrefers: (price: string, span: 'month' | 'year') => string;
+      /** Punchy yearly line, e.g. under R$5 a month. Omitted where it isn't true. */
+      yearlyBadge?: string;
       softClose: string;
     };
     settings: {
