@@ -8,8 +8,8 @@ import { Body, Button, Frame, Heading, Kicker, Ornament, Screen, WaxSeal } from 
 import { cardByKey } from '@/decks';
 import { ApiError, requestReading, type Reading } from '@/lib/api';
 import { isCrisis } from '@/lib/safety';
-import { buyProduct, getProductPrices } from '@/lib/purchases';
-import { confirmCheckout } from '@/lib/webBilling';
+import { buyProduct, buySpecialBundle, getProductPrices } from '@/lib/purchases';
+import { confirmCheckout, formatMoney, getWebPlans, type WebPlans } from '@/lib/webBilling';
 import { inviteUrl, shareOut, shareWhatsApp } from '@/lib/invite';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
@@ -23,35 +23,57 @@ export default function SpecialScreen() {
   const [sent, setSent] = useState<string | null>(null);
   const hasGift = !premium && (ritual?.giftSpecials ?? 0) > 0;
   const [price, setPrice] = useState<string | null>(null);
+  const [bundlePlans, setBundlePlans] = useState<WebPlans | null>(null);
   const [context, setContext] = useState('');
   const returning = checkout === 'success' && !!sessionId;
   const [loading, setLoading] = useState(returning);
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
-  const [paying, setPaying] = useState(false);
+  const [paying, setPaying] = useState<'single' | 'bundle' | null>(null);
 
   useEffect(() => {
-    if (sp && !premium) getProductPrices([sp.productId]).then((p) => setPrice(p[sp.productId] ?? null));
+    if (sp && !premium) getProductPrices([sp.productId]).then((p) => setPrice((p[sp.productId] ?? '').replace(/\u00a0/g, ' ') || null));
+  }, [sp, premium]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && sp && !premium) getWebPlans().then(setBundlePlans);
   }, [sp, premium]);
 
   // Back from Stripe Checkout (web): record the purchase, then draw the reading straight away.
+  // A 3-pack lands as credits; this draw spends one of them on the reading she was looking at.
   useEffect(() => {
     if (!sp || !returning || !sessionId) return;
     confirmCheckout(sessionId)
+      .then(() => refreshRitual())
       .then(() => requestReading({ kind: 'special', specialId: sp.id }))
       .then((r) => {
         setReading(r);
         track('reading', { kind: 'special', id: sp.id, paid: true });
+        refreshRitual();
       })
       .catch(() => setError(market.strings.errors.generic))
       .finally(() => setLoading(false));
-  }, [sp, returning, sessionId]);
+  }, [sp, returning, sessionId, refreshRitual]);
 
   if (!sp) return null;
   const thumb = cardByKey(sp.cardKey);
   const run = () => requestReading({ kind: 'special', specialId: sp.id, question: context.trim() || undefined });
 
-  const start = async () => {
+  const draw = async () => {
+    try {
+      setLoading(true);
+      setReading(await run());
+      track('reading', { kind: 'special', id: sp.id, gift: hasGift || undefined });
+      if (hasGift) refreshRitual();
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : 'generic';
+      setError(code === 'network' ? market.strings.errors.network : code === 'not_purchased' ? market.strings.paywall.unavailable : market.strings.errors.generic);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const start = async (which: 'read' | 'single' | 'bundle') => {
     setError(null);
     // A crisis note in the optional context is answered with support. No checkout, no cards.
     if (isCrisis(context)) {
@@ -71,35 +93,30 @@ export default function SpecialScreen() {
       }
       return;
     }
-    // Not covered (no Premium, no streak gift): go straight to payment. Trying the reading first
+    // Not covered (no Premium, no credit): go straight to payment. Trying the reading first
     // flashed the shuffle screen before the checkout opened.
     if (!premium && !hasGift) {
-      setPaying(true);
-      const ok = await buyProduct(sp.productId, `/special/${sp.id}`);
+      setPaying(which === 'bundle' ? 'bundle' : 'single');
+      const path = `/special/${sp.id}`;
+      const ok = which === 'bundle' ? await buySpecialBundle(path) : await buyProduct(sp.productId, path);
       if (Platform.OS === 'web') {
         if (!ok) {
-          setPaying(false);
+          setPaying(null);
           setError(market.strings.paywall.unavailable);
         }
         return; // the browser is on its way to Stripe Checkout
       }
-      setPaying(false);
+      setPaying(null);
       if (!ok) return setError(market.strings.paywall.unavailable);
     }
-    try {
-      setLoading(true);
-      setReading(await run());
-      track('reading', { kind: 'special', id: sp.id, gift: hasGift || undefined });
-      if (hasGift) refreshRitual();
-    } catch (e) {
-      const code = e instanceof ApiError ? e.code : 'generic';
-      setError(code === 'network' ? market.strings.errors.network : code === 'not_purchased' ? market.strings.paywall.unavailable : market.strings.errors.generic);
-    } finally {
-      setLoading(false);
-    }
+    await draw();
   };
 
-  const cta = premium ? market.strings.specials.open : hasGift ? market.strings.specials.useGift : `${market.strings.specials.buy}${price ? `  ·  ${price}` : ''}`;
+  const bundlePrice = bundlePlans?.amounts.specials3;
+  const money = (cents: number) => (bundlePlans ? formatMoney(cents, bundlePlans).replace(/\u00a0/g, ' ') : '');
+  const showBundle = Platform.OS === 'web' && !premium && !hasGift && !!bundlePrice;
+  const singleLabel = `${showBundle ? market.strings.specials.buyOne : market.strings.specials.buy}${price ? `  ·  ${price}` : ''}`;
+  const cta = premium ? market.strings.specials.open : hasGift ? market.strings.specials.useGift : singleLabel;
 
   return (
     <Screen scroll={!loading}>
@@ -166,7 +183,26 @@ export default function SpecialScreen() {
           />
           {premium ? <Body muted italic>{market.strings.specials.included}</Body> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Button label={cta} onPress={start} loading={paying} />
+          {showBundle && bundlePrice ? (
+            <View style={{ gap: space(2) }}>
+              <Button
+                label={market.strings.specials.bundle(money(bundlePrice))}
+                onPress={() => start('bundle')}
+                loading={paying === 'bundle'}
+                disabled={paying === 'single'}
+              />
+              <Text style={styles.each}>{market.strings.specials.bundleEach(money(Math.round(bundlePrice / 3)))}</Text>
+              <Button
+                label={singleLabel}
+                variant="secondary"
+                onPress={() => start('single')}
+                loading={paying === 'single'}
+                disabled={paying === 'bundle'}
+              />
+            </View>
+          ) : (
+            <Button label={cta} onPress={() => start(premium || hasGift ? 'read' : 'single')} loading={paying !== null} />
+          )}
         </>
       )}
     </Screen>
@@ -179,5 +215,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body, fontSize: 18, color: colors.ink, minHeight: 90, borderWidth: 1, borderColor: colors.ink,
     borderRadius: radius, padding: space(4), textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.35)',
   },
+  each: { fontFamily: fonts.body, color: colors.oxblood, fontSize: 15, textAlign: 'center', marginTop: -4 },
   error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 16 },
 });

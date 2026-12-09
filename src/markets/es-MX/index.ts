@@ -172,10 +172,13 @@ const market: Market = {
     },
     specials: {
       buy: 'Comprar lectura',
+      buyOne: 'Comprar',
       included: 'Incluida en tu Premium',
       open: 'Sacar las cartas',
       contextPlaceholder: '¿Quieres contarme algo antes? (opcional)',
       useGift: 'Usar mi regalo',
+      bundle: (price) => `3 lecturas por ${price} (mejor precio)`,
+      bundleEach: (price) => `${price} cada una`,
     },
     invite: {
       welcomeFriend: (n) => (n ? `${n} te mandó conmigo.` : 'Alguien te mandó conmigo.'),
@@ -313,7 +316,9 @@ const market: Market = {
         'Sin permanencia. Cancela en Ajustes → Administrar suscripción antes del día 3 y no se cobra nada. Pago seguro con Stripe.',
       fairTermsPlain:
         'Sin permanencia. Cancela en Ajustes → Administrar suscripción cuando quieras. Pago seguro con Stripe.',
-      pixPrefers: (price) => `¿Prefieres Pix? 1 año por ${price}, sin renovación automática. La prueba gratis es solo con tarjeta.`,
+      pixPrefers: (price, span) => span === 'month'
+        ? `¿Prefieres Pix? 1 mes por ${price}, sin renovación automática.`
+        : `¿Prefieres Pix? 1 año por ${price}, sin renovación automática. La prueba gratis es solo con tarjeta.`,
       softClose: 'Ahora no. Quiero seguir con la carta del día gratis.',
     },
     settings: {
