@@ -27,7 +27,7 @@ function encode(params: Params, prefix = '', out: string[] = []): string[] {
   return out;
 }
 
-export async function stripe<T = Record<string, unknown>>(method: 'GET' | 'POST', path: string, params?: Params): Promise<T> {
+export async function stripe<T = Record<string, unknown>>(method: 'GET' | 'POST' | 'DELETE', path: string, params?: Params): Promise<T> {
   const key = secret('STRIPE_SECRET_KEY');
   if (!key) throw new Error('stripe key missing');
   const body = params ? encode(params).join('&') : undefined;

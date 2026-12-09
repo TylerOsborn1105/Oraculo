@@ -174,7 +174,8 @@ export default function Onboarding() {
         <ReadingView reading={reading} question={question.trim()} />
         <Button
           label={s.afterReading}
-          onPress={() => router.replace({ pathname: '/paywall', params: { from: 'onboarding' } })}
+          // Never follow a crisis note with a sales screen.
+          onPress={() => (reading.crisis ? router.replace('/') : router.replace({ pathname: '/paywall', params: { from: 'onboarding' } }))}
         />
       </Screen>
     );

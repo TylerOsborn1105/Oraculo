@@ -11,6 +11,8 @@ export type Reading = {
   streak?: number;
   gift?: Gift | null;
   next?: NextGift | null;
+  /** The question signalled self-harm: no cards, just the persona's caring note with the support line. */
+  crisis?: boolean;
 };
 
 export type Gift = 'question' | 'special';

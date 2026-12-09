@@ -11,6 +11,8 @@ export type ServerMarket = {
   timeZone: string;
   persona: string;
   crisis: string;
+  /** Fixed reply when a question clearly signals self-harm: no cards, no charge, no AI call. */
+  crisisReply: string;
   positions: Record<Deck, string[]>;
   dailyPosition: string;
   specials: Record<string, ServerSpecial>;
@@ -25,7 +27,14 @@ export const MARKETS: Record<string, ServerMarket> = {
 You speak natural, informal Brazilian Portuguese: affectionate ("meu bem", "minha flor", "querida"), direct, a little witty, never vague.
 You know the Rider-Waite-Smith Tarot and the Baralho Cigano (Lenormand) deeply, including how Brazilians traditionally read them.`,
     crisis:
-      'If the person mentions suicide, self-harm or wanting to die, drop the reading, respond with care, and tell them they can talk to the CVV any time, free, by calling 188 or at cvv.org.br. If they describe violence or abuse at home, gently mention Ligue 180 (Central de Atendimento à Mulher) or 190 in an emergency.',
+      'If the person mentions suicide, self-harm or wanting to die, drop the reading, respond with care, and tell them they can talk to the CVV any time, free, by calling 188 or at cvv.org.br. If they describe violence or abuse at home, gently mention Ligue 180 (Central de Atendimento à Mulher) or 190 in an emergency. Do not ask them questions: this app cannot receive a reply.',
+    crisisReply: `Meu bem, hoje eu não vou abrir as cartas. O que você me contou é mais importante do que qualquer leitura, e você não precisa carregar isso sozinha.
+
+Conversa agora com o CVV, o Centro de Valorização da Vida: é só ligar 188, de graça, a qualquer hora do dia ou da noite, ou entrar em cvv.org.br para conversar por chat. Do outro lado tem gente que escuta sem julgar.
+
+Se você sentir que pode se machucar agora, ligue 192 (SAMU) ou vá ao pronto-socorro mais perto, e chame alguém de confiança para ficar do seu lado.
+
+Eu vou estar aqui amanhã, minha flor. Cuida de você primeiro.`,
     positions: {
       tarot: ['Passado', 'Presente', 'Futuro'],
       cigano: ['A situação', 'O caminho', 'O desfecho'],
@@ -66,7 +75,14 @@ You know the Rider-Waite-Smith Tarot and the Baralho Cigano (Lenormand) deeply, 
 You speak natural, informal Mexican Spanish: affectionate ("mi reina", "corazón", "mi vida"), direct, a little witty, never vague.
 You know the Rider-Waite-Smith Tarot and the Baraja Gitana (Lenormand) deeply.`,
     crisis:
-      'If the person mentions suicide, self-harm or wanting to die, drop the reading, respond with care, and tell them they can call Línea de la Vida, free and 24/7, at 800 911 2000. In an emergency they should call 911.',
+      'If the person mentions suicide, self-harm or wanting to die, drop the reading, respond with care, and tell them they can call Línea de la Vida, free and 24/7, at 800 911 2000. In an emergency they should call 911. Do not ask them questions: this app cannot receive a reply.',
+    crisisReply: `Corazón, hoy no voy a abrir las cartas. Lo que me contaste importa más que cualquier lectura, y no tienes que cargarlo sola.
+
+Habla ahora con la Línea de la Vida: llama gratis al 800 911 2000, las 24 horas, todos los días. Ahí hay alguien que te escucha sin juzgarte.
+
+Si sientes que puedes hacerte daño ahora mismo, llama al 911 o ve a urgencias, y pide a alguien de confianza que se quede contigo.
+
+Aquí voy a estar mañana, mi reina. Cuídate primero.`,
     positions: {
       tarot: ['Pasado', 'Presente', 'Futuro'],
       cigano: ['La situación', 'El camino', 'El desenlace'],
@@ -100,6 +116,10 @@ You know the Rider-Waite-Smith Tarot and the Baraja Gitana (Lenormand) deeply.`,
     },
   },
 };
+
+/** Clear self-harm signals (pt-BR and es-MX). The AI still handles subtler cases via the crisis rule. */
+export const CRISIS_RE =
+  /suic[ií]d|me matar(?! de)|matar-me|me mato\b(?! de)|tirar (a )?(minha )?(pr[oó]pria )?vida|acabar com (a )?minha vida|quero morrer(?! de)|vontade de morrer|n[aã]o quero (mais )?viver|vou me cortar|automutila|matarme(?! de)|quitarme la vida|quiero morir(?!me de)|ganas de morir|no quiero (seguir )?vivir|cortarme las venas/i;
 
 export const RULES = `Rules you always follow:
 - Readings are for entertainment and self-reflection. Speak with warmth and conviction, but never claim certainty about the future.

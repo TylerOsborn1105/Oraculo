@@ -47,6 +47,9 @@ export async function captureRef() {
   }
 }
 
+/** The creator code this person arrived with (first touch), if any. */
+export const creatorRef = () => (ref && ref !== 'invite' ? ref : null);
+
 /** Fire-and-forget. Never throws, never blocks the UI. */
 export function track(name: string, props: Record<string, unknown> = {}) {
   (async () => {

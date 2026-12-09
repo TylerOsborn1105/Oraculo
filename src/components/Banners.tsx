@@ -6,7 +6,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { cardByKey } from '@/decks';
 import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
 import { enablePush, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
-import { track } from '@/lib/track';
+import { creatorRef, track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 import { Body, Button, Heading } from './ui';
@@ -128,7 +128,9 @@ export function InstallSheet({ mode, visible, onClose }: { mode: InstallMode; vi
               variant="secondary"
               onPress={async () => {
                 try {
-                  await navigator.clipboard.writeText(window.location.origin + window.location.search);
+                  // Keep the creator's code on the link, so the move to the real browser stays attributed.
+                  const c = creatorRef();
+                  await navigator.clipboard.writeText(window.location.origin + (c ? `/?c=${c}` : window.location.search));
                   setCopied(true);
                 } catch {
                   /* ignore */

@@ -3,11 +3,12 @@
 //   checkout.session.completed / async_payment_succeeded → grants anything a buyer paid for but never
 //     confirmed (closed the tab), and records the payment
 //   invoice.paid (renewals, incl. a yearly trial turning paid) → ledger 'renewal', extends Premium
-//   charge.refunded → ledger 'refund' (negative), so creator payouts are net of refunds
+//   charge.refunded → ledger 'refund' (negative), so creator payouts are net of refunds; a full refund also
+//     takes back what was bought (pass days, question pack, or the subscription: cancelled, Premium ends now)
 // Stripe keeps events for 30 days; the cursor lives in push_config.stripe_cursor.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { stripe } from '../_shared/web.ts';
-import { grantCheckout, type PaidSession } from '../_shared/grant.ts';
+import { grantCheckout, isSubPlan, PASS_DAYS, type PaidSession, type Plan } from '../_shared/grant.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
@@ -26,6 +27,39 @@ async function userByCustomer(customer?: string | null): Promise<string | null> 
   if (data?.user_id) return data.user_id;
   const { data: l } = await db.from('stripe_ledger').select('user_id').eq('stripe_customer', customer).not('user_id', 'is', null).limit(1).maybeSingle();
   return l?.user_id ?? null;
+}
+
+/** A full refund (7-day right of withdrawal) ends what it paid for. Special readings are left alone (R$4,90). */
+async function revoke(userId: string, paymentIntent: string | null) {
+  let plan: Plan | null = null;
+  if (paymentIntent) {
+    const { data } = await db.from('stripe_ledger').select('plan').eq('payment_intent', paymentIntent)
+      .in('kind', ['payment', 'renewal']).not('plan', 'is', null).limit(1).maybeSingle();
+    plan = (data?.plan as Plan) ?? null;
+  }
+  const now = new Date().toISOString();
+  if (plan && PASS_DAYS[plan]) {
+    const { data: ent } = await db.from('web_entitlements').select('premium_until').eq('user_id', userId).maybeSingle();
+    if (!ent?.premium_until) return;
+    const until = Math.max(Date.now(), new Date(ent.premium_until).getTime() - PASS_DAYS[plan]! * 86400000);
+    await db.from('web_entitlements').update({ premium_until: new Date(until).toISOString(), updated_at: now }).eq('user_id', userId);
+    return;
+  }
+  if (plan === 'questions3') {
+    const { data: p } = await db.from('profiles').select('bonus_questions').eq('user_id', userId).maybeSingle();
+    await db.from('profiles').update({ bonus_questions: Math.max(0, (p?.bonus_questions ?? 0) - 3) }).eq('user_id', userId);
+    return;
+  }
+  if (plan && !isSubPlan(plan)) return;
+  // A subscription charge (the first one isn't in the ledger by payment intent): cancel it and end Premium now.
+  const { data: ent } = await db.from('web_entitlements').select('stripe_subscription').eq('user_id', userId).maybeSingle();
+  if (!ent?.stripe_subscription) return;
+  try {
+    await stripe('DELETE', `subscriptions/${ent.stripe_subscription}`);
+  } catch (e) {
+    console.error('refund: cancel subscription failed', e); // already cancelled, most likely
+  }
+  await db.from('web_entitlements').update({ premium_until: now, updated_at: now }).eq('user_id', userId);
 }
 
 async function handle(ev: Ev) {
@@ -70,11 +104,16 @@ async function handle(ev: Ev) {
       }
     }
     userId ??= await userByCustomer(o.customer);
+    const id = `refund_${o.id}`;
+    const { data: before } = await db.from('stripe_ledger').select('amount').eq('id', id).maybeSingle();
     // amount_refunded is cumulative, so one row per charge, overwritten on each partial refund.
     await db.from('stripe_ledger').upsert({
-      id: `refund_${o.id}`, user_id: userId, kind: 'refund', amount: -Number(o.amount_refunded ?? 0), currency: o.currency,
+      id, user_id: userId, kind: 'refund', amount: -Number(o.amount_refunded ?? 0), currency: o.currency,
       stripe_customer: o.customer, payment_intent: o.payment_intent ?? null, at,
     }, { onConflict: 'id' });
+    // Events overlap between runs: take the purchase back only the first time we see the full refund.
+    const firstFull = o.refunded === true && Number(before?.amount ?? 0) !== -Number(o.amount_refunded ?? 0);
+    if (userId && firstFull) await revoke(userId, o.payment_intent ?? null);
     return 'refund';
   }
   return 'ignored';

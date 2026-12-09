@@ -61,6 +61,17 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
     Share.share({ message: `${names}\n\n${market.strings.invite.shareText}\n${inviteUrl(ritual?.inviteCode)}` }).catch(() => {});
   };
 
+  // Self-harm signal: no cards, no share button, just her note with the support line.
+  if (reading.crisis) {
+    return (
+      <View style={{ gap: space(3) }}>
+        {paragraphs.map((p, i) => <Body key={i}>{p}</Body>)}
+        <Text style={styles.signature}>{market.strings.reading.signature}</Text>
+        {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
+      </View>
+    );
+  }
+
   return (
     <View style={{ gap: space(5) }}>
       {question ? <Body italic muted>“{question}”</Body> : null}

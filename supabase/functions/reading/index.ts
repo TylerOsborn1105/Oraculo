@@ -4,7 +4,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CARD_NAMES } from '../_shared/cardNames.ts';
 import { DECKS } from '../_shared/decks.ts';
-import { MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
+import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
 import { secret, webStatus } from '../_shared/web.ts';
 
 const FREE_QUESTIONS = Number(Deno.env.get('FREE_QUESTIONS') ?? '1');
@@ -245,6 +245,16 @@ Deno.serve(async (req) => {
       next: nextGift(liveStreak),
       freeLeft: freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
       giftSpecials: profile.gift_specials ?? 0,
+    });
+  }
+
+  // ---------- Self-harm signal: a fixed caring reply with the support line. No cards, no AI, nothing charged,
+  // and it comes before every limit so it also reaches someone with no free questions left.
+  if ((body.kind === 'ask' || body.kind === 'special') && CRISIS_RE.test(body.question ?? '')) {
+    await supabase.from('events').insert({ user_id: user.id, name: 'crisis_reply', props: { kind: body.kind }, market: marketId });
+    return json({
+      id: `crisis-${Date.now()}`, cards: [], positions: [], text: m.crisisReply, crisis: true,
+      freeLeft: freeLeftOf(profile.free_questions_used ?? 0, profile.bonus_questions ?? 0),
     });
   }
 

@@ -7,6 +7,7 @@ import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
 import { ApiError, requestReading, type Reading } from '@/lib/api';
+import { isCrisis } from '@/lib/safety';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { confirmCheckout, formatMoney, getWebPlans, startCheckout, type WebPlans } from '@/lib/webBilling';
@@ -42,7 +43,7 @@ export default function Ask() {
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
       setReading(r);
       setOut(false);
-      track('reading', { kind: 'ask', deck: d });
+      if (!r.crisis) track('reading', { kind: 'ask', deck: d });
     } catch (e) {
       const code = e instanceof ApiError ? e.code : 'generic';
       if (code === 'limit') {
@@ -70,7 +71,7 @@ export default function Ask() {
 
   const submit = () => {
     if (question.trim().length < 8) return setError(s.tooShort);
-    if (!premium && freeLeft <= 0) {
+    if (!premium && freeLeft <= 0 && !isCrisis(question)) {
       track('ask_limit');
       if (Platform.OS === 'web' && plans?.amounts.questions3) return setOut(true);
       return router.push({ pathname: '/paywall', params: { from: 'ask', q: question.trim() } });
