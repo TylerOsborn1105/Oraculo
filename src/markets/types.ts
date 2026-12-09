@@ -143,6 +143,8 @@ export type Market = {
       cardCta: string;
       count: (n: number) => string;
       shareText: string;
+      /** Primary one-tap share into WhatsApp. */
+      whatsapp: string;
       casalSendTitle: string;
       casalSendBody: string;
       casalSendCta: string;

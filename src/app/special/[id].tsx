@@ -10,7 +10,7 @@ import { ApiError, requestReading, type Reading } from '@/lib/api';
 import { isCrisis } from '@/lib/safety';
 import { buyProduct, getProductPrices } from '@/lib/purchases';
 import { confirmCheckout } from '@/lib/webBilling';
-import { inviteUrl, shareOut } from '@/lib/invite';
+import { inviteUrl, shareOut, shareWhatsApp } from '@/lib/invite';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
@@ -117,9 +117,18 @@ export default function SpecialScreen() {
                   <WaxSeal size={52} glyph="♥" />
                   <Heading size={26} style={{ textAlign: 'center' }}>{market.strings.invite.casalSendTitle}</Heading>
                   <Body muted style={{ textAlign: 'center' }}>{market.strings.invite.casalSendBody}</Body>
-                  <View style={{ alignSelf: 'stretch' }}>
+                  <View style={{ alignSelf: 'stretch', gap: space(3) }}>
+                    <Button
+                      label={market.strings.invite.whatsapp}
+                      onPress={() => shareWhatsApp(
+                        market.strings.invite.casalShareText,
+                        inviteUrl(ritual?.inviteCode, { casal: true, name: profile.name }),
+                        'casal',
+                      )}
+                    />
                     <Button
                       label={market.strings.invite.casalSendCta}
+                      variant="secondary"
                       onPress={async () => {
                         const r = await shareOut(
                           market.strings.invite.casalShareText,

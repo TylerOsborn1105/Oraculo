@@ -189,6 +189,7 @@ const market: Market = {
       cardCta: 'Mandar mi invitación',
       count: (n) => (n === 1 ? '1 persona ya llegó con tu invitación.' : `${n} personas ya llegaron con tu invitación.`),
       shareText: 'Estoy echando las cartas con Doña Lupe. Entra con mi link y te regalan una pregunta:',
+      whatsapp: 'Enviar por WhatsApp',
       casalSendTitle: 'Ahora manda la otra parte',
       casalSendBody: 'Esa persona abre tu link y ve las cartas de ustedes desde su lado. Tú ganas una lectura especial cuando salga la primera lectura.',
       casalSendCta: 'Mandar a esa persona',

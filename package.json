@@ -43,7 +43,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "gen:decks": "python3 scripts/gen_deck_assets.py"
+    "gen:decks": "python3 scripts/gen_deck_assets.py",
+    "gen:significado": "node scripts/gen-significado.mjs"
   },
   "private": true
 }

@@ -1,4 +1,4 @@
-import { Platform, Share } from 'react-native';
+import { Linking, Platform, Share } from 'react-native';
 import { market } from '@/markets';
 import { track } from './track';
 
@@ -16,6 +16,23 @@ export function inviteUrl(code: string | undefined, opts?: { casal?: boolean; na
  * Opens the phone's share sheet (WhatsApp, Instagram…). With `image`, shares the picture too where the
  * browser allows files. Falls back to copying the text. Returns 'shared' | 'copied' | 'none'.
  */
+/** wa.me link with the same text the share sheet uses, plus the personal invite URL. */
+export function whatsAppHref(text: string, url: string) {
+  return `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`;
+}
+
+/** One tap: open WhatsApp with the message. Tracks the click, then leaves the share sheet alone. */
+export function shareWhatsApp(text: string, url: string, what: string) {
+  track('whatsapp_share', { what, platform: Platform.OS });
+  const href = whatsAppHref(text, url);
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const opened = window.open(href, '_blank', 'noopener,noreferrer');
+    if (!opened) window.location.assign(href);
+    return;
+  }
+  Linking.openURL(href).catch(() => {});
+}
+
 export async function shareOut(text: string, url: string, what: string, image?: Blob | null): Promise<'shared' | 'copied' | 'none'> {
   track('share', { what, image: !!image, platform: Platform.OS });
   if (Platform.OS !== 'web') {
