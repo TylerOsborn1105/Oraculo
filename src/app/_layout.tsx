@@ -22,8 +22,10 @@ function Gate() {
       </View>
     );
   }
-  const inOnboarding = segments[0] === 'onboarding' || segments[0] === 'paywall';
-  if (!profile.onboarded && !inOnboarding) return <Redirect href="/onboarding" />;
+  const top = segments[0];
+  const inOnboarding = top === 'onboarding' || top === 'paywall';
+  const unmatched = top === '+not-found' || top === '*not-found';
+  if (!profile.onboarded && !inOnboarding && !unmatched) return <Redirect href="/onboarding" />;
 
   return (
     <Stack
@@ -41,6 +43,7 @@ function Gate() {
       <Stack.Screen name="special/[id]" options={{ title: '' }} />
       <Stack.Screen name="paywall" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: market.strings.settings.title }} />
+      <Stack.Screen name="+not-found" options={{ headerShown: false }} />
     </Stack>
   );
 }

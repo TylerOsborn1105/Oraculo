@@ -8,6 +8,7 @@ import { DeckToggle } from '@/components/DeckToggle';
 import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
 import { ApiError, claimInvite, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
+import { isCrisis } from '@/lib/safety';
 import { askPermission, scheduleDaily } from '@/lib/notifications';
 import { maskDate, parseBirthDate } from '@/lib/profile';
 import { useApp } from '@/lib/state';
@@ -107,14 +108,30 @@ export default function Onboarding() {
         if (!lost) throw e;
         r = lost;
       }
-      await new Promise((res) => setTimeout(res, Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started))));
+      const crisis = r.crisis || isCrisis(question.trim());
+      if (!crisis) await new Promise((res) => setTimeout(res, Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started))));
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
-      setReading(r);
-      track('reading', { kind: 'ask', deck, onboarding: true });
+      setReading(crisis && !r.crisis
+        ? { ...r, crisis: true, cards: [], positions: [], text: market.strings.reading.crisisNote }
+        : r);
+      if (!crisis) track('reading', { kind: 'ask', deck, onboarding: true });
       await updateProfile({ onboarded: true });
       setStep('reading');
       AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
     } catch (e) {
+      if (isCrisis(question.trim())) {
+        setReading({
+          id: `crisis-local-${Date.now()}`,
+          cards: [],
+          positions: [],
+          text: market.strings.reading.crisisNote,
+          crisis: true,
+        });
+        await updateProfile({ onboarded: true });
+        setStep('reading');
+        AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
+        return;
+      }
       const code = e instanceof ApiError ? e.code : 'generic';
       setError(code === 'network' ? market.strings.errors.network : market.strings.errors.generic);
     }
@@ -143,6 +160,7 @@ export default function Onboarding() {
           </Heading>
           <Ornament />
           <Body style={{ textAlign: 'center' }}>{invite?.kind === 'casal' ? market.strings.invite.casalBody : s.welcomeBody}</Body>
+          <Body muted italic style={{ textAlign: 'center' }}>{market.strings.reading.aiNote}</Body>
           {invite ? <Body italic style={{ textAlign: 'center', color: colors.oxblood }}>{market.strings.invite.giftLine}</Body> : null}
         </View>
         <Button label={s.start} onPress={() => go('age')} />
@@ -175,7 +193,7 @@ export default function Onboarding() {
         <Button
           label={s.afterReading}
           // Never follow a crisis note with a sales screen.
-          onPress={() => (reading.crisis ? router.replace('/') : router.replace({ pathname: '/paywall', params: { from: 'onboarding' } }))}
+          onPress={() => (reading.crisis || isCrisis(question) ? router.replace('/') : router.replace({ pathname: '/paywall', params: { from: 'onboarding' } }))}
         />
       </Screen>
     );

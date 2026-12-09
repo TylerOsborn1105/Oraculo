@@ -27,18 +27,19 @@ export function Paper({ children, style }: { children: ReactNode; style?: ViewSt
   );
 }
 
-export function Screen({ children, scroll = true, edges = ['bottom', 'left', 'right'] }: {
+export function Screen({ children, scroll = true, edges = ['bottom', 'left', 'right'], contentStyle }: {
   children: ReactNode;
   scroll?: boolean;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
+  contentStyle?: ViewStyle;
 }) {
   return (
     <Paper>
       <SafeAreaView style={{ flex: 1 }} edges={edges}>
         {scroll ? (
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         ) : (
-          <View style={[styles.content, { flex: 1 }]}>{children}</View>
+          <View style={[styles.content, { flex: 1 }, contentStyle]}>{children}</View>
         )}
       </SafeAreaView>
     </Paper>

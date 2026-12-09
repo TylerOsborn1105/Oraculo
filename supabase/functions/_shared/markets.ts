@@ -119,7 +119,7 @@ Aquí voy a estar mañana, mi reina. Cuídate primero.`,
 
 /** Clear self-harm signals (pt-BR and es-MX). The AI still handles subtler cases via the crisis rule. */
 export const CRISIS_RE =
-  /suic[ií]d|me matar(?! de)|matar-me|me mato\b(?! de)|tirar (a )?(minha )?(pr[oó]pria )?vida|acabar com (a )?minha vida|quero morrer(?! de)|vontade de morrer|n[aã]o quero (mais )?viver|vou me cortar|automutila|matarme(?! de)|quitarme la vida|quiero morir(?!me de)|ganas de morir|no quiero (seguir )?vivir|cortarme las venas/i;
+  /suic[ií]d|me matar(?! de)|matar-me|me mato\b(?! de)|tirar (a )?(minha )?(pr[oó]pria )?vida|acabar com (a )?minha vida|quero morrer(?! de)|vontade de morrer|n[aã]o quero (mais )?viver|vou me cortar|automutila|matarme(?! de)|quitarme la vida|quiero morir(?!me de)|ganas de morir|no quiero (seguir )?vivir|cortarme las venas|quero sumir(?=\s*(?:$|[.,!?;:…]|do mundo\b|pra sempre\b|para sempre\b))|queria sumir(?=\s*(?:$|[.,!?;:…]|do mundo\b|pra sempre\b|para sempre\b))|vontade de sumir(?=\s*(?:$|[.,!?;:…]|do mundo\b|pra sempre\b|para sempre\b))|quero desaparecer(?=\s*(?:$|[.,!?;:…]|do mundo\b|pra sempre\b|para sempre\b))|queria desaparecer(?=\s*(?:$|[.,!?;:…]|do mundo\b|pra sempre\b|para sempre\b))|(?:o mundo|todo mundo|minha fam[ií]lia|seria) melhor sem mim|dar um fim (?:na minha vida|em tudo|a tudo)|acabar com tudo(?! (?:com|d[eoa]) (?:ele|ela)\b)|n[aã]o aguento mais (?:viver|(?:essa|esta) vida)|n[aã]o vejo (?:mais )?sentido (?:em|na) (?:viver|vida)/i;
 
 export const RULES = `Rules you always follow:
 - Readings are for entertainment and self-reflection. Speak with warmth and conviction, but never claim certainty about the future.

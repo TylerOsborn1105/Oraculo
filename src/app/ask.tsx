@@ -36,15 +36,28 @@ export default function Ask() {
     setLoading(true);
     setError(null);
     try {
+      const crisis = isCrisis(text);
       const [r] = await Promise.all([
         requestReading({ kind: 'ask', deck: d, question: text }),
-        new Promise((res) => setTimeout(res, 2400)), // let the shuffle breathe
+        // A crisis note should not sit behind the shuffle. Ordinary readings keep the pause.
+        crisis ? Promise.resolve() : new Promise((res) => setTimeout(res, 2400)),
       ]);
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
       setReading(r);
       setOut(false);
-      if (!r.crisis) track('reading', { kind: 'ask', deck: d });
+      if (!r.crisis && !isCrisis(text)) track('reading', { kind: 'ask', deck: d });
     } catch (e) {
+      if (isCrisis(text)) {
+        setOut(false);
+        setReading({
+          id: `crisis-local-${Date.now()}`,
+          cards: [],
+          positions: [],
+          text: market.strings.reading.crisisNote,
+          crisis: true,
+        });
+        return;
+      }
       const code = e instanceof ApiError ? e.code : 'generic';
       if (code === 'limit') {
         setFreeLeft(0);

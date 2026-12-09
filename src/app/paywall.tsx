@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Body, Button, Heading, Kicker, Ornament, Portrait, Screen, WaxSeal } from '@/components/ui';
+import { Body, Button, Heading, Kicker, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
 import { confirmCheckout, formatMoney, getWebPlans, startCheckout, type WebPlans } from '@/lib/webBilling';
 import { track } from '@/lib/track';
@@ -13,10 +13,15 @@ import { colors, fonts, radius, space } from '@/theme';
 
 function Lozenge({ color = colors.oxblood }: { color?: string }) {
   return (
-    <Svg width={10} height={14} style={{ marginTop: 7 }}>
+    <Svg width={10} height={14} style={{ marginTop: 4 }}>
       <Path d="M5 1 L9 7 L5 13 L1 7 Z" fill={color} />
     </Svg>
   );
+}
+
+/** Intl inserts a no-break space after R$; the paywall copy uses a normal space. */
+function money(cents: number, plans: WebPlans) {
+  return formatMoney(cents, plans).replace(/\u00a0/g, ' ');
 }
 
 export default function Paywall() {
@@ -81,15 +86,18 @@ export default function Paywall() {
     if (!ok) setOfferBusy(false);
   };
   const plan = plans?.find((p) => p.id === selected);
+  const yearlyPlan = plans?.find((p) => p.id === 'yearly');
   const hasTrial = !!plan?.trialDays;
+  const priced = Platform.OS === 'web' ? webPlans : null;
+  const saveRatio = priced ? 1 - priced.amounts.yearly / (priced.amounts.monthly * 12) : 0;
+  const yearlyTitle = saveRatio >= 0.45 && saveRatio < 0.55 ? s.yearlySave : s.yearly;
 
-  const buy = async (opts?: { pix?: boolean }) => {
-    if (!plan) return setMsg(s.unavailable);
+  const purchase = async (target: Plan, opts?: { pix?: boolean }) => {
     setBusy(true);
-    const ok = await buyPlan(plan, { ...opts, returnPath: back });
+    const ok = await buyPlan(target, { ...opts, returnPath: back });
     setBusy(false);
     if (ok) {
-      if (Platform.OS !== 'web') track('purchase', { plan: plan.id, via: 'play' });
+      if (Platform.OS !== 'web') track('purchase', { plan: target.id, via: 'play' });
       await refreshPremium();
       exit();
     }
@@ -104,6 +112,13 @@ export default function Paywall() {
     if (ok) exit();
   };
 
+  const offerSave = webPlans && webPlans.amounts.yearly > webPlans.amounts.yearly_offer
+    ? market.strings.offer.saveLine(
+        money(Math.round(webPlans.amounts.yearly_offer / 12), webPlans),
+        money(webPlans.amounts.yearly - webPlans.amounts.yearly_offer, webPlans),
+      )
+    : null;
+
   if (confirming) {
     return (
       <Screen edges={['top', 'bottom']} scroll={false}>
@@ -116,94 +131,96 @@ export default function Paywall() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-        <Pressable onPress={leave} hitSlop={16} accessibilityLabel={s.close}>
-          <Text style={styles.close}>×</Text>
-        </Pressable>
-      </View>
-
-      <View style={{ alignItems: 'center', gap: space(3) }}>
-        <View>
-          <Portrait size={84} />
-          <View style={{ position: 'absolute', right: -14, bottom: -6 }}>
-            <WaxSeal size={44} glyph={market.persona.name.split(" ").pop()!.charAt(0)} />
+    <Screen edges={['top', 'bottom']} scroll={false} contentStyle={styles.screen}>
+      <View style={styles.column}>
+        <ScrollView style={styles.top} contentContainerStyle={{ gap: space(2) }} bounces={false}>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+            <Pressable onPress={leave} hitSlop={16} accessibilityLabel={s.close}>
+              <Text style={styles.close}>×</Text>
+            </Pressable>
           </View>
-        </View>
-        <Kicker>{s.kicker}</Kicker>
-        <Heading size={32} style={{ textAlign: 'center' }}>{s.title}</Heading>
-        <Body muted italic style={{ textAlign: 'center' }}>{s.subtitle}</Body>
-      </View>
 
-      <Ornament />
-
-      <View style={{ gap: space(3) }}>
-        {s.bullets.map((b) => (
-          <View key={b} style={{ flexDirection: 'row', gap: space(3) }}>
-            <Lozenge />
-            <Body style={{ flex: 1 }}>{b}</Body>
-          </View>
-        ))}
-      </View>
-
-      {hasTrial && (
-        <View style={styles.timeline}>
-          {s.timeline.map(([when, what], i) => (
-            <View key={when} style={{ flexDirection: 'row', gap: space(3) }}>
-              <View style={{ alignItems: 'center', width: 14 }}>
-                <View style={[styles.dot, i === 0 && { backgroundColor: colors.oxblood }]} />
-                {i < s.timeline.length - 1 ? <View style={styles.rail} /> : null}
-              </View>
-              <View style={{ flex: 1, paddingBottom: space(3) }}>
-                <Text style={styles.when}>{when}</Text>
-                <Text style={styles.what}>{what}</Text>
+          <View style={styles.hero}>
+            <View>
+              <Portrait size={52} />
+              <View style={{ position: 'absolute', right: -10, bottom: -4 }}>
+                <WaxSeal size={28} glyph={market.persona.name.split(' ').pop()!.charAt(0)} />
               </View>
             </View>
-          ))}
-        </View>
-      )}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Kicker>{s.kicker}</Kicker>
+              <Heading size={26}>{s.title}</Heading>
+            </View>
+          </View>
 
-      {plans === null ? null : plans.length === 0 ? (
-        <Body muted style={{ textAlign: 'center' }}>{s.unavailable}</Body>
-      ) : (
-        <View style={{ gap: space(3) }}>
-          {plans.map((p) => {
-            const on = selected === p.id;
-            return (
-              <Pressable key={p.id} onPress={() => setSelected(p.id)} style={[styles.plan, on && styles.planOn]}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={[styles.planName, on && { color: colors.paper }]}>
-                    {p.id === 'yearly' ? s.yearly : s.monthly}
-                    {p.id === 'yearly' ? <Text style={[styles.best, on && { color: colors.paper }]}>{`   ${s.bestValue}`}</Text> : null}
-                  </Text>
-                  {p.id === 'yearly' && p.monthlyEquivalent ? (
-                    <Text style={[styles.planSub, on && { color: colors.paperDeep }]}>{s.perMonth(p.monthlyEquivalent)}</Text>
-                  ) : null}
-                </View>
-                <Text style={[styles.planPrice, on && { color: colors.paper }]}>{p.price}</Text>
-              </Pressable>
-            );
-          })}
-          {hasTrial && plan ? <Body muted style={{ textAlign: 'center' }}>{s.trialLine(plan.price)}</Body> : null}
-          <Button label={hasTrial ? s.ctaTrial : s.cta} onPress={() => buy()} loading={busy} />
-          {pix ? (
-            <>
-              <Button label={`${s.payPix}  ·  ${plan?.price ?? ''}`} variant="secondary" onPress={() => buy({ pix: true })} disabled={busy} />
-              <Text style={styles.legal}>{s.pixNote}</Text>
-            </>
-          ) : null}
-        </View>
-      )}
+          <View style={{ gap: space(2) }}>
+            {s.bullets.map((b) => (
+              <View key={b} style={{ flexDirection: 'row', gap: space(2) }}>
+                <Lozenge />
+                <Body style={{ flex: 1, fontSize: 16, lineHeight: 21 }}>{b}</Body>
+              </View>
+            ))}
+          </View>
+        </ScrollView>
 
-      {msg ? <Body muted style={{ textAlign: 'center' }}>{msg}</Body> : null}
-      {/* Web purchases are tied to this browser; "restore" only means something on Google Play. */}
-      {Platform.OS !== 'web' ? <Button label={s.restore} variant="link" onPress={doRestore} disabled={busy} /> : null}
-      <Text style={styles.legal}>{Platform.OS === 'web' ? s.legalWeb : s.legal}</Text>
-      <Text style={styles.legal}>
-        <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.terms)}>{market.strings.settings.terms}</Text>
-        {'  ·  '}
-        <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.privacy)}>{market.strings.settings.privacy}</Text>
-      </Text>
+        <View style={styles.bottom}>
+          {plans === null ? null : plans.length === 0 ? (
+            <Body muted style={{ textAlign: 'center' }}>{s.unavailable}</Body>
+          ) : (
+            <View style={{ gap: space(2) }}>
+              {plans.map((p) => {
+                const on = selected === p.id;
+                const title = priced
+                  ? (p.id === 'yearly' ? yearlyTitle : s.monthlyLine(money(priced.amounts.monthly, priced)))
+                  : (p.id === 'yearly' ? s.yearly : s.monthly);
+                const detail = priced
+                  ? (p.id === 'yearly'
+                    ? s.yearlyDetail(money(Math.round(priced.amounts.yearly / 12), priced), money(priced.amounts.yearly, priced))
+                    : s.monthlyYearTotal(money(priced.amounts.monthly * 12, priced)))
+                  : (p.id === 'yearly' && p.monthlyEquivalent ? s.perMonth(p.monthlyEquivalent) : null);
+                return (
+                  <Pressable key={p.id} onPress={() => setSelected(p.id)} style={[styles.plan, on && styles.planOn]}>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text style={[styles.planName, on && { color: colors.paper }]}>
+                        {title}
+                        {!priced && p.id === 'yearly' ? <Text style={[styles.best, on && { color: colors.paper }]}>{`   ${s.bestValue}`}</Text> : null}
+                      </Text>
+                      {detail ? <Text style={[styles.planSub, on && { color: colors.paperDeep }]}>{detail}</Text> : null}
+                    </View>
+                    {priced ? null : <Text style={[styles.planPrice, on && { color: colors.paper }]}>{p.price}</Text>}
+                  </Pressable>
+                );
+              })}
+              <Button label={hasTrial ? s.ctaTrial : s.cta} onPress={() => plan && purchase(plan)} loading={busy} disabled={!plan} />
+              {priced && hasTrial ? (
+                <Text style={styles.fine}>{s.afterTrial(money(priced.amounts.yearly, priced), money(Math.round(priced.amounts.yearly / 12), priced))}</Text>
+              ) : null}
+              {priced ? (
+                <Text style={styles.fine}>{hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain}</Text>
+              ) : (
+                <Text style={styles.fine}>{s.legal}</Text>
+              )}
+              {pix && priced && yearlyPlan ? (
+                <Pressable onPress={() => purchase(yearlyPlan, { pix: true })} disabled={busy} accessibilityRole="button">
+                  <Text style={styles.pix}>{s.pixPrefers(money(priced.amounts.pass_year, priced))}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          )}
+
+          {msg ? <Body muted style={{ textAlign: 'center' }}>{msg}</Body> : null}
+          <Pressable onPress={leave} accessibilityRole="button">
+            <Text style={styles.softClose}>{s.softClose}</Text>
+          </Pressable>
+          {/* Web purchases are tied to this browser; "restore" only means something on Google Play. */}
+          {Platform.OS !== 'web' ? <Button label={s.restore} variant="link" onPress={doRestore} disabled={busy} /> : null}
+          <Text style={styles.fine}>
+            <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.terms)}>{market.strings.settings.terms}</Text>
+            {'  ·  '}
+            <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.privacy)}>{market.strings.settings.privacy}</Text>
+          </Text>
+        </View>
+      </View>
       <Modal visible={offer} transparent animationType="fade" onRequestClose={exit}>
         <View style={styles.offerBackdrop}>
           <View style={styles.offerSheet}>
@@ -213,15 +230,16 @@ export default function Paywall() {
               <Heading size={28} style={{ textAlign: 'center' }}>{market.strings.offer.title}</Heading>
               {webPlans ? (
                 <Body style={{ textAlign: 'center' }}>
-                  {market.strings.offer.body(formatMoney(webPlans.amounts.yearly_offer, webPlans), formatMoney(webPlans.amounts.yearly, webPlans))}
+                  {market.strings.offer.body(money(webPlans.amounts.yearly_offer, webPlans), money(webPlans.amounts.yearly, webPlans))}
                 </Body>
               ) : null}
+              {offerSave ? <Body style={{ textAlign: 'center' }}>{offerSave}</Body> : null}
               <Body muted italic style={{ textAlign: 'center' }}>{market.strings.offer.once}</Body>
             </View>
             <Button label={market.strings.offer.card} onPress={() => takeOffer(false)} loading={offerBusy} />
             {pix ? <Button label={market.strings.offer.pix} variant="secondary" onPress={() => takeOffer(true)} disabled={offerBusy} /> : null}
             <Button label={market.strings.offer.decline} variant="link" onPress={() => { setOffer(false); exit(); }} />
-            {webPlans ? <Text style={styles.legal}>{market.strings.offer.renewNote(formatMoney(webPlans.amounts.yearly_offer, webPlans))}</Text> : null}
+            {webPlans ? <Text style={styles.fine}>{market.strings.offer.renewNote(money(webPlans.amounts.yearly_offer, webPlans))}</Text> : null}
           </View>
         </View>
       </Modal>
@@ -230,23 +248,25 @@ export default function Paywall() {
 }
 
 const styles = StyleSheet.create({
-  close: { fontSize: 34, color: colors.inkSoft, fontFamily: fonts.body, lineHeight: 36 },
-  timeline: { marginTop: space(2), paddingTop: space(4), borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.inkFaint },
-  dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1, borderColor: colors.oxblood, marginTop: 6 },
-  rail: { flex: 1, width: 1, backgroundColor: colors.paperEdge, marginTop: 2 },
-  when: { fontFamily: fonts.caps, fontSize: 15, color: colors.oxblood, letterSpacing: 1 },
-  what: { fontFamily: fonts.body, fontSize: 17, color: colors.ink, lineHeight: 23 },
+  screen: { paddingTop: space(2), paddingBottom: space(2), gap: 0 },
+  column: { flex: 1, minHeight: 0 },
+  top: { flexGrow: 0, flexShrink: 1 },
+  bottom: { gap: space(2), paddingTop: space(2) },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  close: { fontSize: 28, color: colors.inkSoft, fontFamily: fonts.body, lineHeight: 30 },
   plan: {
-    flexDirection: 'row', alignItems: 'center', paddingVertical: space(4), paddingHorizontal: space(4),
+    flexDirection: 'row', alignItems: 'center', paddingVertical: space(3), paddingHorizontal: space(3),
     borderWidth: 1, borderColor: colors.ink, borderRadius: radius,
   },
   planOn: { backgroundColor: colors.ink },
-  planName: { fontFamily: fonts.bodyBold, fontSize: 19, color: colors.ink },
+  planName: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, lineHeight: 22 },
   best: { fontFamily: fonts.caps, fontSize: 14, color: colors.oxblood, letterSpacing: 1 },
-  planSub: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
-  planPrice: { fontFamily: fonts.bodyMedium, fontSize: 19, color: colors.ink },
+  planSub: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, lineHeight: 20 },
+  planPrice: { fontFamily: fonts.bodyMedium, fontSize: 18, color: colors.ink },
+  fine: { fontFamily: fonts.body, color: colors.inkSoft, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  pix: { fontFamily: fonts.body, color: colors.ink, fontSize: 15, textAlign: 'center', lineHeight: 21, textDecorationLine: 'underline' },
+  softClose: { fontFamily: fonts.body, color: colors.ink, fontSize: 16, textAlign: 'center', lineHeight: 22, textDecorationLine: 'underline' },
   offerBackdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.6)', justifyContent: 'center', padding: space(5) },
   offerSheet: { backgroundColor: colors.paper, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6), gap: space(3), width: '100%', maxWidth: 480, alignSelf: 'center' },
-  legalLink: { textDecorationLine: 'underline' },
-  legal: { fontFamily: fonts.body, color: colors.inkFaint, fontSize: 13, textAlign: 'center', lineHeight: 18 },
+  legalLink: { textDecorationLine: 'underline', color: colors.inkSoft },
 });

@@ -7,6 +7,7 @@ import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { ApiError, requestReading, type Reading } from '@/lib/api';
+import { isCrisis } from '@/lib/safety';
 import { buyProduct, getProductPrices } from '@/lib/purchases';
 import { confirmCheckout } from '@/lib/webBilling';
 import { inviteUrl, shareOut } from '@/lib/invite';
@@ -52,6 +53,24 @@ export default function SpecialScreen() {
 
   const start = async () => {
     setError(null);
+    // A crisis note in the optional context is answered with support. No checkout, no cards.
+    if (isCrisis(context)) {
+      setLoading(true);
+      try {
+        setReading(await run());
+      } catch {
+        setReading({
+          id: `crisis-local-${Date.now()}`,
+          cards: [],
+          positions: [],
+          text: market.strings.reading.crisisNote,
+          crisis: true,
+        });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     // Not covered (no Premium, no streak gift): go straight to payment. Trying the reading first
     // flashed the shuffle screen before the checkout opened.
     if (!premium && !hasGift) {
@@ -90,6 +109,7 @@ export default function SpecialScreen() {
       ) : reading ? (
         <ReadingView
           reading={reading}
+          question={context.trim() || undefined}
           after={
             sp.id === 'casal' ? (
               <Frame>

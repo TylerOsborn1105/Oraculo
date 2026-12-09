@@ -33,17 +33,23 @@ export default function Home() {
   const [gift, setGift] = useState<{ kind: Gift; streak: number } | null>(null);
   const [diary, setDiary] = useState<DiaryEntry[]>([]);
   const [note, setNote] = useState<string | null>(null);
+  const [nudge, setNudge] = useState(false);
   const inv = market.strings.invite;
 
-  // Like the top apps: free users see the paywall once a day when they come back (not on the day they joined).
+  // After the card is flipped, a dismissible Premium card at most once every 3 days.
+  // Return visits no longer open the full-screen paywall before the card of the day.
   useEffect(() => {
-    if (booting || premium || !profile.onboarded) return;
-    if (typeof window !== 'undefined' && window.location?.search.includes('checkout=')) return;
-    const today = new Date().toDateString();
-    AsyncStorage.getItem('paywall_day').then((d) => {
-      if (d && d !== today) router.push({ pathname: '/paywall', params: { from: 'open' } });
+    if (booting || premium || !revealed) return;
+    let cancel = false;
+    AsyncStorage.getItem('premium_nudge_at').then((v) => {
+      if (cancel) return;
+      const last = Number(v ?? 0);
+      if (Number.isFinite(last) && Date.now() - last < 3 * 86400000) return;
+      setNudge(true);
+      AsyncStorage.setItem('premium_nudge_at', String(Date.now())).catch(() => {});
     });
-  }, [booting, premium, profile.onboarded]);
+    return () => { cancel = true; };
+  }, [booting, premium, revealed]);
 
   const flash = (msg: string) => {
     setNote(msg);
@@ -157,12 +163,23 @@ export default function Home() {
           <View style={{ marginTop: space(4), gap: space(3) }}>
             <Ornament width={160} />
             <Body>{daily.text}</Body>
+            <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text>
             <Text style={styles.tomorrow}>{r.tomorrow(hoursToMidnight())}</Text>
             <Button label={inv.shareDaily} variant="secondary" onPress={shareDaily} />
             {Platform.OS === 'web' ? <NotifyCard /> : null}
           </View>
         ) : null}
       </Frame>
+
+      {nudge && !premium ? (
+        <Frame>
+          <View style={{ gap: space(3) }}>
+            <Body style={{ textAlign: 'center' }}>{s.premiumNudge}</Body>
+            <Button label={s.premiumNudgeCta} onPress={() => router.push('/paywall')} />
+            <Button label={s.premiumNudgeLater} variant="link" onPress={() => setNudge(false)} />
+          </View>
+        </Frame>
+      ) : null}
 
       {gift ? <GiftCard gift={gift.kind} streak={gift.streak} onUse={useGift} onShare={sendInvite} /> : null}
 
@@ -248,6 +265,7 @@ const styles = StyleSheet.create({
   cardName: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, lineHeight: 34, textAlign: 'center' },
   rev: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
   tomorrow: { fontFamily: fonts.caps, fontSize: 14, letterSpacing: 1.2, color: colors.oxblood, textAlign: 'center', marginTop: space(1) },
+  aiNote: { fontFamily: fonts.bodyItalic, fontSize: 15, lineHeight: 21, color: colors.inkSoft, textAlign: 'center' },
   hint: { fontFamily: fonts.bodyItalic, fontSize: 15, color: colors.inkSoft, textAlign: 'center' },
   error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 15, textAlign: 'center' },
   streakRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },

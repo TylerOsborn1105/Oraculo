@@ -98,6 +98,10 @@ export type Market = {
       askCta: string;
       specialsKicker: string;
       premiumCta: string;
+      /** Soft card after the daily card is flipped, at most once every 3 days. */
+      premiumNudge: string;
+      premiumNudgeCta: string;
+      premiumNudgeLater: string;
     };
     ask: {
       title: string;
@@ -114,7 +118,18 @@ export type Market = {
       packNote: string;
       packPremium: string;
     };
-    reading: { reversed: string; share: string; again: string; shareFooter: string; signature: string; copied: string };
+    reading: {
+      reversed: string;
+      share: string;
+      again: string;
+      shareFooter: string;
+      signature: string;
+      copied: string;
+      /** Shown on welcome and under readings: the persona is fictional and the text is AI. */
+      aiNote: string;
+      /** Local fallback when a crisis question never gets the server's support reply. */
+      crisisNote: string;
+    };
     specials: { buy: string; included: string; open: string; contextPlaceholder: string; useGift: string };
     invite: {
       welcomeFriend: (name: string | null) => string;
@@ -146,6 +161,8 @@ export type Market = {
       card: string;
       pix: string;
       decline: string;
+      /** Welcome-offer line, e.g. monthly equivalent and savings versus the regular year. */
+      saveLine: (perMonth: string, saved: string) => string;
     };
     install: {
       cta: string;
@@ -205,6 +222,18 @@ export type Market = {
       payPix: string;
       pixNote: string;
       confirming: string;
+      /** Yearly title when the year is about half the cost of twelve months. */
+      yearlySave: string;
+      yearlyDetail: (perMonth: string, perYear: string) => string;
+      monthlyLine: (price: string) => string;
+      monthlyYearTotal: (total: string) => string;
+      afterTrial: (perYear: string, perMonth: string) => string;
+      /** Web fine print when the selected plan includes the free trial. */
+      fairTerms: string;
+      /** Web fine print when the selected plan has no trial. */
+      fairTermsPlain: string;
+      pixPrefers: (price: string) => string;
+      softClose: string;
     };
     settings: {
       title: string;
@@ -221,7 +250,13 @@ export type Market = {
       deleteData: string;
       deleteConfirm: string;
       deleted: string;
+      /** Shown in Ajustes for anyone in distress. */
+      support: string;
+      /** Free users tapping "Gerenciar assinatura". */
+      noSubscription: string;
+      seePremium: string;
     };
     errors: { network: string; generic: string; limit: string };
+    notFound: { title: string; body: string; home: string };
   };
 };
