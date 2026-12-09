@@ -11,7 +11,7 @@ import { PUSH, seasonFor, type PushCopy } from '../_shared/push.ts';
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
-const CONTACT = 'mailto:tyler@echelondigitalsolutions.net';
+const CONTACT = 'mailto:donacida.app@gmail.com';
 
 async function config(key: string): Promise<string | null> {
   const { data } = await supabase.from('push_config').select('value').eq('key', key).maybeSingle();
