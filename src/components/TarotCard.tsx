@@ -45,6 +45,14 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
     flipOpen();
   }, [revealed, card, flipOpen, onPress]);
 
+  // Told it's face up after mounting (e.g. today's card loaded from cache): show the face, no animation.
+  useEffect(() => {
+    if (!faceDown && card && !revealed) {
+      setRevealed(true);
+      flip.setValue(1);
+    }
+  }, [faceDown, card, revealed, flip]);
+
   // Auto-flip only ever flips (never zooms), and only while still face down.
   useEffect(() => {
     if (faceDown && card && autoRevealMs != null && !revealed) {
