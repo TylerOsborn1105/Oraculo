@@ -4,14 +4,32 @@ import { market } from '@/markets';
 import { ensureUser, supabase } from './supabase';
 import { track } from './track';
 
-export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'questions3';
+export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'specials3' | 'questions3';
 export type WebPlans = { currency: string; locale: string; amounts: Record<WebPlan, number>; trialDays: number; pix: boolean };
 export type WebStatus = { premium: boolean; premiumUntil: string | null; specials: Record<string, number>; comp?: boolean };
+
+export class BillingError extends Error {
+  constructor(public code: string) {
+    super(code);
+    this.name = 'BillingError';
+  }
+}
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   await ensureUser();
   const { data, error } = await supabase.functions.invoke('billing', { body: { market: market.id, ...body } });
-  if (error) throw error;
+  if (error) {
+    const ctx = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context;
+    if (ctx && typeof ctx.json === 'function') {
+      try {
+        const payload = await ctx.json();
+        if (payload?.error) throw new BillingError(payload.error);
+      } catch (e) {
+        if (e instanceof BillingError) throw e;
+      }
+    }
+    throw error;
+  }
   return data as T;
 }
 
@@ -29,8 +47,18 @@ export function formatMoney(cents: number, p: Pick<WebPlans, 'currency' | 'local
   return new Intl.NumberFormat(p.locale, { style: 'currency', currency: p.currency.toUpperCase() }).format(cents / 100);
 }
 
+/** True when this account may still take the welcome price. null if the server couldn't say. */
+export async function welcomeOfferOpen(): Promise<boolean | null> {
+  try {
+    const r = await call<{ eligible: boolean }>({ action: 'offer' });
+    return !!r.eligible;
+  } catch {
+    return null;
+  }
+}
+
 /** Sends the browser to Stripe Checkout. Comes back to `path` with ?checkout=success&session_id=… */
-export async function startCheckout(plan: WebPlan, path: string, specialId?: string): Promise<boolean> {
+export async function startCheckout(plan: WebPlan, path: string, specialId?: string): Promise<true | false | 'offer_used'> {
   try {
     track('checkout_start', { plan, specialId });
     const { url } = await call<{ url: string }>({ action: 'checkout', plan, specialId, path });
@@ -38,8 +66,8 @@ export async function startCheckout(plan: WebPlan, path: string, specialId?: str
       window.location.href = url;
       return true;
     }
-  } catch {
-    /* fall through */
+  } catch (e) {
+    if (e instanceof BillingError && e.code === 'offer_used') return 'offer_used';
   }
   return false;
 }

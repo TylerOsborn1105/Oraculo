@@ -5,7 +5,7 @@ import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View
 import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
-import { confirmCheckout, formatMoney, getWebPlans, startCheckout, type WebPlans } from '@/lib/webBilling';
+import { confirmCheckout, formatMoney, getWebPlans, startCheckout, welcomeOfferOpen, type WebPlans } from '@/lib/webBilling';
 import { track } from '@/lib/track';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
@@ -54,7 +54,6 @@ export default function Paywall() {
 
   useEffect(() => {
     track('paywall_view', { from: from ?? 'direct' });
-    AsyncStorage.setItem('paywall_day', new Date().toDateString()).catch(() => {});
   }, [from]);
 
   useEffect(() => {
@@ -73,20 +72,30 @@ export default function Paywall() {
   // One-time welcome offer the first time someone closes the paywall (web; Play needs its own product).
   const leave = async () => {
     if (Platform.OS === 'web' && webPlans?.amounts.yearly_offer && !(await AsyncStorage.getItem('offer_seen').catch(() => '1'))) {
+      const open = await welcomeOfferOpen();
       await AsyncStorage.setItem('offer_seen', '1').catch(() => {});
-      track('offer_view', { from: from ?? 'direct' });
-      return setOffer(true);
+      // null: the server didn't answer, so keep today's once-per-browser offer. Checkout still refuses a repeat.
+      if (open !== false) {
+        track('offer_view', { from: from ?? 'direct' });
+        return setOffer(true);
+      }
     }
     exit();
   };
 
   const takeOffer = async (viaPix: boolean) => {
     setOfferBusy(true);
-    const ok = await startCheckout(viaPix ? 'pass_year_offer' : 'yearly_offer', back);
-    if (!ok) setOfferBusy(false);
+    const result = await startCheckout(viaPix ? 'pass_year_offer' : 'yearly_offer', back);
+    if (result === 'offer_used') {
+      // The welcome price is gone for this account. Stay here, on the regular yearly price.
+      setOffer(false);
+      setSelected('yearly');
+      setOfferBusy(false);
+      return;
+    }
+    if (result !== true) setOfferBusy(false);
   };
   const plan = plans?.find((p) => p.id === selected);
-  const yearlyPlan = plans?.find((p) => p.id === 'yearly');
   const hasTrial = !!plan?.trialDays;
   const priced = Platform.OS === 'web' ? webPlans : null;
   const saveRatio = priced ? 1 - priced.amounts.yearly / (priced.amounts.monthly * 12) : 0;
@@ -185,6 +194,11 @@ export default function Paywall() {
                         {title}
                         {!priced && p.id === 'yearly' ? <Text style={[styles.best, on && { color: colors.paper }]}>{`   ${s.bestValue}`}</Text> : null}
                       </Text>
+                      {p.id === 'yearly' && s.yearlyBadge ? (
+                        <View style={[styles.badge, on && styles.badgeOn]}>
+                          <Text style={[styles.badgeText, on && styles.badgeTextOn]}>{s.yearlyBadge}</Text>
+                        </View>
+                      ) : null}
                       {detail ? <Text style={[styles.planSub, on && { color: colors.paperDeep }]}>{detail}</Text> : null}
                     </View>
                     {priced ? null : <Text style={[styles.planPrice, on && { color: colors.paper }]}>{p.price}</Text>}
@@ -200,9 +214,14 @@ export default function Paywall() {
               ) : (
                 <Text style={styles.fine}>{s.legal}</Text>
               )}
-              {pix && priced && yearlyPlan ? (
-                <Pressable onPress={() => purchase(yearlyPlan, { pix: true })} disabled={busy} accessibilityRole="button">
-                  <Text style={styles.pix}>{s.pixPrefers(money(priced.amounts.pass_year, priced))}</Text>
+              {pix && priced && plan ? (
+                <Pressable onPress={() => purchase(plan, { pix: true })} disabled={busy} accessibilityRole="button">
+                  <Text style={styles.pix}>
+                    {s.pixPrefers(
+                      money(plan.id === 'monthly' ? priced.amounts.pass_month : priced.amounts.pass_year, priced),
+                      plan.id === 'monthly' ? 'month' : 'year',
+                    )}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
@@ -261,6 +280,10 @@ const styles = StyleSheet.create({
   planOn: { backgroundColor: colors.ink },
   planName: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, lineHeight: 22 },
   best: { fontFamily: fonts.caps, fontSize: 14, color: colors.oxblood, letterSpacing: 1 },
+  badge: { alignSelf: 'flex-start', backgroundColor: colors.oxblood, borderRadius: 2, paddingHorizontal: space(2), paddingVertical: 1, marginTop: 2 },
+  badgeOn: { backgroundColor: colors.paper },
+  badgeText: { fontFamily: fonts.caps, fontSize: 13, letterSpacing: 0.4, color: colors.paper },
+  badgeTextOn: { color: colors.oxblood },
   planSub: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, lineHeight: 20 },
   planPrice: { fontFamily: fonts.bodyMedium, fontSize: 18, color: colors.ink },
   fine: { fontFamily: fonts.body, color: colors.inkSoft, fontSize: 14, textAlign: 'center', lineHeight: 20 },

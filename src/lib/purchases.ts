@@ -140,8 +140,9 @@ export async function getProductPrices(ids: string[]): Promise<Record<string, st
 export async function buyProduct(productId: string, returnPath?: string): Promise<boolean> {
   if (WEB) {
     const sp = market.specials.find((x) => x.productId === productId);
+    if (!sp) return false;
     // true = redirecting to Stripe Checkout.
-    return sp ? startCheckout('special', returnPath ?? `/special/${sp.id}`, sp.id) : false;
+    return (await startCheckout('special', returnPath ?? `/special/${sp.id}`, sp.id)) === true;
   }
   const P = await load();
   if (!P || !ready) return false;
@@ -153,6 +154,12 @@ export async function buyProduct(productId: string, returnPath?: string): Promis
   } catch {
     return false;
   }
+}
+
+/** Three special readings, usable on any of them. Web only (Stripe); Play has no such product. */
+export async function buySpecialBundle(returnPath?: string): Promise<boolean> {
+  if (!WEB) return false;
+  return (await startCheckout('specials3', returnPath ?? '/')) === true;
 }
 
 export async function restore(): Promise<boolean> {
