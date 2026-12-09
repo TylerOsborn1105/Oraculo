@@ -1,12 +1,30 @@
 import '@/lib/pwa';
 import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppFonts } from '@/lib/fonts';
+import { COMP_GRANTED } from '@/lib/premiumComp';
 import { AppStateProvider, useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts } from '@/theme';
+
+function CompBanner() {
+  const { compNotice, dismissCompNotice } = useApp();
+  if (Platform.OS !== 'web' || !compNotice) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={compNotice}
+      onPress={dismissCompNotice}
+      style={{ paddingVertical: 10, paddingHorizontal: 20, backgroundColor: colors.paperDeep }}
+    >
+      <Text style={{ fontFamily: fonts.bodyItalic, fontSize: 18, lineHeight: 24, textAlign: 'center', color: compNotice === COMP_GRANTED ? colors.oxblood : colors.danger }}>
+        {compNotice}
+      </Text>
+    </Pressable>
+  );
+}
 
 function Gate() {
   const { loading, profile } = useApp();
@@ -20,9 +38,9 @@ function Gate() {
     );
   }
   const inOnboarding = segments[0] === 'onboarding' || segments[0] === 'paywall';
-  if (!profile.onboarded && !inOnboarding) return <Redirect href="/onboarding" />;
-
-  return (
+  const gate = !profile.onboarded && !inOnboarding ? (
+    <Redirect href="/onboarding" />
+  ) : (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.paper },
@@ -39,6 +57,13 @@ function Gate() {
       <Stack.Screen name="paywall" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: market.strings.settings.title }} />
     </Stack>
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.paper }}>
+      <CompBanner />
+      <View style={{ flex: 1 }}>{gate}</View>
+    </View>
   );
 }
 

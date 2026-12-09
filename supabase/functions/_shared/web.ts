@@ -42,13 +42,16 @@ export async function stripe<T = Record<string, unknown>>(method: 'GET' | 'POST'
   return data as T;
 }
 
-export type WebStatus = { premium: boolean; premiumUntil: string | null; specials: Record<string, number> };
+export type WebStatus = { premium: boolean; premiumUntil: string | null; specials: Record<string, number>; comp?: boolean };
 
-/** Premium + special-reading credits bought on the web. Refreshes a lapsed subscription from Stripe. */
+/** Premium + special-reading credits bought on the web. Refreshes a lapsed subscription from Stripe.
+ *  Also counts a creator comp (free 3 months, creator_comps), which never touches Stripe. */
 export async function webStatus(db: SupabaseClient, userId: string): Promise<WebStatus> {
-  const [{ data: ent }, { data: buys }] = await Promise.all([
+  const [{ data: ent }, { data: buys }, { data: comps }] = await Promise.all([
     db.from('web_entitlements').select('*').eq('user_id', userId).maybeSingle(),
     db.from('web_purchases').select('special_id').eq('user_id', userId).eq('plan', 'special'),
+    db.from('creator_comps').select('premium_until').eq('redeemed_by', userId).is('revoked_at', null)
+      .gt('premium_until', new Date().toISOString()).order('premium_until', { ascending: false }).limit(1),
   ]);
   const specials: Record<string, number> = {};
   for (const b of buys ?? []) if (b.special_id) specials[b.special_id] = (specials[b.special_id] ?? 0) + 1;
@@ -67,5 +70,8 @@ export async function webStatus(db: SupabaseClient, userId: string): Promise<Web
       console.error('subscription refresh failed', e);
     }
   }
-  return { premium: !!until && new Date(until) > new Date(), premiumUntil: until, specials };
+  const paid = !!until && new Date(until) > new Date();
+  const compUntil: string | null = comps?.[0]?.premium_until ?? null;
+  if (!paid && compUntil) return { premium: true, premiumUntil: compUntil, specials, comp: true };
+  return { premium: paid, premiumUntil: until, specials };
 }
