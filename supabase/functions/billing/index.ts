@@ -106,7 +106,8 @@ Deno.serve(async (req) => {
         client_reference_id: user.id,
         customer_email: body.email || undefined,
         locale: market === 'pt-BR' ? 'pt-BR' : 'es-419',
-        payment_method_types: isSub ? ['card'] : methodsFor(P.currency),
+        // Stripe API 2026-09-30+: allowed_payment_method_types (payment_method_types was removed).
+        allowed_payment_method_types: isSub ? ['card'] : methodsFor(P.currency),
         line_items: [
           {
             quantity: 1,
