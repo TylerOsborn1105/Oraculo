@@ -5,6 +5,7 @@ import { loadProfile, storeProfile, type LocalProfile } from './profile';
 import { initPurchases, isPremium } from './purchases';
 import { ensureUser } from './supabase';
 import { getRitual, type Ritual } from './api';
+import { capturePremiumParam, clearCompNotice, redeemStoredPremium } from './premiumComp';
 import { captureRef } from './track';
 import { refreshPush } from './webpush';
 
@@ -17,6 +18,8 @@ type AppState = {
   freeLeft: number;
   updateProfile: (patch: Partial<LocalProfile>) => Promise<void>;
   refreshPremium: () => Promise<boolean>;
+  compNotice: string | null;
+  dismissCompNotice: () => void;
   setFreeLeft: (n: number) => void;
   ritual: Ritual | null;
   refreshRitual: () => Promise<Ritual | null>;
@@ -29,6 +32,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<LocalProfile>({ onboarded: false, ageOk: false, notifications: false });
   const latest = useRef(profile);
   const [premium, setPremium] = useState(false);
+  const [compNotice, setCompNotice] = useState<string | null>(null);
   const [freeLeft, setFree] = useState(1);
 
   const [ritual, setRitual] = useState<Ritual | null>(null);
@@ -53,10 +57,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     return p;
   }, []);
 
+  const dismissCompNotice = useCallback(() => {
+    setCompNotice(null);
+    clearCompNotice().catch(() => {});
+  }, []);
+
   useEffect(() => {
     (async () => {
       try {
-        const [p, free] = await Promise.all([loadProfile(), AsyncStorage.getItem(FREE_KEY)]);
+        const [p, free] = await Promise.all([loadProfile(), AsyncStorage.getItem(FREE_KEY), capturePremiumParam()]);
         latest.current = p;
         setProfile(p);
         if (free != null) setFree(Number(free));
@@ -65,6 +74,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         // Returning visitors wait for premium and today's ritual so the paywall gate stays accurate.
         const warm = async () => {
           await ensureUser().catch(() => {});
+          const notice = await redeemStoredPremium();
+          if (notice) setCompNotice(notice);
           refreshPush().catch(() => {});
           await initPurchases();
           await refreshPremium();
@@ -97,6 +108,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     freeLeft,
     updateProfile,
     refreshPremium,
+    compNotice,
+    dismissCompNotice,
     setFreeLeft,
     ritual,
     refreshRitual,

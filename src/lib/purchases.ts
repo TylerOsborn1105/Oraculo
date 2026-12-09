@@ -39,15 +39,20 @@ export async function initPurchases() {
 }
 
 export async function isPremium(): Promise<boolean> {
-  if (WEB) return !!(await getWebStatus())?.premium;
-  const P = await load();
-  if (!P || !ready) return false;
-  try {
-    const info = await P.getCustomerInfo();
-    return !!info.entitlements.active[ENTITLEMENT];
-  } catch {
-    return false;
+  // A creator comp is Premium on the server (creator_comps via billing status), same as a Stripe
+  // purchase. Play Billing still wins when it is active.
+  if (!WEB) {
+    const P = await load();
+    if (P && ready) {
+      try {
+        const info = await P.getCustomerInfo();
+        if (info.entitlements.active[ENTITLEMENT]) return true;
+      } catch {
+        /* the server grant still counts */
+      }
+    }
   }
+  return !!(await getWebStatus())?.premium;
 }
 
 export type Plan = {
@@ -151,13 +156,16 @@ export async function buyProduct(productId: string, returnPath?: string): Promis
 }
 
 export async function restore(): Promise<boolean> {
-  if (WEB) return !!(await getWebStatus())?.premium;
-  const P = await load();
-  if (!P || !ready) return false;
-  try {
-    const info = await P.restorePurchases();
-    return !!info.entitlements.active[ENTITLEMENT];
-  } catch {
-    return false;
+  if (!WEB) {
+    const P = await load();
+    if (P && ready) {
+      try {
+        const info = await P.restorePurchases();
+        if (info.entitlements.active[ENTITLEMENT]) return true;
+      } catch {
+        /* a creator comp is restored from the server, below */
+      }
+    }
   }
+  return !!(await getWebStatus())?.premium;
 }

@@ -48,6 +48,10 @@ export const supabase = {
   from(relation: string) {
     return rest.from(relation);
   },
+  /** Postgres function, called as the signed-in user so auth.uid() inside it is theirs. */
+  rpc(fn: string, args: Record<string, unknown> = {}) {
+    return rest.rpc(fn, args);
+  },
   functions: {
     invoke(name: string, options?: FunctionInvokeOptions) {
       return new FunctionsClient(new URL('functions/v1', base).href, {

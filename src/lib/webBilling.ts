@@ -6,7 +6,7 @@ import { track } from './track';
 
 export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'questions3';
 export type WebPlans = { currency: string; locale: string; amounts: Record<WebPlan, number>; trialDays: number; pix: boolean };
-export type WebStatus = { premium: boolean; premiumUntil: string | null; specials: Record<string, number> };
+export type WebStatus = { premium: boolean; premiumUntil: string | null; specials: Record<string, number>; comp?: boolean };
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   await ensureUser();
