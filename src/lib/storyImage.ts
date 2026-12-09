@@ -63,8 +63,8 @@ function pullQuote(text: string) {
 
 const GOLD = '#B08A3E';
 const NIGHT = '#1F1915';
-/** Set when the new portrait lands: drawn in a medallion at the top of every story. */
-const PORTRAIT_SRC: string | null = null;
+/** Dona Cida's portrait, drawn in an oval medallion at the top of every story. */
+const PORTRAIT_SRC: string | null = '/dona-cida.jpg';
 
 function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill?: string) {
   ctx.beginPath();
@@ -192,19 +192,26 @@ export async function makeStoryImage(opts: { cards: DrawnCard[]; text: string; q
       c.textAlign = 'center';
       c.textBaseline = 'alphabetic';
       if (portrait) {
-        const r = 92;
+        const rx = 100;
+        const ry = 130;
+        const cy = y + ry;
         c.save();
         c.beginPath();
-        c.arc(W / 2, y + r, r, 0, Math.PI * 2);
+        c.ellipse(W / 2, cy, rx, ry, 0, 0, Math.PI * 2);
         c.clip();
-        c.drawImage(portrait, W / 2 - r, y, r * 2, r * 2);
+        c.drawImage(portrait, W / 2 - rx, y, rx * 2, ry * 2);
         c.restore();
-        c.strokeStyle = GOLD;
-        c.lineWidth = 4;
+        c.strokeStyle = colors.ink;
+        c.lineWidth = 3;
         c.beginPath();
-        c.arc(W / 2, y + r, r + 4, 0, Math.PI * 2);
+        c.ellipse(W / 2, cy, rx + 2, ry + 2, 0, 0, Math.PI * 2);
         c.stroke();
-        y += r * 2 + 70;
+        c.strokeStyle = GOLD;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.ellipse(W / 2, cy, rx + 12, ry + 12, 0, 0, Math.PI * 2);
+        c.stroke();
+        y += ry * 2 + 70;
       } else y += 40;
       c.fillStyle = colors.oxblood;
       c.font = `52px ${fonts.caps}`;

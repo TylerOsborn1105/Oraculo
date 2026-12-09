@@ -110,7 +110,7 @@ export function Choice({ label, selected, onPress }: { label: string; selected?:
   );
 }
 
-/** Dona Cida's portrait: the "Cigana" figure from the 1799 Game of Hope deck, in an oval frame. */
+/** Dona Cida's portrait: hand-coloured engraving, softened and printed on the app's paper, in an oval frame. */
 const PORTRAIT = require('../../assets/dona-cida.jpg');
 export function Portrait({ size = 120 }: { size?: number }) {
   const h = size * 1.3;
