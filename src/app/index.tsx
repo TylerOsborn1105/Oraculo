@@ -11,7 +11,6 @@ import { cardByKey } from '@/decks';
 import { ApiError, getDiary, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
 import { inviteUrl, shareOut } from '@/lib/invite';
 import { clearTonight } from '@/lib/notifications';
-import { makeStoryImage } from '@/lib/storyImage';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { market, type PartOfDay } from '@/markets';
@@ -64,6 +63,7 @@ export default function Home() {
   const shareDaily = async () => {
     if (!daily) return;
     const url = inviteUrl(ritual?.inviteCode, { name: profile.name });
+    const { makeStoryImage } = await import('@/lib/storyImage');
     const image = await makeStoryImage({ cards: daily.cards, text: daily.text, label: s.dailyKicker, url });
     const r = await shareOut(`${market.deckNames[daily.cards[0].key]} · ${s.dailyKicker}\n\n${inv.shareText}`, url, 'daily', image);
     if (r === 'copied') flash(inv.copied);

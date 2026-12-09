@@ -1,15 +1,30 @@
-import { EBGaramond_400Regular, EBGaramond_400Regular_Italic, EBGaramond_500Medium, EBGaramond_600SemiBold } from '@expo-google-fonts/eb-garamond';
-import { IMFellEnglish_400Regular, IMFellEnglish_400Regular_Italic } from '@expo-google-fonts/im-fell-english';
-import { IMFellEnglishSC_400Regular } from '@expo-google-fonts/im-fell-english-sc';
-import { useFonts } from 'expo-font';
 import '@/lib/pwa';
 import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useAppFonts } from '@/lib/fonts';
+import { COMP_GRANTED } from '@/lib/premiumComp';
 import { AppStateProvider, useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts } from '@/theme';
+
+function CompBanner() {
+  const { compNotice, dismissCompNotice } = useApp();
+  if (Platform.OS !== 'web' || !compNotice) return null;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={compNotice}
+      onPress={dismissCompNotice}
+      style={{ paddingVertical: 10, paddingHorizontal: 20, backgroundColor: colors.paperDeep }}
+    >
+      <Text style={{ fontFamily: fonts.bodyItalic, fontSize: 18, lineHeight: 24, textAlign: 'center', color: compNotice === COMP_GRANTED ? colors.oxblood : colors.danger }}>
+        {compNotice}
+      </Text>
+    </Pressable>
+  );
+}
 
 function Gate() {
   const { loading, profile } = useApp();
@@ -25,9 +40,9 @@ function Gate() {
   const top = segments[0];
   const inOnboarding = top === 'onboarding' || top === 'paywall';
   const unmatched = top === '+not-found' || top === '*not-found';
-  if (!profile.onboarded && !inOnboarding && !unmatched) return <Redirect href="/onboarding" />;
-
-  return (
+  const gate = !profile.onboarded && !inOnboarding && !unmatched ? (
+    <Redirect href="/onboarding" />
+  ) : (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.paper },
@@ -46,19 +61,18 @@ function Gate() {
       <Stack.Screen name="+not-found" options={{ headerShown: false }} />
     </Stack>
   );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.paper }}>
+      <CompBanner />
+      <View style={{ flex: 1 }}>{gate}</View>
+    </View>
+  );
 }
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
-    IMFellEnglish_400Regular,
-    IMFellEnglish_400Regular_Italic,
-    IMFellEnglishSC_400Regular,
-    EBGaramond_400Regular,
-    EBGaramond_400Regular_Italic,
-    EBGaramond_500Medium,
-    EBGaramond_600SemiBold,
-  });
-  if (!fontsLoaded) return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
+  const fontsReady = useAppFonts();
+  if (!fontsReady) return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
 
   return (
     <SafeAreaProvider>

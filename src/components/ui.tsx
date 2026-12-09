@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import { dismissBoot } from '@/lib/boot';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors, fonts, radius, space } from '@/theme';
@@ -27,12 +28,17 @@ export function Paper({ children, style }: { children: ReactNode; style?: ViewSt
   );
 }
 
-export function Screen({ children, scroll = true, edges = ['bottom', 'left', 'right'], contentStyle }: {
+export function Screen({ children, scroll = true, edges = ['bottom', 'left', 'right'], contentStyle, dismissBootScreen = true }: {
   children: ReactNode;
   scroll?: boolean;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
   contentStyle?: ViewStyle;
+  /** False while the screen is only a placeholder, so the HTML splash stays up. */
+  dismissBootScreen?: boolean;
 }) {
+  useEffect(() => {
+    if (dismissBootScreen) dismissBoot();
+  }, [dismissBootScreen]);
   return (
     <Paper>
       <SafeAreaView style={{ flex: 1 }} edges={edges}>
@@ -118,7 +124,7 @@ export function Portrait({ size = 120 }: { size?: number }) {
   return (
     <View style={{ width: size + 14, height: h + 14, borderRadius: (size + 14) / 2, borderWidth: 0.8, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: size, height: h, borderRadius: size / 2, overflow: 'hidden', borderWidth: 1.5, borderColor: colors.ink }}>
-        <Image source={PORTRAIT} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+        <Image source={PORTRAIT} style={{ width: '100%', height: '100%' }} contentFit="cover" priority="high" loading="eager" />
       </View>
     </View>
   );

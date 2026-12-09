@@ -11,7 +11,7 @@ import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 import { Body, Button, Heading } from './ui';
 
-const ICON = require('../../assets/icon.png');
+const ICON = require('../../assets/icon-mark.png');
 
 // ---------- Seasons ----------
 

@@ -45,7 +45,8 @@
       ]
     ],
     "experiments": {
-      "typedRoutes": true
+      "typedRoutes": true,
+      "chunking": { "mode": "granular" }
     },
     "extra": {
       "router": {}
@@ -56,7 +57,7 @@
       "favicon": "./assets/favicon.png",
       "name": "Dona Cida — Tarot e Baralho Cigano",
       "shortName": "Dona Cida",
-      "description": "Tire suas cartas com a Dona Cida: Tarot e Baralho Cigano, carta do dia e leituras do amor.",
+      "description": "Tarot e Baralho Cigano com a Dona Cida, uma personagem. Primeira leitura grátis, textos escritos por inteligência artificial. Só para maiores de 18 anos.",
       "themeColor": "#7E2A26",
       "backgroundColor": "#F3EBDD",
       "lang": "pt-BR"

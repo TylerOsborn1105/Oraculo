@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Body, Button, Hairline, Heading, Screen } from '@/components/ui';
 import { deleteMyData } from '@/lib/api';
 import { askPermission, cancelDaily, scheduleDaily } from '@/lib/notifications';
@@ -10,6 +10,7 @@ import { restore } from '@/lib/purchases';
 import { InstallSheet, useInstall } from '@/components/Banners';
 import { promptInstall } from '@/lib/pwa';
 import { disablePush, enablePush, pushState, type PushState } from '@/lib/webpush';
+import { redeemPremiumCode } from '@/lib/premiumComp';
 import { openBillingPortal } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
@@ -19,6 +20,9 @@ export default function Settings() {
   const s = market.strings.settings;
   const { profile, premium, updateProfile, refreshPremium } = useApp();
   const [msg, setMsg] = useState<string | null>(null);
+  const [compMsg, setCompMsg] = useState<string | null>(null);
+  const [compCode, setCompCode] = useState('');
+  const [compBusy, setCompBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const install = useInstall();
   const [webPush, setWebPush] = useState<PushState | null>(null);
@@ -26,6 +30,23 @@ export default function Settings() {
     pushState().then(setWebPush);
   }, []);
   const [installSheet, setInstallSheet] = useState(false);
+
+  const submitComp = async () => {
+    if (compBusy || !compCode.trim()) return;
+    setCompBusy(true);
+    try {
+      const result = await redeemPremiumCode(compCode);
+      setCompMsg(result.message);
+      if (result.ok) {
+        setCompCode('');
+        await refreshPremium();
+      }
+    } catch {
+      setCompMsg(market.strings.errors.generic);
+    } finally {
+      setCompBusy(false);
+    }
+  };
 
   const toggleNotifications = async () => {
     if (profile.notifications) {
@@ -86,6 +107,28 @@ export default function Settings() {
           <Button label={s.seePremium} variant="link" onPress={() => router.push('/paywall')} />
         </View>
       ) : null}
+      <View style={styles.comp}>
+        <Text style={styles.rowLabel}>Tenho um código</Text>
+        <View style={styles.compRow}>
+          <TextInput
+            value={compCode}
+            onChangeText={setCompCode}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            placeholder="Cole seu código"
+            placeholderTextColor={colors.inkFaint}
+            style={styles.compInput}
+            editable={!compBusy}
+            accessibilityLabel="Tenho um código"
+            onSubmitEditing={submitComp}
+          />
+          <Pressable accessibilityRole="button" onPress={submitComp} disabled={compBusy || !compCode.trim()} hitSlop={8}>
+            <Text style={[styles.compGo, (compBusy || !compCode.trim()) && { opacity: 0.4 }]}>{compBusy ? '…' : 'Usar'}</Text>
+          </Pressable>
+        </View>
+      </View>
+      {compMsg ? <Body italic style={{ color: colors.oxblood }}>{compMsg}</Body> : null}
       {Platform.OS !== 'web' ? (
         <Row
           label={s.restore}
@@ -149,4 +192,11 @@ const styles = StyleSheet.create({
   rowValue: { fontFamily: fonts.bodyItalic, fontSize: 17, color: colors.inkSoft },
   chev: { fontFamily: fonts.body, fontSize: 24, color: colors.inkFaint },
   version: { fontFamily: fonts.body, color: colors.inkFaint, textAlign: 'center', fontSize: 14 },
+  comp: { gap: space(2), paddingVertical: space(2) },
+  compRow: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
+  compInput: {
+    flex: 1, fontFamily: fonts.body, fontSize: 18, color: colors.ink,
+    borderBottomWidth: 1, borderBottomColor: colors.ink, paddingVertical: space(2),
+  },
+  compGo: { fontFamily: fonts.body, fontSize: 18, color: colors.oxblood },
 });
