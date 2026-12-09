@@ -32,21 +32,26 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
   const [zoomed, setZoomed] = useState(false);
   const win = useWindowDimensions();
 
+  const flipOpen = useCallback(() => {
+    setRevealed(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Animated.timing(flip, { toValue: 1, duration: 600, useNativeDriver: true }).start(() => onRevealed?.());
+  }, [flip, onRevealed]);
+
   const reveal = useCallback(() => {
     if (!card) return onPress?.();
     // Face up already: a tap opens the card large, to see the old engraving up close.
     if (revealed) return setZoomed(true);
-    setRevealed(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    Animated.timing(flip, { toValue: 1, duration: 600, useNativeDriver: true }).start(() => onRevealed?.());
-  }, [revealed, card, flip, onRevealed, onPress]);
+    flipOpen();
+  }, [revealed, card, flipOpen, onPress]);
 
+  // Auto-flip only ever flips (never zooms), and only while still face down.
   useEffect(() => {
-    if (faceDown && card && autoRevealMs != null) {
-      const t = setTimeout(reveal, autoRevealMs);
+    if (faceDown && card && autoRevealMs != null && !revealed) {
+      const t = setTimeout(flipOpen, autoRevealMs);
       return () => clearTimeout(t);
     }
-  }, [faceDown, card, autoRevealMs, reveal]);
+  }, [faceDown, card, autoRevealMs, revealed, flipOpen]);
 
   const [backRot, frontRot] = useMemo(
     () => [
