@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { cardByKey, type DrawnCard } from '@/decks';
+import { TITLE_BANDS } from '@/decks/bands';
 import { market } from '@/markets';
 import { colors, fonts } from '@/theme';
 
@@ -16,11 +17,13 @@ type Props = {
   label?: string;
   showName?: boolean;
   onRevealed?: () => void;
+  /** Tap on a card with nothing drawn yet (e.g. the daily card before the draw). */
+  onPress?: () => void;
 };
 
 export const CARD_RATIO = 1.68;
 
-export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, showName = true, onRevealed }: Props) {
+export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, showName = true, onRevealed, onPress }: Props) {
   const [revealed, setRevealed] = useState(!faceDown);
   const [flip] = useState(() => new Animated.Value(faceDown ? 0 : 1));
   const height = width * CARD_RATIO;
@@ -30,13 +33,13 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
   const win = useWindowDimensions();
 
   const reveal = useCallback(() => {
-    if (!card) return;
+    if (!card) return onPress?.();
     // Face up already: a tap opens the card large, to see the old engraving up close.
     if (revealed) return setZoomed(true);
     setRevealed(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     Animated.timing(flip, { toValue: 1, duration: 600, useNativeDriver: true }).start(() => onRevealed?.());
-  }, [revealed, card, flip, onRevealed]);
+  }, [revealed, card, flip, onRevealed, onPress]);
 
   useEffect(() => {
     if (faceDown && card && autoRevealMs != null) {
@@ -62,11 +65,10 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
         </Animated.View>
         <Animated.View style={[styles.face, { width, height, transform: [{ perspective: 900 }, { rotateY: frontRot }] }]}>
           {def ? (
-            <Image
-              source={def.image}
-              style={{ width: '100%', height: '100%', transform: [{ rotate: card?.reversed ? '180deg' : '0deg' }] }}
-              contentFit="cover"
-            />
+            <View style={{ width: '100%', height: '100%', transform: [{ rotate: card?.reversed ? '180deg' : '0deg' }] }}>
+              <Image source={def.image} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+              <CardTitle cardKey={def.key} width={width} height={height} />
+            </View>
           ) : null}
         </Animated.View>
       </Pressable>
@@ -83,11 +85,10 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
             {(() => {
               const w = Math.min(win.width - 48, (win.height - 200) / CARD_RATIO, 420);
               return (
-                <Image
-                  source={def.image}
-                  style={{ width: w, height: w * CARD_RATIO, borderRadius: 6, transform: [{ rotate: card?.reversed ? '180deg' : '0deg' }] }}
-                  contentFit="cover"
-                />
+                <View style={{ width: w, height: w * CARD_RATIO, borderRadius: 6, overflow: 'hidden', transform: [{ rotate: card?.reversed ? '180deg' : '0deg' }] }}>
+                  <Image source={def.image} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                  <CardTitle cardKey={def.key} width={w} height={w * CARD_RATIO} />
+                </View>
               );
             })()}
             <Text style={styles.zoomName}>{market.deckNames[def.key]}</Text>
@@ -95,6 +96,28 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
           </Pressable>
         </Modal>
       ) : null}
+    </View>
+  );
+}
+
+/** The card's name in the market's language, lettered into the band where the 1909 deck printed English. */
+const IMG_RATIO = 624 / 360; // source scans; contentFit "cover" trims a sliver top and bottom
+export function CardTitle({ cardKey, width, height }: { cardKey: string; width: number; height: number }) {
+  const band = TITLE_BANDS[cardKey];
+  if (!band) return null;
+  const imgH = width * IMG_RATIO;
+  const crop = (imgH - height) / 2;
+  const top = band.top * imgH - crop;
+  const h = (band.bottom - band.top) * imgH;
+  const left = band.left * width;
+  const w = (band.right - band.left) * width;
+  const name = (market.deckNames[cardKey] ?? '').toUpperCase();
+  const size = Math.max(5, Math.min(h * 0.66, (w * 0.94) / (Math.max(name.length, 6) * 0.62)));
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top, left, width: w, height: h, alignItems: 'center', justifyContent: 'center' }}>
+      <Text numberOfLines={1} style={{ fontFamily: fonts.caps, color: '#1d1a17', fontSize: size, lineHeight: size * 1.1, letterSpacing: size * 0.04 }}>
+        {name}
+      </Text>
     </View>
   );
 }

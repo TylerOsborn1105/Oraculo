@@ -29,6 +29,8 @@ export type Market = {
   locale: string;
   persona: { name: string; title: string };
   deckNames: Record<string, string>;
+  /** The 3-card question spread's labels (mirror of the server pack; used to rebuild a recovered reading). */
+  askPositions: Record<DeckId, string[]>;
   deckLabels: Record<DeckId, string>;
   specials: Special[];
   links: { site: string; privacy: string; terms: string; storeUrl: string };

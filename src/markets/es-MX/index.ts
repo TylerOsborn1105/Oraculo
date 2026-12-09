@@ -7,6 +7,7 @@ const market: Market = {
   locale: 'es-MX',
   persona: { name: 'Doña Lupe', title: 'Cartomántica desde 1983' },
   deckNames,
+  askPositions: { tarot: ['Pasado', 'Presente', 'Futuro'], cigano: ['La situación', 'El camino', 'El desenlace'] },
   deckLabels: { tarot: 'Tarot', cigano: 'Baraja Gitana' },
   specials: [
     {

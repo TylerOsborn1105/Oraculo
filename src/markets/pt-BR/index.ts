@@ -6,6 +6,7 @@ const market: Market = {
   locale: 'pt-BR',
   persona: { name: 'Dona Cida', title: 'Cartomante desde 1983' },
   deckNames,
+  askPositions: { tarot: ['Passado', 'Presente', 'Futuro'], cigano: ['A situação', 'O caminho', 'O desfecho'] },
   deckLabels: { tarot: 'Tarot', cigano: 'Baralho Cigano' },
   specials: [
     {

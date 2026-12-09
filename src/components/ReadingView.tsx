@@ -11,7 +11,7 @@ import { makeStoryImage } from '@/lib/storyImage';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
-import { TarotCard } from './TarotCard';
+import { CardTitle, TarotCard } from './TarotCard';
 import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
 
 /** Cards (face-down, revealed one by one) followed by the persona's letter. */
@@ -98,7 +98,12 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
               {reading.cards.slice(0, 3).map((c, i) => {
                 const def = cardByKey(c.key);
                 return def ? (
-                  <Image key={i} source={def.image} style={{ width: 170, height: 170 * 1.68, borderRadius: 4, transform: [{ rotate: c.reversed ? '180deg' : '0deg' }] }} />
+                  // Upright on the share card (a reversed card upside down just reads as a mistake); stamped instead.
+                  <View key={i} style={{ width: 170, height: 170 * 1.68, borderRadius: 4, overflow: 'hidden' }}>
+                    <Image source={def.image} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                    <CardTitle cardKey={def.key} width={170} height={170 * 1.68} />
+                    {c.reversed ? <Text style={styles.shareStamp}>{market.strings.reading.reversed}</Text> : null}
+                  </View>
                 ) : null;
               })}
             </View>
@@ -115,6 +120,10 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
 }
 
 const styles = StyleSheet.create({
+  shareStamp: {
+    position: 'absolute', top: 14, right: -30, width: 120, textAlign: 'center', transform: [{ rotate: '35deg' }],
+    backgroundColor: colors.oxblood, color: colors.paper, fontFamily: fonts.caps, fontSize: 13, letterSpacing: 1, paddingVertical: 3,
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   signature: { fontFamily: fonts.displayItalic, color: colors.oxblood, fontSize: 22, marginTop: space(2) },
   offscreen: { position: 'absolute', left: -10000, top: 0 },

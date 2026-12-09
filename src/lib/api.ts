@@ -84,6 +84,24 @@ export async function getRitual(): Promise<Ritual | null> {
   }
 }
 
+/**
+ * A reading the server already wrote for this exact question in the last 30 minutes. Used when the phone lost
+ * the answer (reload, bad signal): the retry hits "limit", but she already owns this reading.
+ */
+export async function recoverAsk(question: string, deck: DeckId): Promise<Reading | null> {
+  try {
+    await ensureUser();
+    const { data } = await supabase.from('readings').select('id, cards, text')
+      .eq('kind', 'ask').eq('deck', deck).eq('question', question.trim().slice(0, 300))
+      .gte('created_at', new Date(Date.now() - 30 * 60 * 1000).toISOString())
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!data) return null;
+    return { id: data.id, cards: data.cards, positions: market.askPositions[deck], text: data.text, freeLeft: 0 };
+  } catch {
+    return null;
+  }
+}
+
 /** The person's own past daily cards (readable under RLS). */
 export async function getDiary(limit = 60): Promise<DiaryEntry[]> {
   try {

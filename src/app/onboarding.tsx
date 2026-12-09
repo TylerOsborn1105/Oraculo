@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
 import { DeckToggle } from '@/components/DeckToggle';
 import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
-import { ApiError, claimInvite, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
+import { ApiError, claimInvite, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
 import { askPermission, scheduleDaily } from '@/lib/notifications';
 import { maskDate, parseBirthDate } from '@/lib/profile';
 import { useApp } from '@/lib/state';
@@ -17,6 +18,9 @@ import { colors, fonts, radius, space } from '@/theme';
 const STEPS = ['welcome', 'age', 'name', 'birth', 'focus', 'rel', 'question', 'notif', 'shuffle', 'reading'] as const;
 type Step = (typeof STEPS)[number];
 const MIN_SHUFFLE_MS = 3800;
+// Answers so far, so a reload (TikTok -> browser -> back) resumes instead of starting over.
+const DRAFT_KEY = 'onboarding_draft_v1';
+type Draft = { step: Step; name: string; birth: string; focus?: Focus; rel?: Relationship; question: string; deck: DeckId };
 
 export default function Onboarding() {
   const s = market.strings.onboarding;
@@ -40,10 +44,44 @@ export default function Onboarding() {
       if (inv?.kind === 'casal') setQuestion(market.strings.invite.casalQuestion(inv.name));
     });
   }, []);
+  // Restore a half-finished onboarding. If she was already waiting for her reading, ask again: the server hands
+  // back the reading it already wrote for the same question, so nothing is lost or charged twice.
+  const [hydrated, setHydrated] = useState(false);
+  const resumeDraw = useRef(false);
+  useEffect(() => {
+    AsyncStorage.getItem(DRAFT_KEY).then((raw) => {
+      try {
+        const d = raw ? (JSON.parse(raw) as Draft) : null;
+        if (d && STEPS.includes(d.step)) {
+          setName(d.name ?? '');
+          setBirth(d.birth ?? '');
+          setFocus(d.focus);
+          setRel(d.rel);
+          if (d.question) setQuestion(d.question);
+          setDeck(d.deck ?? 'tarot');
+          const waiting = d.step === 'shuffle' || d.step === 'reading';
+          if (waiting && (d.question ?? '').trim().length >= 8) resumeDraw.current = true;
+          setStep(waiting ? 'question' : d.step === 'welcome' && profile.ageOk ? 'name' : d.step);
+        }
+      } catch { /* corrupt draft: start fresh */ }
+      setHydrated(true);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!hydrated) return;
+    if (step === 'reading') {
+      AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
+      return;
+    }
+    const d: Draft = { step, name, birth, focus, rel, question, deck };
+    AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(d)).catch(() => {});
+  }, [hydrated, step, name, birth, focus, rel, question, deck]);
+
   const idx = STEPS.indexOf(step);
   useEffect(() => {
-    track('onboarding_step', { step });
-  }, [step]);
+    if (hydrated) track('onboarding_step', { step });
+  }, [step, hydrated]);
   const go = (to: Step) => setStep(to);
   const back = () => idx > 0 && !['shuffle', 'reading'].includes(step) && setStep(STEPS[idx - 1]);
 
@@ -60,18 +98,38 @@ export default function Onboarding() {
         track('invite_claimed', { ok, kind: invite.kind });
         await clearInvite();
       }
-      const r = await requestReading({ kind: 'ask', deck, question: question.trim() });
+      let r: Reading;
+      try {
+        r = await requestReading({ kind: 'ask', deck, question: question.trim() });
+      } catch (e) {
+        // "limit" on the first reading means the server already wrote it and the phone missed the answer.
+        const lost = e instanceof ApiError && e.code === 'limit' ? await recoverAsk(question, deck) : null;
+        if (!lost) throw e;
+        r = lost;
+      }
       await new Promise((res) => setTimeout(res, Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started))));
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
       setReading(r);
       track('reading', { kind: 'ask', deck, onboarding: true });
       await updateProfile({ onboarded: true });
       setStep('reading');
+      AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
     } catch (e) {
       const code = e instanceof ApiError ? e.code : 'generic';
       setError(code === 'network' ? market.strings.errors.network : market.strings.errors.generic);
     }
   };
+
+  useEffect(() => {
+    if (hydrated && resumeDraw.current) {
+      resumeDraw.current = false;
+      drawFirstReading();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
+
+  // While restoring, show nothing rather than flash the first step.
+  if (!hydrated) return <Screen edges={['top', 'bottom']} scroll={false}><View /></Screen>;
 
   // ---------- Steps ----------
   if (step === 'welcome') {

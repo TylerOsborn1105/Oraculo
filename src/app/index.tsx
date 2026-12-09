@@ -134,9 +134,10 @@ export default function Home() {
         <View style={{ alignItems: 'center', gap: space(4) }}>
           <Kicker>{s.dailyKicker}</Kicker>
           {daily ? (
-            <TarotCard card={daily.cards[0]} width={150} faceDown={!revealed} onRevealed={() => setRevealed(true)} showName={false} />
+            // A fresh draw flips by itself: one tap on the button is the whole ritual.
+            <TarotCard card={daily.cards[0]} width={150} faceDown={!revealed} autoRevealMs={revealed ? undefined : 250} onRevealed={() => setRevealed(true)} showName={false} />
           ) : (
-            <TarotCard width={150} faceDown />
+            <TarotCard width={150} faceDown onPress={loading ? undefined : drawDaily} />
           )}
           {daily && revealed ? (
             <View style={{ alignItems: 'center', gap: 2 }}>

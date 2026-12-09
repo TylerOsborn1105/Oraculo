@@ -12,7 +12,8 @@ export function Paper({ children, style }: { children: ReactNode; style?: ViewSt
     <View style={[{ flex: 1, backgroundColor: colors.paper }, style]}>
       <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
       {/* Foxed edges: old paper darkens toward the margins. */}
-      <Svg style={StyleSheet.absoluteFill} pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 100 100">
+      {/* width/height 100%: without them the web build draws this square (as tall as it is wide) and the shading stops mid-screen. */}
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           <RadialGradient id="fox" cx="50" cy="45" r="75" gradientUnits="userSpaceOnUse">
             <Stop offset="0.55" stopColor={colors.paperEdge} stopOpacity="0" />
