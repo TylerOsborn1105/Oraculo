@@ -24,7 +24,7 @@ export const PUSH: Record<string, PushCopy> = {
       'Respira. Antes de decidir qualquer coisa hoje, olha a sua carta.',
       'Seu dia já tem carta. Só falta você.',
       '{name}, o baralho falou de novo. Eu só dou o recado.',
-      'Tem gente pensando em você hoje. A carta do dia confirma (ou não).',
+      'Um minutinho só pra você hoje. Vem ver a carta do dia e o recado que ela trouxe.',
     ],
     evening: [
       'Ainda dá tempo, {name}: sua carta de hoje está esperando.',
