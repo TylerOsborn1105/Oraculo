@@ -99,7 +99,7 @@ export const CIGANO = [
     key: 'cigano_06',
     intro: `As Nuvens cobrem o que você queria ver com nitidez. Eu não assusto ninguém com essa carta: névoa passa. Enquanto ela está baixa, decidir no escuro só produz outro tipo de trovoada.`,
     geral: `A carta 6 do Baralho Cigano é confusão, dúvida e tempo fechado. Na leitura clássica, o lado escuro das nuvens aponta onde está o problema e o lado claro aponta a saída. Eu uso isso como imagem, não como régua milimétrica: alguma parte da situação está turva e outra já poderia clarear se você parasse de girar o mesmo pensamento. Não é carta de desastre permanente. É carta de visibilidade ruim. Contratos, declarações e términos assinados dentro da névoa costumam pedir revisão quando o sol volta.`,
-    amor: `No amor, as Nuvens são mixed signals, ciúme sem fato, conversa que cada um entendeu de um jeito, uma pessoa cuja intenção você não consegue ler. Se está solteira, não force um rótulo esta semana. Se está comprometida, a briga talvez seja sobre outra coisa que ninguém nomeou. A carta não diz que o amor acabou. Diz que você está interpretando sombra. Espere uma frase clara antes de montar a teoria inteira.`,
+    amor: `No amor, as Nuvens são sinais confusos, ciúme sem fato, conversa que cada um entendeu de um jeito, uma pessoa cuja intenção você não consegue ler. Se está solteira, não force um rótulo esta semana. Se está comprometida, a briga talvez seja sobre outra coisa que ninguém nomeou. A carta não diz que o amor acabou. Diz que você está interpretando sombra. Espere uma frase clara antes de montar a teoria inteira.`,
     trabalho: `No trabalho, as Nuvens atrasam decisão de chefia, deixam uma proposta ambígua, embaralham prioridade. Não é hora de pedir demissão no impulso nem de assinar sociedade no escuro. Peça a informação que falta por escrito. Se o time está nervoso sem saber por quê, a névoa é coletiva: alguém não contou o contexto. Clareza é a tarefa, não velocidade.`,
     conselho: `Anote o que você sabe e o que está só imaginando. Os dois montes não podem ter o mesmo peso. As Nuvens se dissipam quando o fato volta para o centro.`,
     combos: [
@@ -680,7 +680,7 @@ export const CIGANO = [
     faqs: [
       { q: `A Cruz é azar ou castigo?`, a: `Não leio castigo. Leio peso, responsabilidade e um tema sério, às vezes fé. Tratar a carta como maldição só aumenta o fardo. Pergunte o que é dever real e o que é culpa que já pode ser pousada.` },
       { q: `A Cruz significa sofrimento certo?`, a: `Ela fala de algo que pesa, e peso não é o mesmo que desgraça permanente. Pode ser cuidado, ofício, uma fase dura. Se a dor está grande, emocional ou física, procure gente e cuidado profissional. A carta não substitui isso e não anuncia doença.` },
-      { q: `A Cruz é uma carta espiritual?`, a: `Pode ser, para quem vive fé. Também é dever concreto, sem templo nenhum. Eu não impongo religião. Se a espiritualidade te sustenta, use. Se o discurso espiritual estiver servindo para você aguentar o que deveria dividir, a cruz virou desculpa.` },
+      { q: `A Cruz é uma carta espiritual?`, a: `Pode ser, para quem vive fé. Também é dever concreto, sem templo nenhum. Eu não imponho religião. Se a espiritualidade te sustenta, use. Se o discurso espiritual estiver servindo para você aguentar o que deveria dividir, a cruz virou desculpa.` },
     ],
     description: `Significado da carta 36, A Cruz, no Baralho Cigano: fardo, fé e um peso sério, sem castigo anunciado e sem romance da dor.`,
   },

@@ -14,8 +14,10 @@ import { CardTitle, TarotCard } from './TarotCard';
 import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
 
 /** Cards (face-down, revealed one by one) followed by the persona's letter. */
-export function ReadingView({ reading, question, onAgain, label, after }: {
+export function ReadingView({ reading, question, onAgain, label, after, hideWhatsApp }: {
   reading: Reading; question?: string; onAgain?: () => void; label?: string; after?: ReactNode;
+  /** Casal already renders its own WhatsApp button (with the couple invite). */
+  hideWhatsApp?: boolean;
 }) {
   const { ritual } = useApp();
   const { width } = useWindowDimensions();
@@ -99,13 +101,15 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
       </View>
 
       {after}
-      <Button
-        label={market.strings.invite.whatsapp}
-        onPress={() => {
-          const { url, text, what } = sharePayload();
-          shareWhatsApp(text, url, what);
-        }}
-      />
+      {hideWhatsApp ? null : (
+        <Button
+          label={market.strings.invite.whatsapp}
+          onPress={() => {
+            const { url, text, what } = sharePayload();
+            shareWhatsApp(text, url, what);
+          }}
+        />
+      )}
       <Button label={market.strings.reading.share} onPress={share} variant="secondary" loading={sharing} />
       {copied ? <Body muted italic style={{ textAlign: 'center' }}>{market.strings.invite.copied}</Body> : null}
       {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}

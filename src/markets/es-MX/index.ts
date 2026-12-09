@@ -267,6 +267,7 @@ const market: Market = {
       diaryLink: 'Abrir mi cuaderno',
       diaryEmpty: 'Tu cuaderno empieza con la carta de hoy.',
       diaryCount: (n) => (n === 1 ? '1 carta guardada' : `${n} cartas guardadas`),
+      diaryShare: (date) => `mi carta de ${date}`,
       giftSpecialReady: 'Tienes una lectura especial de regalo. Elige abajo.',
       colophon: 'Doña Lupe · Cartomántica desde 1983',
     },

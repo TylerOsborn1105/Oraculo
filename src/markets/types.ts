@@ -198,6 +198,8 @@ export type Market = {
       diaryLink: string;
       diaryEmpty: string;
       diaryCount: (n: number) => string;
+      /** WhatsApp label for a saved card that is not today's. */
+      diaryShare: (date: string) => string;
       giftSpecialReady: string;
       colophon: string;
     };

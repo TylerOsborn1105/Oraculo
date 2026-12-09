@@ -67,11 +67,19 @@ export default function Diary() {
                   {c ? (
                     <Button
                       label={market.strings.invite.whatsapp}
-                      onPress={() => shareWhatsApp(
-                        `${market.deckNames[c.key]} · ${market.strings.home.dailyKicker}\n\n${market.strings.invite.shareText}`,
-                        inviteUrl(ritual?.inviteCode, { name: profile.name }),
-                        'diary',
-                      )}
+                      onPress={() => {
+                        const when = new Date(e.created_at);
+                        const now = new Date();
+                        const isToday = when.getFullYear() === now.getFullYear()
+                          && when.getMonth() === now.getMonth()
+                          && when.getDate() === now.getDate();
+                        const kicker = isToday ? market.strings.home.dailyKicker : r.diaryShare(fmt.format(when));
+                        shareWhatsApp(
+                          `${market.deckNames[c.key]} · ${kicker}\n\n${market.strings.invite.shareText}`,
+                          inviteUrl(ritual?.inviteCode, { name: profile.name }),
+                          'diary',
+                        );
+                      }}
                     />
                   ) : null}
                 </View>

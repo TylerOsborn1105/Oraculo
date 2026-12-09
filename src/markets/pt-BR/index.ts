@@ -281,6 +281,7 @@ const market: Market = {
       diaryLink: 'Abrir meu caderno',
       diaryEmpty: 'Seu caderno começa com a carta de hoje.',
       diaryCount: (n) => (n === 1 ? '1 carta guardada' : `${n} cartas guardadas`),
+      diaryShare: (date) => `minha carta de ${date}`,
       giftSpecialReady: 'Você tem uma leitura especial de presente. Escolha abaixo.',
       colophon: 'Dona Cida · Cartomante desde 1983',
     },

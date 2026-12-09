@@ -26,8 +26,11 @@ export function shareWhatsApp(text: string, url: string, what: string) {
   track('whatsapp_share', { what, platform: Platform.OS });
   const href = whatsAppHref(text, url);
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    const opened = window.open(href, '_blank', 'noopener,noreferrer');
-    if (!opened) window.location.assign(href);
+    // A `noopener` feature makes browsers return null even when the tab opens, which used to
+    // send this tab to WhatsApp as well. Drop the opener after a real window comes back.
+    const opened = window.open(href, '_blank');
+    if (opened) opened.opener = null;
+    else window.location.assign(href);
     return;
   }
   Linking.openURL(href).catch(() => {});

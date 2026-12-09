@@ -110,6 +110,7 @@ export default function SpecialScreen() {
         <ReadingView
           reading={reading}
           question={context.trim() || undefined}
+          hideWhatsApp={sp.id === 'casal'}
           after={
             sp.id === 'casal' ? (
               <Frame>
