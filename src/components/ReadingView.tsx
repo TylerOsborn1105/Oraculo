@@ -4,7 +4,7 @@ import { Platform, Share, StyleSheet, Text, useWindowDimensions, View } from 're
 import { cardByKey } from '@/decks';
 import type { Reading } from '@/lib/api';
 import { shareCapturedView } from '@/lib/captureView';
-import { inviteUrl, shareOut } from '@/lib/invite';
+import { inviteUrl, shareOut, shareWhatsApp } from '@/lib/invite';
 import { isCrisis } from '@/lib/safety';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
@@ -14,8 +14,10 @@ import { CardTitle, TarotCard } from './TarotCard';
 import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
 
 /** Cards (face-down, revealed one by one) followed by the persona's letter. */
-export function ReadingView({ reading, question, onAgain, label, after }: {
+export function ReadingView({ reading, question, onAgain, label, after, hideWhatsApp }: {
   reading: Reading; question?: string; onAgain?: () => void; label?: string; after?: ReactNode;
+  /** Casal already renders its own WhatsApp button (with the couple invite). */
+  hideWhatsApp?: boolean;
 }) {
   const { ritual } = useApp();
   const { width } = useWindowDimensions();
@@ -33,15 +35,20 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
   const clientCrisis = !!question && isCrisis(question);
   const crisis = !!reading.crisis || clientCrisis;
 
+  const sharePayload = () => {
+    const url = inviteUrl(ritual?.inviteCode);
+    const names = reading.cards.map((c) => market.deckNames[c.key]).join(' · ');
+    return { url, text: `${names}\n\n${market.strings.invite.shareText}`, what: label ? 'daily' : 'reading' };
+  };
+
   const share = async () => {
     if (Platform.OS === 'web') {
       // Browser: a story-sized image plus the person's own invite link, into the phone's share sheet.
       setSharing(true);
-      const url = inviteUrl(ritual?.inviteCode);
-      const names = reading.cards.map((c) => market.deckNames[c.key]).join(' · ');
+      const { url, text, what } = sharePayload();
       const { makeStoryImage } = await import('@/lib/storyImage');
       const image = await makeStoryImage({ cards: reading.cards, text: reading.text, question, label, url });
-      const result = await shareOut(`${names}\n\n${market.strings.invite.shareText}`, url, label ? 'daily' : 'reading', image);
+      const result = await shareOut(text, url, what, image);
       setSharing(false);
       if (result === 'copied') {
         setCopied(true);
@@ -51,8 +58,8 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
     }
     track('share', { cards: reading.cards.length, platform: Platform.OS });
     if (await shareCapturedView(shareRef, market.strings.reading.share)) return;
-    const names = reading.cards.map((c) => market.deckNames[c.key]).join(' · ');
-    Share.share({ message: `${names}\n\n${market.strings.invite.shareText}\n${inviteUrl(ritual?.inviteCode)}` }).catch(() => {});
+    const { url, text } = sharePayload();
+    Share.share({ message: `${text}\n${url}` }).catch(() => {});
   };
 
   // Crisis: the server sends crisis: true with the CVV line and no cards. A client phrase match
@@ -94,6 +101,15 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
       </View>
 
       {after}
+      {hideWhatsApp ? null : (
+        <Button
+          label={market.strings.invite.whatsapp}
+          onPress={() => {
+            const { url, text, what } = sharePayload();
+            shareWhatsApp(text, url, what);
+          }}
+        />
+      )}
       <Button label={market.strings.reading.share} onPress={share} variant="secondary" loading={sharing} />
       {copied ? <Body muted italic style={{ textAlign: 'center' }}>{market.strings.invite.copied}</Body> : null}
       {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}

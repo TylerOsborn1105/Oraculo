@@ -155,6 +155,8 @@ export type Market = {
       cardCta: string;
       count: (n: number) => string;
       shareText: string;
+      /** Primary one-tap share into WhatsApp. */
+      whatsapp: string;
       casalSendTitle: string;
       casalSendBody: string;
       casalSendCta: string;
@@ -208,6 +210,8 @@ export type Market = {
       diaryLink: string;
       diaryEmpty: string;
       diaryCount: (n: number) => string;
+      /** WhatsApp label for a saved card that is not today's. */
+      diaryShare: (date: string) => string;
       giftSpecialReady: string;
       colophon: string;
     };

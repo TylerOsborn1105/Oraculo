@@ -2,15 +2,18 @@ import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Body, Colophon, Heading, Kicker, Ornament, Screen } from '@/components/ui';
+import { Body, Button, Colophon, Heading, Kicker, Ornament, Screen } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { getDiary, type DiaryEntry } from '@/lib/api';
+import { inviteUrl, shareWhatsApp } from '@/lib/invite';
+import { useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 
 /** "Caderno de cartas": every daily card the person has opened, newest first. */
 export default function Diary() {
   const r = market.strings.ritual;
+  const { ritual, profile } = useApp();
   const [entries, setEntries] = useState<DiaryEntry[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -58,7 +61,29 @@ export default function Diary() {
                   {!isOpen ? <Text style={styles.preview} numberOfLines={2}>{e.text}</Text> : null}
                 </View>
               </View>
-              {isOpen ? <Body style={{ marginTop: space(3) }}>{e.text}</Body> : null}
+              {isOpen ? (
+                <View style={{ marginTop: space(3), gap: space(3) }}>
+                  <Body>{e.text}</Body>
+                  {c ? (
+                    <Button
+                      label={market.strings.invite.whatsapp}
+                      onPress={() => {
+                        const when = new Date(e.created_at);
+                        const now = new Date();
+                        const isToday = when.getFullYear() === now.getFullYear()
+                          && when.getMonth() === now.getMonth()
+                          && when.getDate() === now.getDate();
+                        const kicker = isToday ? market.strings.home.dailyKicker : r.diaryShare(fmt.format(when));
+                        shareWhatsApp(
+                          `${market.deckNames[c.key]} · ${kicker}\n\n${market.strings.invite.shareText}`,
+                          inviteUrl(ritual?.inviteCode, { name: profile.name }),
+                          'diary',
+                        );
+                      }}
+                    />
+                  ) : null}
+                </View>
+              ) : null}
             </Pressable>
           );
         })

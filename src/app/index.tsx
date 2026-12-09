@@ -9,7 +9,7 @@ import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { ApiError, getDiary, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
-import { inviteUrl, shareOut } from '@/lib/invite';
+import { inviteUrl, shareOut, shareWhatsApp } from '@/lib/invite';
 import { clearTonight } from '@/lib/notifications';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
@@ -55,9 +55,20 @@ export default function Home() {
     setTimeout(() => setNote(null), 3000);
   };
 
+  const invitePayload = () => ({
+    text: inv.shareText,
+    url: inviteUrl(ritual?.inviteCode, { name: profile.name }),
+  });
+
   const sendInvite = async () => {
-    const r = await shareOut(inv.shareText, inviteUrl(ritual?.inviteCode, { name: profile.name }), 'invite');
+    const { text, url } = invitePayload();
+    const r = await shareOut(text, url, 'invite');
     if (r === 'copied') flash(inv.copied);
+  };
+
+  const sendInviteWhatsApp = () => {
+    const { text, url } = invitePayload();
+    shareWhatsApp(text, url, 'invite');
   };
 
   const shareDaily = async () => {
@@ -165,6 +176,14 @@ export default function Home() {
             <Body>{daily.text}</Body>
             <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text>
             <Text style={styles.tomorrow}>{r.tomorrow(hoursToMidnight())}</Text>
+            <Button
+              label={inv.whatsapp}
+              onPress={() => {
+                if (!daily) return;
+                const url = inviteUrl(ritual?.inviteCode, { name: profile.name });
+                shareWhatsApp(`${market.deckNames[daily.cards[0].key]} · ${s.dailyKicker}\n\n${inv.shareText}`, url, 'daily');
+              }}
+            />
             <Button label={inv.shareDaily} variant="secondary" onPress={shareDaily} />
             {Platform.OS === 'web' ? <NotifyCard /> : null}
           </View>
@@ -181,7 +200,7 @@ export default function Home() {
         </Frame>
       ) : null}
 
-      {gift ? <GiftCard gift={gift.kind} streak={gift.streak} onUse={useGift} onShare={sendInvite} /> : null}
+      {gift ? <GiftCard gift={gift.kind} streak={gift.streak} onUse={useGift} onShare={sendInvite} onWhatsApp={() => shareWhatsApp(inv.shareText, inviteUrl(ritual?.inviteCode, { name: profile.name }), 'gift')} /> : null}
 
       {/* Streak: the week at a glance, plus what's coming. */}
       <View style={{ gap: space(3), marginTop: space(2) }}>
@@ -245,8 +264,9 @@ export default function Home() {
           <Heading size={26} style={{ textAlign: 'center' }}>{inv.cardTitle}</Heading>
           <Body muted style={{ textAlign: 'center' }}>{inv.cardBody}</Body>
           {ritual?.invitesRewarded ? <Body italic style={{ color: colors.oxblood }}>{inv.count(ritual.invitesRewarded)}</Body> : null}
-          <View style={{ alignSelf: 'stretch' }}>
-            <Button label={inv.cardCta} onPress={sendInvite} />
+          <View style={{ alignSelf: 'stretch', gap: space(3) }}>
+            <Button label={inv.whatsapp} onPress={sendInviteWhatsApp} />
+            <Button label={inv.cardCta} variant="secondary" onPress={sendInvite} />
           </View>
         </View>
       </Frame>
