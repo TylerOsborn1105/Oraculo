@@ -1,0 +1,13 @@
+# https://donacida.app
+User-agent: *
+Allow: /
+
+# App-only screens: onboarding, readings, diary, account, and payment returns.
+Disallow: /onboarding
+Disallow: /ask
+Disallow: /diary
+Disallow: /paywall
+Disallow: /settings
+Disallow: /special
+
+Sitemap: https://donacida.app/sitemap.xml
