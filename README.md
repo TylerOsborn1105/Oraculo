@@ -68,7 +68,7 @@ Optional server settings: `FREE_QUESTIONS` (default 1), `PREMIUM_DAILY_CAP` (def
 
 ### 3. App config
 The Supabase URL and publishable key are already in `src/lib/config.ts` (they're public by design). The only key left to add is RevenueCat's: set `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` (in `.env` for local work, or with `eas env:create` for builds).
-Before the first upload, decide on the **package name** in `app.json` (`com.oraculoapps.cartas`). You can't change it after that.
+The Android package name is `app.donacida.br` (`android.package` in `app.json`; the iOS bundle id matches). You can't change it after the first Play upload. `android.versionCode` is `1` for that first upload.
 
 ### 4. Products (Play Console → Monetize)
 | Type | Product ID | Brazil price |

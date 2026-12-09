@@ -11,6 +11,7 @@ import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 import { CardTitle, TarotCard } from './TarotCard';
+import { ReportReading } from './ReportReading';
 import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
 
 /** Cards (face-down, revealed one by one) followed by the persona's letter. */
@@ -64,6 +65,7 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
       <View style={{ gap: space(3) }}>
         {lines.map((p, i) => <Body key={i}>{p}</Body>)}
         <Text style={styles.signature}>{market.strings.reading.signature}</Text>
+        <ReportReading readingId={reading.id} />
         {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
       </View>
     );
@@ -91,6 +93,7 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
         {paragraphs.map((p, i) => (i === 0 ? <DropCapBody key={i} text={p} /> : <Body key={i}>{p}</Body>))}
         <Text style={styles.signature}>{market.strings.reading.signature}</Text>
         <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text>
+        {allRevealed ? <ReportReading readingId={reading.id} /> : null}
       </View>
 
       {after}

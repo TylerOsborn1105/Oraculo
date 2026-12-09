@@ -14,7 +14,7 @@
       "backgroundColor": "#7E2A26"
     },
     "android": {
-      "package": "com.oraculoapps.cartas",
+      "package": "app.donacida.br",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#7E2A26",
@@ -26,7 +26,7 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.oraculoapps.cartas"
+      "bundleIdentifier": "app.donacida.br"
     },
     "plugins": [
       "expo-router",

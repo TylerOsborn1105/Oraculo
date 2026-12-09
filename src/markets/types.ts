@@ -130,6 +130,18 @@ export type Market = {
       /** Local fallback when a crisis question never gets the server's support reply. */
       crisisNote: string;
     };
+    /** In-app report for an AI reading. Required by Google Play's AI-generated content policy. */
+    report: {
+      link: string;
+      title: string;
+      intro: string;
+      reasons: { offensive: string; incorrect: string; sensitive: string; other: string };
+      placeholder: string;
+      send: string;
+      thanks: string;
+      error: string;
+      close: string;
+    };
     specials: { buy: string; included: string; open: string; contextPlaceholder: string; useGift: string };
     invite: {
       welcomeFriend: (name: string | null) => string;

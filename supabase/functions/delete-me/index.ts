@@ -1,4 +1,4 @@
-// POST /functions/v1/delete-me — deletes the caller's account and all their readings (cascade).
+// POST /functions/v1/delete-me — deletes the caller's account and all their readings and reports (cascade).
 // Required by Google Play's account-deletion policy.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
