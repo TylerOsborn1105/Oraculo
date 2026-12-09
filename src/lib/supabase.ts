@@ -68,7 +68,7 @@ let pending: Promise<string> | null = null;
 // Crawlers (Stripebot, link checkers, headless browsers) used to get an account just by loading the page, which
 // padded the user numbers. A browser that looks automated gets no account until it actually taps or types.
 // ("Cubot" is a phone brand, not a bot.)
-const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|phantom|puppeteer|playwright|selenium|python|curl|wget|scrapy|httpclient|facebookexternalhit|preview/i;
+const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|phantom|puppeteer|playwright|selenium|python|curl|wget|scrapy|httpclient|facebookexternalhit|preview|inspectiontool|compatible;/i;
 export const looksLikeBot =
   Platform.OS === 'web' && typeof navigator !== 'undefined' &&
   (navigator.webdriver === true || BOT_UA.test((navigator.userAgent ?? '').replace(/cubot/gi, '')));

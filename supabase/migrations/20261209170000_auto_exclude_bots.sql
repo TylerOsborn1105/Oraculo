@@ -2,7 +2,7 @@
 -- creator_payouts and funnel never count them. Reads the HTTP request PostgREST is serving (user agent, IP,
 -- page origin). Nothing is blocked or deleted; delete the row to bring a user back.
 --   bot: crawler user agents and headless browsers, and Meta's link scanner (Meta's own IPs, normal-looking UA).
---   qa:  our own test browsers: Vercel preview URLs and Anthropic's IPs.
+--   qa:  our own test browsers: Vercel preview URLs, local builds (localhost) and Anthropic's IPs.
 create or replace function public.auto_exclude_bot() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -25,9 +25,9 @@ begin
     ip := null;
   end;
 
-  if origin ~* '-echelon-s-projects\.vercel\.app' or ip <<= '160.79.104.0/21'::inet then
+  if origin ~* '(-echelon-s-projects\.vercel\.app|//localhost[:/]|//127\.0\.0\.1[:/])' or ip <<= '160.79.104.0/21'::inet then
     reason := 'qa';
-  elsif replace(lower(ua), 'cubot', '') ~ '(bot\M|bot/|crawl|spider|slurp|headless|lighthouse|phantom|puppeteer|playwright|selenium|python|curl|wget|scrapy|httpclient|facebookexternalhit|preview)'
+  elsif replace(lower(ua), 'cubot', '') ~ '(bot\M|bot/|crawl|spider|slurp|headless|lighthouse|phantom|puppeteer|playwright|selenium|python|curl|wget|scrapy|httpclient|facebookexternalhit|preview|inspectiontool|compatible;|pg_net)'
      or ua = ''
      or ip <<= any (array['31.13.24.0/21', '31.13.64.0/18', '66.220.144.0/20', '69.63.176.0/20', '69.171.224.0/19',
                          '157.240.0.0/16', '173.252.64.0/18', '204.15.20.0/22', '129.134.0.0/16', '185.60.216.0/22',
@@ -45,8 +45,5 @@ exception when others then
   return new; -- reporting must never break tracking
 end $$;
 
-revoke all on function public.auto_exclude_bot() from public, anon, authenticated;
-
-drop trigger if exists events_auto_exclude_bot on public.events;
-create trigger events_auto_exclude_bot after insert on public.events
+create or replace trigger events_auto_exclude_bot after insert on public.events
   for each row execute function public.auto_exclude_bot();
