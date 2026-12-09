@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ReportReading } from '@/components/ReportReading';
 import { Body, Colophon, Heading, Kicker, Ornament, Screen } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { getDiary, type DiaryEntry } from '@/lib/api';
@@ -40,8 +41,8 @@ export default function Diary() {
           const def = c ? cardByKey(c.key) : undefined;
           const isOpen = open === e.id;
           return (
-            <Pressable key={e.id} onPress={() => setOpen(isOpen ? null : e.id)} style={styles.entry}>
-              <View style={styles.row}>
+            <View key={e.id} style={styles.entry}>
+              <Pressable onPress={() => setOpen(isOpen ? null : e.id)} style={styles.row}>
                 {def ? (
                   <Image
                     source={def.image}
@@ -57,9 +58,14 @@ export default function Diary() {
                   </Text>
                   {!isOpen ? <Text style={styles.preview} numberOfLines={2}>{e.text}</Text> : null}
                 </View>
-              </View>
-              {isOpen ? <Body style={{ marginTop: space(3) }}>{e.text}</Body> : null}
-            </Pressable>
+              </Pressable>
+              {isOpen ? (
+                <View style={{ marginTop: space(3), gap: space(2) }}>
+                  <Body>{e.text}</Body>
+                  <ReportReading readingId={e.id} />
+                </View>
+              ) : null}
+            </View>
           );
         })
       )}

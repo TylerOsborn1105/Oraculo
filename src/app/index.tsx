@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { InstallBanner, NotifyCard, SeasonBanner } from '@/components/Banners';
+import { ReportReading } from '@/components/ReportReading';
 import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
@@ -164,6 +165,7 @@ export default function Home() {
             <Ornament width={160} />
             <Body>{daily.text}</Body>
             <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text>
+            <ReportReading readingId={daily.id} />
             <Text style={styles.tomorrow}>{r.tomorrow(hoursToMidnight())}</Text>
             <Button label={inv.shareDaily} variant="secondary" onPress={shareDaily} />
             {Platform.OS === 'web' ? <NotifyCard /> : null}

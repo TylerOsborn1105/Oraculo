@@ -50,7 +50,7 @@ const market: Market = {
     site: 'https://donacida.app',
     privacy: 'https://donacida.app/privacidade.html',
     terms: 'https://donacida.app/termos.html',
-    storeUrl: 'https://play.google.com/store/apps/details?id=com.oraculoapps.cartas',
+    storeUrl: 'https://play.google.com/store/apps/details?id=app.donacida.br',
   },
   seasons: [
     {
@@ -183,6 +183,22 @@ const market: Market = {
       aiNote: 'Dona Cida é uma personagem. As leituras são escritas por IA, para reflexão e entretenimento.',
       crisisNote:
         'Meu bem, hoje eu não vou abrir as cartas. O que você me contou é mais importante do que qualquer leitura.\n\nLigue agora para o CVV, o Centro de Valorização da Vida: 188. É gratuito, sigiloso e funciona 24 horas. Também dá para conversar em cvv.org.br. Do outro lado tem gente que escuta, sem julgar.\n\nSe você sentir que pode se machucar agora, ligue 192 (SAMU) ou vá ao pronto-socorro mais perto.',
+    },
+    report: {
+      link: 'Denunciar esta leitura',
+      title: 'Denunciar esta leitura',
+      intro: 'Se esta leitura te ofendeu ou ficou estranha, me avisa. Eu leio cada denúncia.',
+      reasons: {
+        offensive: 'Ofensivo',
+        incorrect: 'Incorreto ou estranho',
+        sensitive: 'Assunto sensível',
+        other: 'Outro',
+      },
+      placeholder: 'Quer acrescentar algo? (opcional)',
+      send: 'Enviar',
+      thanks: 'Obrigada por avisar. Vou olhar essa leitura.',
+      error: 'Não consegui enviar agora. Tenta de novo daqui a pouco.',
+      close: 'Fechar',
     },
     specials: {
       buy: 'Comprar leitura',

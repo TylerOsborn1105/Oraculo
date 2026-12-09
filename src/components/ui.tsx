@@ -110,7 +110,12 @@ export function Button({
 /** A full-width option row used in onboarding and pickers. */
 export function Choice({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.choice, selected && styles.choiceOn, pressed && { opacity: 0.8 }]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!selected }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.choice, selected && styles.choiceOn, pressed && { opacity: 0.8 }]}
+    >
       <Text style={[styles.choiceText, selected && { color: colors.paper }]}>{label}</Text>
       <Text style={[styles.choiceMark, selected && { color: colors.paper }]}>{selected ? '●' : '○'}</Text>
     </Pressable>

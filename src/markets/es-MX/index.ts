@@ -51,7 +51,7 @@ const market: Market = {
     site: 'https://donalupe.app',
     privacy: 'https://example.com/privacidad',
     terms: 'https://example.com/terminos',
-    storeUrl: 'https://play.google.com/store/apps/details?id=com.oraculoapps.cartas',
+    storeUrl: 'https://play.google.com/store/apps/details?id=app.donacida.br',
   },
   seasons: [
     {
@@ -169,6 +169,22 @@ const market: Market = {
       aiNote: 'Doña Lupe es un personaje. Las lecturas las escribe una IA, para reflexión y entretenimiento.',
       crisisNote:
         'Corazón, hoy no voy a abrir las cartas. Lo que me contaste importa más que cualquier lectura.\n\nLlama ahora a la Línea de la Vida: 800 911 2000. Es gratis y funciona las 24 horas. Del otro lado hay alguien que escucha, sin juzgar.\n\nSi sientes que puedes hacerte daño ahora, llama al 911 o ve a urgencias.',
+    },
+    report: {
+      link: 'Denunciar esta lectura',
+      title: 'Denunciar esta lectura',
+      intro: 'Si esta lectura te ofendió o salió rara, avísame. Leo cada denuncia.',
+      reasons: {
+        offensive: 'Ofensivo',
+        incorrect: 'Incorrecto o extraño',
+        sensitive: 'Tema sensible',
+        other: 'Otro',
+      },
+      placeholder: '¿Quieres agregar algo? (opcional)',
+      send: 'Enviar',
+      thanks: 'Gracias por avisarme. Voy a revisar esta lectura.',
+      error: 'No pude enviarlo ahora. Inténtalo de nuevo en un momento.',
+      close: 'Cerrar',
     },
     specials: {
       buy: 'Comprar lectura',

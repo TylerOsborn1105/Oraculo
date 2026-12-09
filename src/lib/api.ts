@@ -116,6 +116,35 @@ export async function getDiary(limit = 60): Promise<DiaryEntry[]> {
   }
 }
 
+export const REPORT_REASONS = ['offensive', 'incorrect', 'sensitive', 'other'] as const;
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/**
+ * Stores a report of an AI reading. Insert-only under RLS, as the signed-in anonymous user.
+ * A missing or foreign reading id is dropped so the report itself still saves.
+ */
+export async function reportReading(input: { readingId?: string; reason: ReportReason; text?: string }): Promise<boolean> {
+  try {
+    const userId = await ensureUser();
+    const trimmed = input.text?.trim().slice(0, 2000);
+    const row = {
+      user_id: userId,
+      reason: input.reason,
+      text: trimmed ? trimmed : null,
+      reading_id: input.readingId ?? null,
+    };
+    const first = await supabase.from('reading_reports').insert(row);
+    if (!first.error) return true;
+    if (row.reading_id && (first.error.code === '23503' || first.error.code === '42501')) {
+      const retry = await supabase.from('reading_reports').insert({ ...row, reading_id: null });
+      return !retry.error;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 /** Links this new account to the friend whose link brought it here (once, before the first reading). */
 export async function claimInvite(code: string): Promise<boolean> {
   try {
