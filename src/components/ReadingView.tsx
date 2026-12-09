@@ -5,6 +5,7 @@ import { cardByKey } from '@/decks';
 import type { Reading } from '@/lib/api';
 import { shareCapturedView } from '@/lib/captureView';
 import { inviteUrl, shareOut } from '@/lib/invite';
+import { isCrisis } from '@/lib/safety';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
@@ -29,6 +30,8 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
   const [copied, setCopied] = useState(false);
 
   const [sharing, setSharing] = useState(false);
+  const clientCrisis = !!question && isCrisis(question);
+  const crisis = !!reading.crisis || clientCrisis;
 
   const share = async () => {
     if (Platform.OS === 'web') {
@@ -52,11 +55,14 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
     Share.share({ message: `${names}\n\n${market.strings.invite.shareText}\n${inviteUrl(ritual?.inviteCode)}` }).catch(() => {});
   };
 
-  // Self-harm signal: no cards, no share button, just her note with the support line.
-  if (reading.crisis) {
+  // Crisis: the server sends crisis: true with the CVV line and no cards. A client phrase match
+  // does the same if that reply never arrives. No share button and no paywall from here.
+  if (crisis) {
+    const source = reading.crisis && reading.text ? reading.text : market.strings.reading.crisisNote;
+    const lines = source.split(/\n+/).filter(Boolean);
     return (
       <View style={{ gap: space(3) }}>
-        {paragraphs.map((p, i) => <Body key={i}>{p}</Body>)}
+        {lines.map((p, i) => <Body key={i}>{p}</Body>)}
         <Text style={styles.signature}>{market.strings.reading.signature}</Text>
         {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
       </View>
@@ -84,6 +90,7 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
         <Ornament />
         {paragraphs.map((p, i) => (i === 0 ? <DropCapBody key={i} text={p} /> : <Body key={i}>{p}</Body>))}
         <Text style={styles.signature}>{market.strings.reading.signature}</Text>
+        <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text>
       </View>
 
       {after}
@@ -128,6 +135,7 @@ const styles = StyleSheet.create({
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   signature: { fontFamily: fonts.displayItalic, color: colors.oxblood, fontSize: 22, marginTop: space(2) },
+  aiNote: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   offscreen: { position: 'absolute', left: -10000, top: 0 },
   shareCard: { width: 720, height: 1280 },
   shareNames: { fontFamily: fonts.bodyMedium, fontSize: 26, color: colors.ink, textAlign: 'center' },

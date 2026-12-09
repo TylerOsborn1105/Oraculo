@@ -28,10 +28,11 @@ export function Paper({ children, style }: { children: ReactNode; style?: ViewSt
   );
 }
 
-export function Screen({ children, scroll = true, edges = ['bottom', 'left', 'right'], dismissBootScreen = true }: {
+export function Screen({ children, scroll = true, edges = ['bottom', 'left', 'right'], contentStyle, dismissBootScreen = true }: {
   children: ReactNode;
   scroll?: boolean;
   edges?: ('top' | 'bottom' | 'left' | 'right')[];
+  contentStyle?: ViewStyle;
   /** False while the screen is only a placeholder, so the HTML splash stays up. */
   dismissBootScreen?: boolean;
 }) {
@@ -42,9 +43,9 @@ export function Screen({ children, scroll = true, edges = ['bottom', 'left', 'ri
     <Paper>
       <SafeAreaView style={{ flex: 1 }} edges={edges}>
         {scroll ? (
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         ) : (
-          <View style={[styles.content, { flex: 1 }]}>{children}</View>
+          <View style={[styles.content, { flex: 1 }, contentStyle]}>{children}</View>
         )}
       </SafeAreaView>
     </Paper>

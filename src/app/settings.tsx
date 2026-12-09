@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Body, Button, Hairline, Heading, Screen } from '@/components/ui';
@@ -17,7 +18,7 @@ import { colors, fonts, space } from '@/theme';
 
 export default function Settings() {
   const s = market.strings.settings;
-  const { profile, updateProfile, refreshPremium } = useApp();
+  const { profile, premium, updateProfile, refreshPremium } = useApp();
   const [msg, setMsg] = useState<string | null>(null);
   const [compMsg, setCompMsg] = useState<string | null>(null);
   const [compCode, setCompCode] = useState('');
@@ -62,6 +63,7 @@ export default function Settings() {
     <Screen>
       <Heading size={26}>{s.disclaimerTitle}</Heading>
       <Body>{s.disclaimer}</Body>
+      <Body>{s.support}</Body>
       <Hairline />
 
       {Platform.OS !== 'web' ? (
@@ -88,6 +90,10 @@ export default function Settings() {
       <Row
         label={s.manage}
         onPress={async () => {
+          if (!premium) {
+            setMsg(s.noSubscription);
+            return;
+          }
           if (Platform.OS === 'web') {
             if (!(await openBillingPortal())) setMsg(market.strings.paywall.nothingToRestore);
           } else {
@@ -95,6 +101,12 @@ export default function Settings() {
           }
         }}
       />
+      {msg === s.noSubscription ? (
+        <View style={{ gap: space(1) }}>
+          <Body>{s.noSubscription}</Body>
+          <Button label={s.seePremium} variant="link" onPress={() => router.push('/paywall')} />
+        </View>
+      ) : null}
       <View style={styles.comp}>
         <Text style={styles.rowLabel}>Tenho um código</Text>
         <View style={styles.compRow}>
@@ -141,7 +153,7 @@ export default function Settings() {
       <InstallSheet mode={install.mode} visible={installSheet} onClose={() => setInstallSheet(false)} />
       <Row label={s.privacy} onPress={() => Linking.openURL(market.links.privacy)} />
       <Row label={s.terms} onPress={() => Linking.openURL(market.links.terms)} />
-      {msg ? <Body muted italic>{msg}</Body> : null}
+      {msg && msg !== s.noSubscription ? <Body muted italic>{msg}</Body> : null}
 
       <Hairline />
       <Button

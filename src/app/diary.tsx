@@ -63,6 +63,7 @@ export default function Diary() {
           );
         })
       )}
+      {entries && entries.length > 0 ? <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text> : null}
       <Colophon>{r.colophon}</Colophon>
     </Screen>
   );
@@ -77,4 +78,5 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.display, fontSize: 22, color: colors.ink },
   rev: { fontFamily: fonts.bodyItalic, fontSize: 15, color: colors.inkSoft },
   preview: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, lineHeight: 20 },
+  aiNote: { fontFamily: fonts.bodyItalic, fontSize: 15, lineHeight: 21, color: colors.inkSoft, textAlign: 'center', marginTop: space(4) },
 });

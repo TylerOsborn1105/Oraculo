@@ -23,10 +23,10 @@ Escolha o baralho: o Tarot clássico de 78 cartas ou o tradicional Baralho Cigan
 • Abre-Caminhos: trabalho e prosperidade no Baralho Cigano.
 
 ✦ DONA CIDA PREMIUM
-Perguntas ilimitadas, todas as leituras especiais incluídas e leituras mais completas. Cancele quando quiser.
+Pergunte à vontade (uso justo), as 4 leituras especiais incluídas e a carta do dia continua grátis. Cancele quando quiser.
 
 ✦ COMPARTILHE
-Mande sua leitura para as amigas no WhatsApp, no Instagram ou no TikTok.
+Mande sua leitura no WhatsApp, no Instagram ou no TikTok.
 
 Sua primeira pergunta é por nossa conta.
 
