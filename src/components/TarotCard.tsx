@@ -32,6 +32,7 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
   const [zoomed, setZoomed] = useState(false);
   const win = useWindowDimensions();
 
+  const isUp = revealed || !faceDown;
   const flipOpen = useCallback(() => {
     setRevealed(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -41,17 +42,14 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
   const reveal = useCallback(() => {
     if (!card) return onPress?.();
     // Face up already: a tap opens the card large, to see the old engraving up close.
-    if (revealed) return setZoomed(true);
+    if (isUp) return setZoomed(true);
     flipOpen();
-  }, [revealed, card, flipOpen, onPress]);
+  }, [isUp, card, flipOpen, onPress]);
 
   // Told it's face up after mounting (e.g. today's card loaded from cache): show the face, no animation.
   useEffect(() => {
-    if (!faceDown && card && !revealed) {
-      setRevealed(true);
-      flip.setValue(1);
-    }
-  }, [faceDown, card, revealed, flip]);
+    if (!faceDown && card) flip.setValue(1);
+  }, [faceDown, card, flip]);
 
   // Auto-flip only ever flips (never zooms), and only while still face down.
   useEffect(() => {
@@ -85,7 +83,7 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
           ) : null}
         </Animated.View>
       </Pressable>
-      {def && revealed && showName ? (
+      {def && isUp && showName ? (
         <Text style={styles.name} numberOfLines={3}>
           {market.deckNames[def.key]}
           {card?.reversed ? <Text style={styles.reversed}>{`\n${market.strings.reading.reversed}`}</Text> : null}
