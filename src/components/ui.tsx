@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
 import { dismissBoot } from '@/lib/boot';
+import { market } from '@/markets';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors, fonts, radius, space } from '@/theme';
@@ -117,8 +118,8 @@ export function Choice({ label, selected, onPress }: { label: string; selected?:
   );
 }
 
-/** Dona Cida's portrait: hand-coloured engraving, softened and printed on the app's paper, in an oval frame. */
-const PORTRAIT = require('../../assets/dona-cida.jpg');
+/** The market persona's portrait, in an oval frame. Brazil keeps dona-cida.jpg. */
+const PORTRAIT = market.id === 'es-MX' ? require('../../assets/dona-lupe.jpg') : require('../../assets/dona-cida.jpg');
 export function Portrait({ size = 120 }: { size?: number }) {
   const h = size * 1.3;
   return (

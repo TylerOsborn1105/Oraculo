@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "npm install",
-  "buildCommand": "node scripts/gen-significado.mjs && EXPO_UNSTABLE_TREE_SHAKING=1 EXPO_UNSTABLE_METRO_OPTIMIZE_GRAPH=1 npx expo export --platform web",
+  "buildCommand": "node scripts/build-web.mjs",
   "outputDirectory": "dist",
   "headers": [
     {
@@ -43,7 +43,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw|fonts|boot-portrait|significado|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw|fonts|boot-portrait|significado|robots\\.txt|sitemap\\.xml|privacidad|privacidade|terminos|termos|creadores|criadores|dona-).*)",
       "destination": "/index.html"
     }
   ],

@@ -63,8 +63,8 @@ function pullQuote(text: string) {
 
 const GOLD = '#B08A3E';
 const NIGHT = '#1F1915';
-/** Dona Cida's portrait, drawn in an oval medallion at the top of every story. */
-const PORTRAIT_SRC: string | null = '/dona-cida.jpg';
+/** Persona portrait at the top of every story. Mexico serves dona-lupe.jpg from its static overlay. */
+const PORTRAIT_SRC: string | null = market.id === 'es-MX' ? '/dona-lupe.jpg' : '/dona-cida.jpg';
 
 function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill?: string) {
   ctx.beginPath();

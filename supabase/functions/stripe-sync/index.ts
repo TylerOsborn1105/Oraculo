@@ -11,7 +11,7 @@
 // Stripe keeps events for 30 days; the cursor lives in push_config.stripe_cursor.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { stripe } from '../_shared/web.ts';
-import { grantCheckout, isSubPlan, PASS_DAYS, SPECIAL_BUNDLE, type PaidSession, type Plan } from '../_shared/grant.ts';
+import { chargeCurrency, grantCheckout, isSubPlan, PASS_DAYS, SPECIAL_BUNDLE, type PaidSession, type Plan } from '../_shared/grant.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
@@ -82,7 +82,7 @@ type Charge = {
 };
 
 /** Stripe's fee comes in the settlement currency (CAD). Stripe's exchange_rate is "charge currency x rate = settlement
- *  currency", so fee / rate is the fee in what the buyer paid (BRL). Unknown rate on a converted fee: null (never guess). */
+ *  currency", so fee / rate is the fee in what the buyer paid (BRL or MXN). Unknown rate on a converted fee: null (never guess). */
 function feeInChargeCurrency(bt: BalanceTx, chargeCurrency: string): number | null {
   if (bt.currency && bt.currency === chargeCurrency) return bt.fee;
   if (!bt.exchange_rate) return bt.currency ? null : bt.fee;
@@ -149,7 +149,7 @@ async function handle(ev: Ev) {
     const subId: string | undefined = det.subscription ?? o.subscription ?? undefined;
     const userId = det.metadata?.user_id || (await userByCustomer(o.customer));
     await db.from('stripe_ledger').upsert({
-      id: o.id, user_id: userId, kind: 'renewal', plan: det.metadata?.plan ?? null, amount: o.amount_paid, currency: o.currency,
+      id: o.id, user_id: userId, kind: 'renewal', plan: det.metadata?.plan ?? null, amount: o.amount_paid, currency: chargeCurrency(o.currency, det.metadata?.market),
       stripe_customer: o.customer, payment_intent: o.payment_intent ?? null, at,
     }, { onConflict: 'id' });
     // Extend Premium to the end of the period just paid for.
@@ -182,7 +182,7 @@ async function handle(ev: Ev) {
     const { data: before } = await db.from('stripe_ledger').select('amount').eq('id', id).maybeSingle();
     // amount_refunded is cumulative, so one row per charge, overwritten on each partial refund.
     await db.from('stripe_ledger').upsert({
-      id, user_id: userId, kind: 'refund', amount: -Number(o.amount_refunded ?? 0), currency: o.currency,
+      id, user_id: userId, kind: 'refund', amount: -Number(o.amount_refunded ?? 0), currency: chargeCurrency(o.currency, null),
       stripe_customer: o.customer, payment_intent: o.payment_intent ?? null, at,
     }, { onConflict: 'id' });
     // Events overlap between runs: take the purchase back only the first time we see the full refund.
@@ -216,7 +216,7 @@ async function handle(ev: Ev) {
     userId ??= await userByCustomer(customer);
     const amount = Number(o.amount ?? 0);
     const wid = `dispute_${o.id}`;
-    const base = { user_id: userId, currency: o.currency, stripe_customer: customer, payment_intent: pi, at };
+    const base = { user_id: userId, currency: chargeCurrency(o.currency, null), stripe_customer: customer, payment_intent: pi, at };
 
     // A lost dispute keeps the money withdrawn; the withdrawal row is written once (the id makes repeats harmless).
     const withdraw = () => db.from('stripe_ledger').upsert({ id: wid, kind: 'dispute', amount: -amount, ...base }, { onConflict: 'id', ignoreDuplicates: true });

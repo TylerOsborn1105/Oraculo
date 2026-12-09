@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { market } from '@/markets';
 
 // Web only: make the site installable ("Adicionar à tela inicial") and keep Chrome's install prompt
 // so we can offer it from our own button at a good moment.
@@ -16,7 +17,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   add('link', { rel: 'manifest', href: '/manifest.json' });
   add('link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' });
   add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
-  add('meta', { name: 'apple-mobile-web-app-title', content: 'Dona Cida' });
+  add('meta', { name: 'apple-mobile-web-app-title', content: market.persona.name });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
