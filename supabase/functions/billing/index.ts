@@ -4,12 +4,14 @@
 //   { action: 'checkout', market, plan, specialId?, path, email? } → { url } to redirect to
 //   { action: 'confirm', sessionId }                              → records the purchase, returns status
 //   { action: 'status' }                                          → { premium, premiumUntil, specials }
+//   { action: 'restore_start', email } / { action: 'restore_confirm', email, code } → move Premium bought in another browser
 //   { action: 'portal', path }                                    → { url } of the Stripe customer portal
 // Plans: monthly | yearly (card subscription, yearly has a 3-day trial) · pass_month | pass_year (Pix or card,
 // one-time, no auto-renew) · special (one reading).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { stripe, webStatus } from '../_shared/web.ts';
 import { grantCheckout, type Plan } from '../_shared/grant.ts';
+import { cleanEmail, confirmRestore, startRestore } from '../_shared/restore.ts';
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
@@ -60,7 +62,7 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'auth' }, 401);
 
-  let body: { action?: string; market?: string; plan?: Plan; specialId?: string; path?: string; email?: string; sessionId?: string };
+  let body: { action?: string; market?: string; plan?: Plan; specialId?: string; path?: string; email?: string; sessionId?: string; code?: string };
   try {
     body = await req.json();
   } catch {
@@ -75,6 +77,18 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'status') return json(await webStatus(supabase, user.id));
+
+    // Bought in Instagram's browser, now in Safari or the home-screen app: prove the email, get Premium back.
+    if (body.action === 'restore_start' || body.action === 'restore_confirm') {
+      const email = cleanEmail(body.email);
+      if (!email) return json({ error: 'bad_email' }, 400);
+      if (body.action === 'restore_start') {
+        const r = await startRestore(supabase, user.id, email, market);
+        return r === 'sent' ? json({ ok: true }) : json({ error: r }, r === 'rate' ? 429 : 503);
+      }
+      const r = await confirmRestore(supabase, user.id, email, String(body.code ?? ''));
+      return r === 'ok' ? json({ ok: true, ...(await webStatus(supabase, user.id)) }) : json({ error: r }, 400);
+    }
 
     // Stripe customer portal: cancel, change card, see invoices.
     if (body.action === 'portal') {

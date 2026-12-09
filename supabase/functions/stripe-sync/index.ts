@@ -5,6 +5,7 @@
 //   invoice.paid (renewals, incl. a yearly trial turning paid) → ledger 'renewal', extends Premium
 //   charge.refunded → ledger 'refund' (negative), so creator payouts are net of refunds; a full refund also
 //     takes back what was bought (pass days, question pack, or the subscription: cancelled, Premium ends now)
+// After the events, fills Stripe's fee on each payment, so creator payouts are 30% of true net.
 // Stripe keeps events for 30 days; the cursor lives in push_config.stripe_cursor.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { stripe } from '../_shared/web.ts';
@@ -30,7 +31,11 @@ async function userByCustomer(customer?: string | null): Promise<string | null> 
 }
 
 /** A full refund (7-day right of withdrawal) ends what it paid for. Special readings are left alone (R$4,90). */
-async function revoke(userId: string, paymentIntent: string | null) {
+async function revoke(userId: string, paymentIntent: string | null, customer: string | null) {
+  // The purchase may have been restored onto another account: find it by Stripe customer too.
+  const entOf = () => db.from('web_entitlements').select('user_id, premium_until, stripe_subscription')
+    .or(customer ? `user_id.eq.${userId},stripe_customer.eq.${customer}` : `user_id.eq.${userId}`)
+    .not('premium_until', 'is', null).order('premium_until', { ascending: false }).limit(1).maybeSingle();
   let plan: Plan | null = null;
   if (paymentIntent) {
     const { data } = await db.from('stripe_ledger').select('plan').eq('payment_intent', paymentIntent)
@@ -39,10 +44,10 @@ async function revoke(userId: string, paymentIntent: string | null) {
   }
   const now = new Date().toISOString();
   if (plan && PASS_DAYS[plan]) {
-    const { data: ent } = await db.from('web_entitlements').select('premium_until').eq('user_id', userId).maybeSingle();
+    const { data: ent } = await entOf();
     if (!ent?.premium_until) return;
     const until = Math.max(Date.now(), new Date(ent.premium_until).getTime() - PASS_DAYS[plan]! * 86400000);
-    await db.from('web_entitlements').update({ premium_until: new Date(until).toISOString(), updated_at: now }).eq('user_id', userId);
+    await db.from('web_entitlements').update({ premium_until: new Date(until).toISOString(), updated_at: now }).eq('user_id', ent.user_id);
     return;
   }
   if (plan === 'questions3') {
@@ -52,14 +57,53 @@ async function revoke(userId: string, paymentIntent: string | null) {
   }
   if (plan && !isSubPlan(plan)) return;
   // A subscription charge (the first one isn't in the ledger by payment intent): cancel it and end Premium now.
-  const { data: ent } = await db.from('web_entitlements').select('stripe_subscription').eq('user_id', userId).maybeSingle();
+  const { data: ent } = await entOf();
   if (!ent?.stripe_subscription) return;
   try {
     await stripe('DELETE', `subscriptions/${ent.stripe_subscription}`);
   } catch (e) {
     console.error('refund: cancel subscription failed', e); // already cancelled, most likely
   }
-  await db.from('web_entitlements').update({ premium_until: now, updated_at: now }).eq('user_id', userId);
+  await db.from('web_entitlements').update({ premium_until: now, updated_at: now }).eq('user_id', ent.user_id);
+}
+
+type Charge = {
+  id: string; amount: number; currency: string; paid: boolean; created: number;
+  balance_transaction?: { fee: number; exchange_rate: number | null } | string | null;
+};
+
+/** Stripe's fee for one ledger row, in the charge currency (the account settles in CAD). null = not known yet. */
+async function feeFor(row: { amount: number; currency: string; payment_intent: string | null; stripe_customer: string | null; at: string }) {
+  let charges: Charge[] = [];
+  if (row.payment_intent) {
+    charges = (await stripe<{ data: Charge[] }>('GET', 'charges', { payment_intent: row.payment_intent, expand: ['data.balance_transaction'] })).data;
+  } else if (row.stripe_customer) {
+    // Subscription charges aren't stored by payment intent: match amount and time on the customer's charges.
+    const t = new Date(row.at).getTime() / 1000;
+    charges = (await stripe<{ data: Charge[] }>('GET', 'charges', { customer: row.stripe_customer, limit: 20, expand: ['data.balance_transaction'] })).data
+      .filter((c) => c.amount === row.amount && c.currency === row.currency)
+      .sort((a, b) => Math.abs(a.created - t) - Math.abs(b.created - t));
+  }
+  const bt = charges.find((c) => c.paid)?.balance_transaction;
+  if (!bt || typeof bt === 'string') return null;
+  return Math.round(bt.exchange_rate ? bt.fee / bt.exchange_rate : bt.fee);
+}
+
+async function fillFees() {
+  const { data: rows } = await db.from('stripe_ledger').select('id, amount, currency, payment_intent, stripe_customer, at')
+    .in('kind', ['payment', 'renewal']).is('fee', null).lt('at', new Date(Date.now() - 10 * 60000).toISOString()).limit(40);
+  let filled = 0;
+  for (const row of rows ?? []) {
+    try {
+      const fee = row.amount > 0 ? await feeFor(row) : 0;
+      if (fee === null) continue;
+      await db.from('stripe_ledger').update({ fee }).eq('id', row.id);
+      filled++;
+    } catch (e) {
+      console.error('stripe-sync fee', row.id, e);
+    }
+  }
+  return filled;
 }
 
 async function handle(ev: Ev) {
@@ -84,9 +128,13 @@ async function handle(ev: Ev) {
     }, { onConflict: 'id' });
     // Extend Premium to the end of the period just paid for.
     const end = Math.max(0, ...((o.lines?.data ?? []) as { period?: { end?: number } }[]).map((l) => l.period?.end ?? 0));
-    if (userId && end) {
-      await db.from('web_entitlements').update({ premium_until: new Date(end * 1000).toISOString(), stripe_subscription: subId, updated_at: new Date().toISOString() })
-        .eq('user_id', userId);
+    // Match by subscription first: a restored purchase lives on a different account than the one that paid.
+    if (end && (subId || userId)) {
+      const upd = { premium_until: new Date(end * 1000).toISOString(), stripe_subscription: subId, updated_at: new Date().toISOString() };
+      const { data: moved } = subId
+        ? await db.from('web_entitlements').update(upd).eq('stripe_subscription', subId).select('user_id')
+        : { data: null };
+      if (!moved?.length && userId) await db.from('web_entitlements').update(upd).eq('user_id', userId);
     }
     return 'renewal';
   }
@@ -113,7 +161,7 @@ async function handle(ev: Ev) {
     }, { onConflict: 'id' });
     // Events overlap between runs: take the purchase back only the first time we see the full refund.
     const firstFull = o.refunded === true && Number(before?.amount ?? 0) !== -Number(o.amount_refunded ?? 0);
-    if (userId && firstFull) await revoke(userId, o.payment_intent ?? null);
+    if (userId && firstFull) await revoke(userId, o.payment_intent ?? null, o.customer ?? null);
     return 'refund';
   }
   return 'ignored';
@@ -151,5 +199,6 @@ Deno.serve(async (req) => {
     }
   }
   await db.from('push_config').upsert({ key: 'stripe_cursor', value: String(newest) }, { onConflict: 'key' });
-  return json({ events: events.length, ...out });
+  const fees = await fillFees();
+  return json({ events: events.length, ...out, fees });
 });
