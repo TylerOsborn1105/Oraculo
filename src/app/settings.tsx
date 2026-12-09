@@ -8,7 +8,7 @@ import { deleteMyData } from '@/lib/api';
 import { askPermission, cancelDaily, scheduleDaily } from '@/lib/notifications';
 import { restore } from '@/lib/purchases';
 import { InstallSheet, useInstall } from '@/components/Banners';
-import { RestoreByEmail } from '@/components/RestoreByEmail';
+import { TransferCode } from '@/components/TransferCode';
 import { promptInstall } from '@/lib/pwa';
 import { disablePush, enablePush, pushState, type PushState } from '@/lib/webpush';
 import { redeemPremiumCode } from '@/lib/premiumComp';
@@ -130,7 +130,7 @@ export default function Settings() {
         </View>
       </View>
       {compMsg ? <Body italic style={{ color: colors.oxblood }}>{compMsg}</Body> : null}
-      {Platform.OS === 'web' ? <RestoreByEmail /> : null}
+      {Platform.OS === 'web' ? <TransferCode /> : null}
       {Platform.OS !== 'web' ? (
         <Row
           label={s.restore}

@@ -7,6 +7,7 @@ import { ensureUser } from './supabase';
 import { getRitual, type Ritual } from './api';
 import { capturePremiumParam, clearCompNotice, redeemStoredPremium } from './premiumComp';
 import { captureRef } from './track';
+import { captureTransferParam, redeemPendingTransfer } from './webBilling';
 import { refreshPush } from './webpush';
 
 const FREE_KEY = 'free_left_v1';
@@ -70,12 +71,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         setProfile(p);
         if (free != null) setFree(Number(free));
         await captureRef();
+        await captureTransferParam();
         // First visit: the welcome screen doesn't need the session. Open it while auth finishes.
         // Returning visitors wait for premium and today's ritual so the paywall gate stays accurate.
         const warm = async () => {
           await ensureUser().catch(() => {});
           const notice = await redeemStoredPremium();
           if (notice) setCompNotice(notice);
+          await redeemPendingTransfer().catch(() => false); // arrived via "open in browser" with her code
           refreshPush().catch(() => {});
           await initPurchases();
           await refreshPremium();
