@@ -1,12 +1,62 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createClient } from '@supabase/supabase-js';
+import { AuthClient } from '@supabase/auth-js';
+import { FunctionsClient, type FunctionInvokeOptions } from '@supabase/functions-js';
+import { PostgrestClient } from '@supabase/postgrest-js';
 import { Platform } from 'react-native';
 
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+// Auth + PostgREST + Functions only. The full supabase-js client also bundles
+// Realtime and Storage, which this app never calls, and opens a realtime socket.
+const base = SUPABASE_URL.replace(/\/$/, '') + '/';
+const storageKey = `sb-${new URL(base).hostname.split('.')[0]}-auth-token`;
+const publishableAsBearer = !(SUPABASE_KEY.startsWith('sb_publishable_') || SUPABASE_KEY.startsWith('sb_secret_'));
+
+const auth = new AuthClient({
+  url: new URL('auth/v1', base).href,
+  storageKey,
+  storage: AsyncStorage,
+  autoRefreshToken: true,
+  persistSession: true,
+  detectSessionInUrl: false,
+  flowType: 'implicit',
+  headers: { Authorization: `Bearer ${SUPABASE_KEY}`, apikey: SUPABASE_KEY },
 });
+
+function fetchWithAuth(omitKeyAsBearer: boolean): typeof fetch {
+  return async (input, init) => {
+    const { data } = await auth.getSession();
+    const token = data.session?.access_token;
+    const headers = new Headers(init?.headers);
+    if (!headers.has('apikey')) headers.set('apikey', SUPABASE_KEY);
+    if (!headers.has('Authorization')) {
+      const bearer = token ?? (omitKeyAsBearer && !publishableAsBearer ? null : SUPABASE_KEY);
+      if (bearer) headers.set('Authorization', `Bearer ${bearer}`);
+    }
+    return fetch(input, { ...init, headers });
+  };
+}
+
+const rest = new PostgrestClient(new URL('rest/v1', base).href, {
+  headers: { apikey: SUPABASE_KEY },
+  schema: 'public',
+  fetch: fetchWithAuth(false),
+});
+
+export const supabase = {
+  auth,
+  from(relation: string) {
+    return rest.from(relation);
+  },
+  functions: {
+    invoke(name: string, options?: FunctionInvokeOptions) {
+      return new FunctionsClient(new URL('functions/v1', base).href, {
+        headers: { apikey: SUPABASE_KEY },
+        customFetch: fetchWithAuth(true),
+      }).invoke(name, options);
+    },
+  },
+};
 
 /** Every install gets an anonymous account — no sign-up screen, no email. */
 let pending: Promise<string> | null = null;

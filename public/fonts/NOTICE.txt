@@ -1,0 +1,3 @@
+EB Garamond (Georg Duffner, Octavio Pardo) and IM Fell English (Igino Marini).
+Latin subsets of the faces shipped by @expo-google-fonts, in WOFF2.
+Licensed under the SIL Open Font License 1.1: https://openfontlicense.org

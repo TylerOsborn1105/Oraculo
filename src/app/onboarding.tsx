@@ -2,8 +2,6 @@ import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { ReadingView } from '@/components/ReadingView';
-import { Shuffle } from '@/components/Shuffle';
 import { DeckToggle } from '@/components/DeckToggle';
 import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
@@ -36,6 +34,9 @@ export default function Onboarding() {
   const [deck, setDeck] = useState<DeckId>('tarot');
   const [reading, setReading] = useState<Reading | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Shuffle and the reading letter load with the draw, not with the welcome screen.
+  const [ShuffleCard, setShuffleCard] = useState<typeof import('@/components/Shuffle').Shuffle | null>(null);
+  const [ReadingCard, setReadingCard] = useState<typeof import('@/components/ReadingView').ReadingView | null>(null);
 
   const [invite, setInvite] = useState<InviteContext | null>(null);
   useEffect(() => {
@@ -86,11 +87,14 @@ export default function Onboarding() {
   const back = () => idx > 0 && !['shuffle', 'reading'].includes(step) && setStep(STEPS[idx - 1]);
 
   const drawFirstReading = async () => {
-    setStep('shuffle');
     setError(null);
+    const { Shuffle } = await import('@/components/Shuffle');
+    setShuffleCard(() => Shuffle);
+    setStep('shuffle');
     const birthIso = parseBirthDate(birth) ?? undefined;
     await updateProfile({ name: name.trim(), birthDate: birthIso, focus, relationship: rel });
     const started = Date.now();
+    const readingViewP = import('@/components/ReadingView');
     try {
       await saveRemoteProfile({ first_name: name.trim(), birth_date: birthIso, focus, relationship: rel });
       if (invite) {
@@ -107,8 +111,12 @@ export default function Onboarding() {
         if (!lost) throw e;
         r = lost;
       }
-      await new Promise((res) => setTimeout(res, Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started))));
+      const [{ ReadingView }] = await Promise.all([
+        readingViewP,
+        new Promise((res) => setTimeout(res, Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started)))),
+      ]);
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
+      setReadingCard(() => ReadingView);
       setReading(r);
       track('reading', { kind: 'ask', deck, onboarding: true });
       await updateProfile({ onboarded: true });
@@ -121,6 +129,9 @@ export default function Onboarding() {
   };
 
   useEffect(() => {
+    if (step === 'question') void import('@/components/Shuffle');
+  }, [step]);
+  useEffect(() => {
     if (hydrated && resumeDraw.current) {
       resumeDraw.current = false;
       drawFirstReading();
@@ -129,7 +140,7 @@ export default function Onboarding() {
   }, [hydrated]);
 
   // While restoring, show nothing rather than flash the first step.
-  if (!hydrated) return <Screen edges={['top', 'bottom']} scroll={false}><View /></Screen>;
+  if (!hydrated) return <Screen edges={['top', 'bottom']} scroll={false} dismissBootScreen={false}><View /></Screen>;
 
   // ---------- Steps ----------
   if (step === 'welcome') {
@@ -159,19 +170,19 @@ export default function Onboarding() {
               <Body style={{ textAlign: 'center' }}>{error}</Body>
               <Button label={s.next} onPress={drawFirstReading} />
             </>
-          ) : (
-            <Shuffle lines={s.shuffling} />
-          )}
+          ) : ShuffleCard ? (
+            <ShuffleCard lines={s.shuffling} />
+          ) : null}
         </View>
       </Screen>
     );
   }
 
-  if (step === 'reading' && reading) {
+  if (step === 'reading' && reading && ReadingCard) {
     return (
       <Screen edges={['top', 'bottom']}>
         <Kicker>{market.persona.name}</Kicker>
-        <ReadingView reading={reading} question={question.trim()} />
+        <ReadingCard reading={reading} question={question.trim()} />
         <Button
           label={s.afterReading}
           // Never follow a crisis note with a sales screen.

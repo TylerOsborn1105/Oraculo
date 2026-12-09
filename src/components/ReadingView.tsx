@@ -1,13 +1,11 @@
-import * as Sharing from 'expo-sharing';
 import { Image } from 'expo-image';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { captureRef } from 'react-native-view-shot';
 import { cardByKey } from '@/decks';
 import type { Reading } from '@/lib/api';
+import { shareCapturedView } from '@/lib/captureView';
 import { inviteUrl, shareOut } from '@/lib/invite';
 import { useApp } from '@/lib/state';
-import { makeStoryImage } from '@/lib/storyImage';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
@@ -38,6 +36,7 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
       setSharing(true);
       const url = inviteUrl(ritual?.inviteCode);
       const names = reading.cards.map((c) => market.deckNames[c.key]).join(' · ');
+      const { makeStoryImage } = await import('@/lib/storyImage');
       const image = await makeStoryImage({ cards: reading.cards, text: reading.text, question, label, url });
       const result = await shareOut(`${names}\n\n${market.strings.invite.shareText}`, url, label ? 'daily' : 'reading', image);
       setSharing(false);
@@ -48,15 +47,7 @@ export function ReadingView({ reading, question, onAgain, label, after }: {
       return;
     }
     track('share', { cards: reading.cards.length, platform: Platform.OS });
-    try {
-      const uri = await captureRef(shareRef as never, { format: 'png', quality: 1 });
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: market.strings.reading.share });
-        return;
-      }
-    } catch {
-      /* fall back to text */
-    }
+    if (await shareCapturedView(shareRef, market.strings.reading.share)) return;
     const names = reading.cards.map((c) => market.deckNames[c.key]).join(' · ');
     Share.share({ message: `${names}\n\n${market.strings.invite.shareText}\n${inviteUrl(ritual?.inviteCode)}` }).catch(() => {});
   };
