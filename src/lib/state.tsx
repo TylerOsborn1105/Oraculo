@@ -60,12 +60,22 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         latest.current = p;
         setProfile(p);
         if (free != null) setFree(Number(free));
-        await ensureUser().catch(() => {});
         await captureRef();
-        refreshPush().catch(() => {});
-        await initPurchases();
-        await refreshPremium();
-        const r = p.onboarded ? await refreshRitual() : null;
+        // First visit: the welcome screen doesn't need the session. Open it while auth finishes.
+        // Returning visitors wait for premium and today's ritual so the paywall gate stays accurate.
+        const warm = async () => {
+          await ensureUser().catch(() => {});
+          refreshPush().catch(() => {});
+          await initPurchases();
+          await refreshPremium();
+        };
+        if (!p.onboarded) {
+          setLoading(false);
+          void warm();
+          return;
+        }
+        await warm();
+        const r = await refreshRitual();
         if (p.notifications) scheduleDaily(p.name, r?.doneToday ?? false);
       } finally {
         setLoading(false);
