@@ -181,102 +181,107 @@ export async function makeStoryImage(opts: { cards: DrawnCard[]; text: string; q
     ctx.strokeRect(M + 16, M + 16, W - 2 * M - 32, H - 2 * M - 32);
     for (const [cx, cy] of [[M - 23, M - 23], [W - M + 23, M - 23], [M - 23, H - M + 23], [W - M + 23, H - M + 23]]) diamond(ctx, cx, cy, 12, GOLD);
 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    let y = 175;
-
     const portrait = PORTRAIT_SRC ? await loadImage(PORTRAIT_SRC) : null;
-    if (portrait) {
-      const r = 92;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(W / 2, y + r - 40, r, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.drawImage(portrait, W / 2 - r, y - 40, r * 2, r * 2);
-      ctx.restore();
-      ctx.strokeStyle = GOLD;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(W / 2, y + r - 40, r + 4, 0, Math.PI * 2);
-      ctx.stroke();
-      y += r * 2 + 10;
-    }
-
-    ctx.fillStyle = colors.oxblood;
-    ctx.font = `50px ${fonts.caps}`;
-    ctx.fillText(market.persona.name.toUpperCase(), W / 2, y);
-    y += 62;
-    if (opts.label) {
-      ctx.fillStyle = colors.inkSoft;
-      ctx.font = `italic 42px ${fonts.bodyItalic}`;
-      ctx.fillText(opts.label, W / 2, y);
-      y += 20;
-    }
-    if (opts.question) {
-      ctx.fillStyle = colors.ink;
-      ctx.font = `italic 46px ${fonts.bodyItalic}`;
-      for (const l of wrap(ctx, `“${opts.question}”`, W - 260, 2)) {
-        y += 58;
-        ctx.fillText(l, W / 2, y);
-      }
-    }
-    y += 64;
-
-    // Cards
     const cards = opts.cards.slice(0, 5);
-    const n = cards.length;
-    const gap = 26;
-    const cw = n === 1 ? 430 : n <= 3 ? 268 : 160;
-    const ch = cw * 1.68;
-    const total = n * cw + (n - 1) * gap;
-    let x = (W - total) / 2;
     const imgs = await Promise.all(cards.map((c) => loadImage(cardSrc(c.key))));
-    cards.forEach((c, i) => {
-      drawCard(ctx, imgs[i], c, x, y, cw, ch);
-      x += cw + gap;
-    });
-    y += ch + 66;
-
-    // Names (one card: big; a spread: the positions are on the cards' bands already)
-    ctx.fillStyle = colors.ink;
-    if (n === 1) {
-      ctx.font = `64px ${fonts.display}`;
-      ctx.fillText(market.deckNames[cards[0].key], W / 2, y);
-      y += 30;
-    } else y -= 30;
-
-    // Ornament
-    y += 40;
-    ctx.strokeStyle = colors.ink;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(W / 2 - 200, y);
-    ctx.lineTo(W / 2 - 30, y);
-    ctx.moveTo(W / 2 + 30, y);
-    ctx.lineTo(W / 2 + 200, y);
-    ctx.stroke();
-    diamond(ctx, W / 2, y, 13);
-    y += 86;
-
-    // The line: one whole sentence, sized to fit, never cut off.
-    const quote = `“${pullQuote(opts.text)}”`;
     const footerTop = H - 250;
-    const room = footerTop - y - 110;
-    let size = 62;
-    let lines: string[] = [];
-    for (; size >= 38; size -= 2) {
-      ctx.font = `italic ${size}px ${fonts.displayItalic}`;
-      lines = wrap(ctx, quote, W - 250, 99);
-      if (lines.length * size * 1.32 <= room) break;
-    }
-    ctx.fillStyle = colors.ink;
-    for (const l of lines) {
-      ctx.fillText(l, W / 2, y);
-      y += size * 1.32;
-    }
-    ctx.fillStyle = colors.oxblood;
-    ctx.font = `italic 44px ${fonts.displayItalic}`;
-    ctx.fillText(market.strings.reading.signature, W / 2, y + 26);
+    const quote = `“${pullQuote(opts.text)}”`;
+
+    // Lay the content out once on a scratch canvas to measure it, then draw it centred between header and footer.
+    const layout = (c: CanvasRenderingContext2D, y: number): number => {
+      c.textAlign = 'center';
+      c.textBaseline = 'alphabetic';
+      if (portrait) {
+        const r = 92;
+        c.save();
+        c.beginPath();
+        c.arc(W / 2, y + r, r, 0, Math.PI * 2);
+        c.clip();
+        c.drawImage(portrait, W / 2 - r, y, r * 2, r * 2);
+        c.restore();
+        c.strokeStyle = GOLD;
+        c.lineWidth = 4;
+        c.beginPath();
+        c.arc(W / 2, y + r, r + 4, 0, Math.PI * 2);
+        c.stroke();
+        y += r * 2 + 70;
+      } else y += 40;
+      c.fillStyle = colors.oxblood;
+      c.font = `52px ${fonts.caps}`;
+      c.fillText(market.persona.name.toUpperCase(), W / 2, y);
+      y += 64;
+      if (opts.label) {
+        c.fillStyle = colors.inkSoft;
+        c.font = `italic 44px ${fonts.bodyItalic}`;
+        c.fillText(opts.label, W / 2, y);
+        y += 20;
+      }
+      if (opts.question) {
+        c.fillStyle = colors.ink;
+        c.font = `italic 48px ${fonts.bodyItalic}`;
+        for (const l of wrap(c, `“${opts.question}”`, W - 260, 2)) {
+          y += 60;
+          c.fillText(l, W / 2, y);
+        }
+      }
+      y += 60;
+
+      const n = cards.length;
+      const gap = 24;
+      const cw = n === 1 ? 500 : n <= 3 ? 304 : 172;
+      const ch = cw * 1.68;
+      let x = (W - (n * cw + (n - 1) * gap)) / 2;
+      cards.forEach((card, i) => {
+        drawCard(c, imgs[i], card, x, y, cw, ch);
+        x += cw + gap;
+      });
+      y += ch;
+
+      c.fillStyle = colors.ink;
+      if (n === 1) {
+        y += 84;
+        c.font = `66px ${fonts.display}`;
+        c.fillText(market.deckNames[cards[0].key], W / 2, y);
+        y += 66;
+      } else y += 70;
+
+      c.strokeStyle = colors.ink;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(W / 2 - 200, y);
+      c.lineTo(W / 2 - 30, y);
+      c.moveTo(W / 2 + 30, y);
+      c.lineTo(W / 2 + 200, y);
+      c.stroke();
+      diamond(c, W / 2, y, 13);
+      y += 96;
+
+      // The line: one whole sentence, as big as the room allows, never cut off.
+      const room = Math.max(260, footerTop - y - 150);
+      let size = 68;
+      let lines: string[] = [];
+      for (; size >= 38; size -= 2) {
+        c.font = `italic ${size}px ${fonts.displayItalic}`;
+        lines = wrap(c, quote, W - 250, 99);
+        if (lines.length * size * 1.3 <= room && lines.length <= 4) break;
+      }
+      c.fillStyle = colors.ink;
+      for (const l of lines) {
+        c.fillText(l, W / 2, y);
+        y += size * 1.3;
+      }
+      c.fillStyle = colors.oxblood;
+      c.font = `italic 46px ${fonts.displayItalic}`;
+      c.fillText(market.strings.reading.signature, W / 2, y + 22);
+      return y + 40;
+    };
+    const scratch = document.createElement('canvas');
+    scratch.width = W;
+    scratch.height = H * 2;
+    const sctx = scratch.getContext('2d');
+    const top = M + 40;
+    const used = sctx ? layout(sctx, 0) : 0;
+    layout(ctx, top + Math.max(0, (footerTop - top - used) / 2));
 
     // Footer: the call to action and a short, typeable address (the full invite link travels with the message).
     ctx.fillStyle = colors.oxblood;
