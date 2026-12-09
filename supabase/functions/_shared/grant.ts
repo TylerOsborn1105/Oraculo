@@ -1,0 +1,53 @@
+// Turns a paid Stripe Checkout Session into what the buyer gets. Used by billing (on the redirect back)
+// and by stripe-sync (hourly sweep, catches anyone who paid and closed the tab). Idempotent on session id.
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+
+export type Plan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'questions3';
+export const PASS_DAYS: Partial<Record<Plan, number>> = { pass_month: 31, pass_year: 366, pass_year_offer: 366 };
+export const isSubPlan = (p: string) => p === 'monthly' || p === 'yearly' || p === 'yearly_offer';
+
+export type PaidSession = {
+  id: string; customer: string | null; amount_total: number; currency: string; payment_intent?: string | null;
+  metadata: Record<string, string>; customer_details?: { email?: string };
+  subscription?: { id: string; trial_end?: number; current_period_end?: number; items?: { data: { current_period_end?: number }[] } } | null;
+};
+
+/** Records the purchase and grants it. Returns true the first time, false if already recorded. */
+export async function grantCheckout(db: SupabaseClient, s: PaidSession): Promise<boolean> {
+  const userId = s.metadata?.user_id;
+  const plan = s.metadata?.plan as Plan;
+  if (!userId || !plan) return false;
+
+  const { error: dup } = await db.from('web_purchases').insert({
+    session_id: s.id, user_id: userId, plan, special_id: s.metadata.special_id || null, amount: s.amount_total, currency: s.currency,
+  });
+  // Money ledger (creator payouts). Same id, so the sweep never double counts.
+  await db.from('stripe_ledger').upsert({
+    id: s.id, user_id: userId, kind: 'payment', plan, amount: s.amount_total ?? 0, currency: s.currency,
+    stripe_customer: s.customer, payment_intent: s.payment_intent ?? null,
+  }, { onConflict: 'id', ignoreDuplicates: true });
+  if (dup) return false;
+
+  const email = s.customer_details?.email ?? null;
+  if (isSubPlan(plan) && s.subscription) {
+    const sub = s.subscription;
+    const end = sub.trial_end ?? sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
+    await db.from('web_entitlements').upsert({
+      user_id: userId, email, stripe_customer: s.customer, stripe_subscription: sub.id,
+      premium_until: end ? new Date(end * 1000).toISOString() : null, updated_at: new Date().toISOString(),
+    });
+  }
+  if (PASS_DAYS[plan]) {
+    const { data: ent } = await db.from('web_entitlements').select('premium_until').eq('user_id', userId).maybeSingle();
+    const base = Math.max(Date.now(), ent?.premium_until ? new Date(ent.premium_until).getTime() : 0);
+    await db.from('web_entitlements').upsert({
+      user_id: userId, email, stripe_customer: s.customer,
+      premium_until: new Date(base + PASS_DAYS[plan]! * 86400000).toISOString(), updated_at: new Date().toISOString(),
+    });
+  }
+  if (plan === 'questions3') {
+    const { data: prof } = await db.from('profiles').select('bonus_questions').eq('user_id', userId).maybeSingle();
+    await db.from('profiles').update({ bonus_questions: (prof?.bonus_questions ?? 0) + 3 }).eq('user_id', userId);
+  }
+  return true;
+}

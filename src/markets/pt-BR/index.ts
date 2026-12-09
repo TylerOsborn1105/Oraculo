@@ -47,8 +47,8 @@ const market: Market = {
   ],
   links: {
     site: 'https://donacida.app',
-    privacy: 'https://donacida.vercel.app/privacidade.html',
-    terms: 'https://donacida.vercel.app/termos.html',
+    privacy: 'https://donacida.app/privacidade.html',
+    terms: 'https://donacida.app/termos.html',
     storeUrl: 'https://play.google.com/store/apps/details?id=com.oraculoapps.cartas',
   },
   seasons: [

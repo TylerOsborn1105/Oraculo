@@ -1,0 +1,116 @@
+// POST /functions/v1/stripe-sync — called every 30 min by pg_cron (header x-cron-key). No webhook, no
+// extra secret: it reads Stripe's event log with the existing key and writes the money ledger.
+//   checkout.session.completed / async_payment_succeeded → grants anything a buyer paid for but never
+//     confirmed (closed the tab), and records the payment
+//   invoice.paid (renewals, incl. a yearly trial turning paid) → ledger 'renewal', extends Premium
+//   charge.refunded → ledger 'refund' (negative), so creator payouts are net of refunds
+// Stripe keeps events for 30 days; the cursor lives in push_config.stripe_cursor.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { stripe } from '../_shared/web.ts';
+import { grantCheckout, type PaidSession } from '../_shared/grant.ts';
+
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
+const TYPES = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'invoice.paid', 'charge.refunded'];
+
+type Ev = { id: string; type: string; created: number; data: { object: Record<string, any> } };
+
+async function cfg(key: string) {
+  const { data } = await db.from('push_config').select('value').eq('key', key).maybeSingle();
+  return data?.value as string | undefined;
+}
+
+async function userByCustomer(customer?: string | null): Promise<string | null> {
+  if (!customer) return null;
+  const { data } = await db.from('web_entitlements').select('user_id').eq('stripe_customer', customer).limit(1).maybeSingle();
+  if (data?.user_id) return data.user_id;
+  const { data: l } = await db.from('stripe_ledger').select('user_id').eq('stripe_customer', customer).not('user_id', 'is', null).limit(1).maybeSingle();
+  return l?.user_id ?? null;
+}
+
+async function handle(ev: Ev) {
+  const o = ev.data.object;
+  const at = new Date(ev.created * 1000).toISOString();
+
+  if (ev.type.startsWith('checkout.session')) {
+    if (!['paid', 'no_payment_required'].includes(o.payment_status)) return 'unpaid';
+    const s = await stripe<PaidSession>('GET', `checkout/sessions/${o.id}`, { expand: ['subscription'] });
+    return (await grantCheckout(db, s)) ? 'granted' : 'known';
+  }
+
+  if (ev.type === 'invoice.paid') {
+    // The first invoice of a subscription is already counted by its checkout session.
+    if (o.billing_reason === 'subscription_create' || !o.amount_paid) return 'skip';
+    const det = o.parent?.subscription_details ?? o.subscription_details ?? {};
+    const subId: string | undefined = det.subscription ?? o.subscription ?? undefined;
+    const userId = det.metadata?.user_id || (await userByCustomer(o.customer));
+    await db.from('stripe_ledger').upsert({
+      id: o.id, user_id: userId, kind: 'renewal', plan: det.metadata?.plan ?? null, amount: o.amount_paid, currency: o.currency,
+      stripe_customer: o.customer, payment_intent: o.payment_intent ?? null, at,
+    }, { onConflict: 'id' });
+    // Extend Premium to the end of the period just paid for.
+    const end = Math.max(0, ...((o.lines?.data ?? []) as { period?: { end?: number } }[]).map((l) => l.period?.end ?? 0));
+    if (userId && end) {
+      await db.from('web_entitlements').update({ premium_until: new Date(end * 1000).toISOString(), stripe_subscription: subId, updated_at: new Date().toISOString() })
+        .eq('user_id', userId);
+    }
+    return 'renewal';
+  }
+
+  if (ev.type === 'charge.refunded') {
+    let userId: string | null = null;
+    if (o.payment_intent) {
+      const { data } = await db.from('stripe_ledger').select('user_id').eq('payment_intent', o.payment_intent).not('user_id', 'is', null).limit(1).maybeSingle();
+      userId = data?.user_id ?? null;
+      if (!userId) {
+        try {
+          const pi = await stripe<{ metadata?: Record<string, string> }>('GET', `payment_intents/${o.payment_intent}`);
+          userId = pi.metadata?.user_id || null;
+        } catch { /* fall through */ }
+      }
+    }
+    userId ??= await userByCustomer(o.customer);
+    // amount_refunded is cumulative, so one row per charge, overwritten on each partial refund.
+    await db.from('stripe_ledger').upsert({
+      id: `refund_${o.id}`, user_id: userId, kind: 'refund', amount: -Number(o.amount_refunded ?? 0), currency: o.currency,
+      stripe_customer: o.customer, payment_intent: o.payment_intent ?? null, at,
+    }, { onConflict: 'id' });
+    return 'refund';
+  }
+  return 'ignored';
+}
+
+Deno.serve(async (req) => {
+  const key = req.headers.get('x-cron-key') ?? '';
+  if (!key || key !== (await cfg('cron_key'))) return json({ error: 'auth' }, 401);
+
+  // Overlap by 10 minutes: events can arrive slightly out of order; every write is idempotent.
+  const since = Math.max(Number(await cfg('stripe_cursor') ?? 0) - 600, Math.floor(Date.now() / 1000) - 29 * 86400);
+  const events: Ev[] = [];
+  let after: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const res = await stripe<{ data: Ev[]; has_more: boolean }>('GET', 'events', {
+      types: TYPES, created: { gte: since }, limit: 100, starting_after: after,
+    });
+    events.push(...res.data);
+    if (!res.has_more || !res.data.length) break;
+    after = res.data[res.data.length - 1].id;
+  }
+  events.sort((a, b) => a.created - b.created);
+
+  const out: Record<string, number> = {};
+  let newest = since + 600;
+  for (const ev of events) {
+    try {
+      const r = await handle(ev);
+      out[r] = (out[r] ?? 0) + 1;
+      newest = Math.max(newest, ev.created);
+    } catch (e) {
+      console.error('stripe-sync', ev.id, ev.type, e);
+      out.error = (out.error ?? 0) + 1;
+      break; // keep the cursor before the failure; retried next run
+    }
+  }
+  await db.from('push_config').upsert({ key: 'stripe_cursor', value: String(newest) }, { onConflict: 'key' });
+  return json({ events: events.length, ...out });
+});

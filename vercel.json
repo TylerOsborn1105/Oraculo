@@ -8,5 +8,18 @@
       "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw).*)",
       "destination": "/index.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "donacida.vercel.app"
+        }
+      ],
+      "destination": "https://donacida.app/:path*",
+      "permanent": true
+    }
   ]
 }

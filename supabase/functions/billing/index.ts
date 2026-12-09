@@ -9,12 +9,12 @@
 // one-time, no auto-renew) · special (one reading).
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { stripe, webStatus } from '../_shared/web.ts';
+import { grantCheckout, type Plan } from '../_shared/grant.ts';
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-type Plan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'questions3';
 
 const PRICES: Record<string, { currency: string; locale: string; amounts: Record<Plan, number>; names: Record<Plan, string> }> = {
   'pt-BR': {
@@ -50,7 +50,6 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
 };
 const DESCRIPTOR = 'DONA CIDA';
 const TRIAL_DAYS = 3;
-const PASS_DAYS: Partial<Record<Plan, number>> = { pass_month: 31, pass_year: 366, pass_year_offer: 366 };
 // Pix only exists for BRL; other markets get cards.
 const methodsFor = (currency: string) => (currency === 'brl' ? ['pix', 'card'] : ['card']);
 
@@ -140,7 +139,7 @@ Deno.serve(async (req) => {
     if (body.action === 'confirm') {
       if (!body.sessionId?.startsWith('cs_')) return json({ error: 'bad_request' }, 400);
       const s = await stripe<{
-        id: string; status: string; payment_status: string; customer: string | null; amount_total: number; currency: string;
+        id: string; status: string; payment_status: string; customer: string | null; amount_total: number; currency: string; payment_intent?: string | null;
         metadata: Record<string, string>; customer_details?: { email?: string };
         subscription?: { id: string; status: string; trial_end?: number; current_period_end?: number; items?: { data: { current_period_end?: number }[] } };
       }>('GET', `checkout/sessions/${body.sessionId}`, { expand: ['subscription'] });
@@ -150,34 +149,7 @@ Deno.serve(async (req) => {
         return json({ error: 'not_paid', ...(await webStatus(supabase, user.id)) }, 402);
       }
       const plan = s.metadata.plan as Plan;
-
-      // Idempotent: the session id is the primary key, so a repeat confirm changes nothing.
-      const { error: dup } = await supabase.from('web_purchases').insert({
-        session_id: s.id, user_id: user.id, plan, special_id: s.metadata.special_id || null, amount: s.amount_total, currency: s.currency,
-      });
-      const firstTime = !dup;
-
-      if (firstTime && (plan === 'monthly' || plan === 'yearly' || plan === 'yearly_offer') && s.subscription) {
-        const sub = s.subscription;
-        const end = sub.trial_end ?? sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
-        await supabase.from('web_entitlements').upsert({
-          user_id: user.id, email: s.customer_details?.email ?? null, stripe_customer: s.customer, stripe_subscription: sub.id,
-          premium_until: end ? new Date(end * 1000).toISOString() : null, updated_at: new Date().toISOString(),
-        });
-      }
-      if (firstTime && PASS_DAYS[plan]) {
-        const { data: ent } = await supabase.from('web_entitlements').select('premium_until').eq('user_id', user.id).maybeSingle();
-        const base = Math.max(Date.now(), ent?.premium_until ? new Date(ent.premium_until).getTime() : 0);
-        await supabase.from('web_entitlements').upsert({
-          user_id: user.id, email: s.customer_details?.email ?? null, stripe_customer: s.customer,
-          premium_until: new Date(base + PASS_DAYS[plan]! * 86400000).toISOString(), updated_at: new Date().toISOString(),
-        });
-      }
-      // Question pack: three extra questions on top of the free one.
-      if (firstTime && plan === 'questions3') {
-        const { data: prof } = await supabase.from('profiles').select('bonus_questions').eq('user_id', user.id).maybeSingle();
-        await supabase.from('profiles').update({ bonus_questions: (prof?.bonus_questions ?? 0) + 3 }).eq('user_id', user.id);
-      }
+      await grantCheckout(supabase, s);
       return json({ ok: true, plan, ...(await webStatus(supabase, user.id)) });
     }
 
