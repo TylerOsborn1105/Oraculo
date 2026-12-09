@@ -3,9 +3,29 @@
   "installCommand": "npm install",
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/robots.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/sitemap.xml",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/xml; charset=utf-8"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
-      "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw).*)",
+      "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ],
