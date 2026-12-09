@@ -213,7 +213,12 @@ export default function Paywall() {
             <Text style={styles.softClose}>{s.softClose}</Text>
           </Pressable>
           {/* Web purchases are tied to this browser; "restore" only means something on Google Play. */}
-          {Platform.OS !== 'web' ? <Button label={s.restore} variant="link" onPress={doRestore} disabled={busy} /> : null}
+          {Platform.OS !== 'web' ? <Button label={s.restore} variant="link" onPress={doRestore} disabled={busy} /> : (
+            // Paid in Instagram's browser, now in Safari or the home-screen app: restore by email in Settings.
+            <Pressable onPress={() => router.push('/settings')} accessibilityRole="button">
+              <Text style={styles.fine}>{market.id === 'es-MX' ? 'Ya pagué en otro navegador' : 'Já paguei em outro navegador'}</Text>
+            </Pressable>
+          )}
           <Text style={styles.fine}>
             <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.terms)}>{market.strings.settings.terms}</Text>
             {'  ·  '}

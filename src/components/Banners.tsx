@@ -7,6 +7,7 @@ import { cardByKey } from '@/decks';
 import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
 import { enablePush, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
 import { creatorRef, track } from '@/lib/track';
+import { getTransferCode } from '@/lib/webBilling';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 import { Body, Button, Heading } from './ui';
@@ -110,6 +111,11 @@ export function InstallSheet({ mode, visible, onClose }: { mode: InstallMode; vi
   const t = market.strings.install;
   const [copied, setCopied] = useState(false);
   const inApp = mode === 'inapp';
+  // Fetched ahead: iOS only lets the copy happen straight from the tap, not after a network wait.
+  const [transfer, setTransfer] = useState<string | null>(null);
+  useEffect(() => {
+    if (visible && inApp) getTransferCode().then(setTransfer);
+  }, [visible, inApp]);
   const steps = inApp ? t.inAppSteps : mode === 'ios' ? t.iosSteps : t.androidSteps;
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -129,8 +135,11 @@ export function InstallSheet({ mode, visible, onClose }: { mode: InstallMode; vi
               onPress={async () => {
                 try {
                   // Keep the creator's code on the link, so the move to the real browser stays attributed.
+                  // …and her transfer code, so what she bought here follows her (redeemed on arrival).
                   const c = creatorRef();
-                  await navigator.clipboard.writeText(window.location.origin + (c ? `/?c=${c}` : window.location.search));
+                  const q = new URLSearchParams(c ? { c } : Object.fromEntries(new URLSearchParams(window.location.search)));
+                  if (transfer) q.set('t', transfer);
+                  await navigator.clipboard.writeText(`${window.location.origin}/?${q.toString()}`);
                   setCopied(true);
                 } catch {
                   /* ignore */

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 // Web-only purchases through Stripe Checkout (handled by the `billing` edge function).
+import { Platform } from 'react-native';
 import { market } from '@/markets';
 import { ensureUser, supabase } from './supabase';
 import { track } from './track';
@@ -88,4 +89,56 @@ export async function openBillingPortal(): Promise<boolean> {
     /* no web subscription */
   }
   return false;
+}
+
+let codeCache: string | null = null;
+/** This account's private transfer code (moves Premium to another browser). */
+export async function getTransferCode(): Promise<string | null> {
+  try {
+    codeCache ??= (await call<{ code: string }>({ action: 'transfer_code' })).code;
+    return codeCache;
+  } catch {
+    return null;
+  }
+}
+
+/** Moves the purchases of the account that owns `code` onto this browser's account. */
+export async function redeemTransfer(code: string): Promise<{ ok: boolean; premium?: boolean; error?: string }> {
+  try {
+    const r = await call<WebStatus & { ok: boolean }>({ action: 'transfer_redeem', code });
+    if (r.ok) track('transfer_redeemed', { premium: r.premium });
+    return { ok: !!r.ok, premium: r.premium };
+  } catch (e) {
+    return { ok: false, error: await errorCode(e) };
+  }
+}
+
+const PENDING_KEY = 'transfer_pending_v1';
+/** The "open in browser" link carries ?t=<code>: remember it, redeem once the account is ready. */
+export async function captureTransferParam() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+  const q = new URLSearchParams(window.location.search);
+  const t = q.get('t');
+  if (!t || !/^[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}$/.test(t)) return;
+  await AsyncStorage.setItem(PENDING_KEY, t).catch(() => {});
+  q.delete('t');
+  const rest = q.toString();
+  window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
+}
+
+export async function redeemPendingTransfer(): Promise<boolean> {
+  const t = await AsyncStorage.getItem(PENDING_KEY).catch(() => null);
+  if (!t) return false;
+  const r = await redeemTransfer(t);
+  if (r.ok || r.error !== 'rate') await AsyncStorage.removeItem(PENDING_KEY).catch(() => {});
+  return r.ok;
+}
+
+async function errorCode(e: unknown): Promise<string> {
+  const ctx = (e as { context?: Response }).context;
+  try {
+    return (ctx && typeof ctx.json === 'function' && (await ctx.json())?.error) || 'error';
+  } catch {
+    return 'error';
+  }
 }
