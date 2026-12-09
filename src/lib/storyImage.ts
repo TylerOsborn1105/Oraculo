@@ -228,7 +228,7 @@ export async function makeStoryImage(opts: { cards: DrawnCard[]; text: string; q
 
       const n = cards.length;
       const gap = 24;
-      const cw = n === 1 ? 500 : n <= 3 ? 304 : 172;
+      const cw = n === 1 ? 500 : n <= 3 ? 286 : 168;
       const ch = cw * 1.68;
       let x = (W - (n * cw + (n - 1) * gap)) / 2;
       cards.forEach((card, i) => {
