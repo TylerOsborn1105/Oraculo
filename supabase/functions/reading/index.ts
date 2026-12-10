@@ -138,8 +138,9 @@ const END = '(?![\\p{L}])';
 const GENDERED_SRC = (
   [
     L + '(?:si|você|voce|ti|tú|tu) (?:mesm|mism)[oa]s?' + END,
-    L + '(?:sozinh|cansad|ansios|insegur|sobrecarregad|esgotad|frustrad|perdid|iludid|apegad|magoad|desconfiad|estancad|aburrid|desanimad|decepcionad|preocupad|nervios|confus|abandonad|exaust|desamparad|hart)[oa]s?' + END,
+    L + '(?:sozinh|cansad|ansios|insegur|sobrecarregad|esgotad|frustrad|perdid|iludid|apegad|magoad|desconfiad|estancad|aburrid|desanimad|decepcionad|preocupad|nervios|confus|abandonad|exaust|desamparad|hart|ancorad|parad|pres|aprisionad|travad|bloquead|solitari)[oa]s?' + END,
     L + '(?:estás|estas|te sientes|te sientas|eres|estar|sentirte|sentirse|te sentías|sientes) (?:muy |tan |medio |un poco )?(?:sol[oa]|cansad[oa]|hart[oa])' + END,
+    L + '(?:junt[oa]s|junt[oa](?! [comà])|(?:está|estar|estás|estava|ficou|fica|sente-se|sentir-se) (?:o |a )?(?:cansaço|cansancio|solidão|soledad|ansiedade|tristeza))' + END,
   ].join('|'));
 const GENDERED_ABOUT_USER = new RegExp(GENDERED_SRC, 'iu');
 const GENDERED_ALL = new RegExp(GENDERED_SRC, 'giu');
@@ -153,7 +154,7 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
   const system = `${m.persona}\n\n${RULES}\n\nSafety: ${m.crisis}\n\nAlways reply in ${m.language}.`;
   // For someone with no stated gender, repeat the rule right before the task, where it is least likely to be skipped.
   const genderCheck = who.includes('Grammatical gender: UNKNOWN')
-    ? '\n\nBefore you answer, check every sentence about the person: no gendered adjective or participle, no "sozinho/sozinha", "cansado/cansada", "sentir-se sozinho", "a si mesmo/mesma", "sola/solo", even if their question used one. Rewrite those parts with "você" / "tú" constructions.'
+    ? '\n\nBefore you answer, check every sentence about the person: no gendered adjective or participle, no "sozinho/sozinha", "cansado/cansada", "sentir-se sozinho", "a si mesmo/mesma", "sola/solo", even if their question used one. Rewrite those parts with "você" / "tú" constructions. Also avoid gendered words about yourself together with the person: say "vamos olhar essas cartas", never "vamos olhar juntas" or "juntos". And never put a noun straight after "está" as if it were an adjective ("Você está cansaço" is wrong): say "o cansaço pesa" or "esperar tanto cansa".'
     : '';
   const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}${genderCheck}`;
   const callClaude = async (messages: { role: 'user' | 'assistant'; content: string }[]): Promise<string> => {
@@ -200,7 +201,7 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
         const fixed = await callClaude([
           { role: 'user', content: user },
           { role: 'assistant', content: text },
-          { role: 'user', content: `Your draft used words that assume the person's gender: ${[...new Set(found.map((w) => w.trim()))].join(', ')}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person (use "você" / "tú" constructions, for example "de você" instead of "de si mesma", "solidão" instead of "sozinha"). Reply with the reading only.` },
+          { role: 'user', content: `Your draft used words that assume the person's gender: ${[...new Set(found.map((w) => w.trim()))].join(', ')}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person (use "você" / "tú" constructions, for example "de você" instead of "de si mesma", "solidão" instead of "sozinha", "vamos olhar essas cartas" instead of "vamos olhar juntas"). Never put a noun straight after "está" as if it were an adjective: "Você está cansaço de esperar" is wrong Portuguese; say "o cansaço de esperar já pesa" or "esperar tanto cansa". Reply with the reading only.` },
         ]);
         if (!GENDERED_ABOUT_USER.test(fixed)) return fixed;
         return fixed.length > 200 ? fixed : text;
