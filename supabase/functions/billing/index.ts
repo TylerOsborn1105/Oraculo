@@ -58,7 +58,18 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
 };
 // Card-statement suffix: "<account prefix>* DONA CIDA" in Brazil, "* DONA LUPE" in Mexico.
 // Latin letters only (Stripe rejects ñ and most punctuation). 5–22 characters.
+// One-time payments: sent as payment_intent_data.statement_descriptor_suffix (below).
 const DESCRIPTOR: Record<string, string> = { 'pt-BR': 'DONA CIDA', 'es-MX': 'DONA LUPE' };
+// Mexican subscriptions: Stripe prints a subscription charge with the statement_descriptor of the saved Product
+// (Checkout's price_data.product_data cannot carry one, and a subscription has no payment_intent_data).
+// These three live-mode Products are named "Doña Lupe Premium ..." with statement_descriptor DONA LUPE and
+// metadata market=es-MX. Brazil is not listed here, so its session is built exactly as before.
+// If Stripe ever rejects one of these ids, the session falls back to an inline product (name only).
+const MX_SUB_PRODUCTS: Partial<Record<Plan, string>> = {
+  monthly: 'prod_VmlIZXfvKdG4cy',
+  yearly: 'prod_VmlI3iVZUq22dq',
+  yearly_offer: 'prod_VmlIgOwpSzRTUu',
+};
 const TRIAL_DAYS = 3;
 // Pix only exists for BRL; other markets get cards.
 const methodsFor = (currency: string) => (currency === 'brl' ? ['pix', 'card'] : ['card']);
@@ -154,10 +165,10 @@ Deno.serve(async (req) => {
       const isSub = plan === 'monthly' || plan === 'yearly' || plan === 'yearly_offer';
       const metadata = { user_id: user.id, plan, special_id: body.specialId ?? '', market };
       const descriptor = DESCRIPTOR[market] ?? DESCRIPTOR['pt-BR'];
-      // Subscriptions have no payment_intent_data. The product statement_descriptor is what
-      // Stripe prints on those invoices. Set it only for Mexico so Brazil's request stays as it is.
-      const product: { name: string; statement_descriptor?: string } = { name: P.names[plan] };
-      if (isSub && market === 'es-MX') product.statement_descriptor = descriptor;
+      // Subscriptions have no payment_intent_data. Stripe prints the statement_descriptor of the saved Product
+      // on those invoices, so Mexico uses a saved Product (MX_SUB_PRODUCTS). Brazil keeps its inline product.
+      const product: { name: string } = { name: P.names[plan] };
+      const savedProduct = isSub && market === 'es-MX' ? MX_SUB_PRODUCTS[plan] : undefined;
 
       const params = {
         mode: isSub ? 'subscription' : 'payment',
@@ -172,7 +183,8 @@ Deno.serve(async (req) => {
             price_data: {
               currency: P.currency,
               unit_amount: P.amounts[plan],
-              product_data: product,
+              product_data: savedProduct ? undefined : product,
+              product: savedProduct,
               recurring: isSub ? { interval: plan === 'monthly' ? 'month' : 'year' } : undefined,
             },
           },
@@ -188,12 +200,12 @@ Deno.serve(async (req) => {
       try {
         session = await stripe('POST', 'checkout/sessions', params);
       } catch (e) {
-        // Never lose a sale over the bank-statement label.
-        if (!String(e).includes('statement_descriptor')) throw e;
+        // Never lose a sale over the bank-statement label (or a saved Mexican Product that Stripe rejects).
+        if (!savedProduct && !String(e).includes('statement_descriptor')) throw e;
         const line = params.line_items[0];
         session = await stripe('POST', 'checkout/sessions', {
           ...params,
-          line_items: [{ ...line, price_data: { ...line.price_data, product_data: { name: P.names[plan] } } }],
+          line_items: [{ ...line, price_data: { ...line.price_data, product: undefined, product_data: { name: P.names[plan] } } }],
           payment_intent_data: isSub ? undefined : { metadata },
         });
       }
