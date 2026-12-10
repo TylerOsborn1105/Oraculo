@@ -39,6 +39,15 @@
           "value": "application/xml; charset=utf-8"
         }
       ]
+    },
+    {
+      "source": "/cc8dbfbc454df8f8237602ef0ba173e7.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -63,7 +72,7 @@
       "destination": "/terminos-creadores.html"
     },
     {
-      "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw|fonts|boot-portrait|significado|robots\\.txt|sitemap\\.xml|privacidad|privacidade|terminos|termos|creadores|criadores|dona-).*)",
+      "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw|fonts|boot-portrait|significado|significados|robots\\.txt|sitemap\\.xml|privacidad|privacidade|terminos|termos|creadores|criadores|dona-|cc8dbfbc454df8f8237602ef0ba173e7\\.txt).*)",
       "destination": "/index.html"
     }
   ],

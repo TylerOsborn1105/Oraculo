@@ -1,0 +1,296 @@
+export const SWORDS = [
+  {
+    key: `swords_01`,
+    intro: `Una hoja recta del As de Espadas atraviesa la niebla y deja un solo claro: el hecho que ya no admite disfraz. Ese filo no invita a humillar a nadie. Sirve para que la verdad quede a la vista, sin aplauso y sin teatro de más.`,
+    geral: `Desde 1983 veo esa hoja salir de la nube y partir la niebla, y el pedido no ha cambiado: di la verdad completa sin ponerte por encima de quien escucha. El As de Espadas no convierte esa discusión en trofeo. Quita el vapor para que las dos miradas reconozcan el mismo hecho. Si el filo se usa para el ridículo, la nube se cierra y la claridad se vuelve función. Nombra lo ocurrido con la punta quieta y guarda el insulto que se antoja fácil. Así la conversación queda firme y la mesa no aplasta a nadie.`,
+    amor: `Cuando dos personas se hablan entre rodeos, la hoja corta la niebla y pide una frase honesta. Puedes platicar lo que hay sin convertir el hecho en un juicio contra tu pareja. El filo nombra lo ocurrido; no exhibe un defecto para ganar la noche. Si ese velo servía de escondite, este naipe la retira con cuidado: se dice lo que duele, se escucha la respuesta y la humillación se queda fuera. El corazón entiende mejor una verdad breve que un silencio bien decorado.`,
+    trabajo: `Hay juntas donde el vapor de los rumores tapa el dato, y la hoja que asoma de la nube pide ese dato en voz pareja. Recuerdas lo acordado y dejas el sarcasmo fuera. La verdad puede incomodar, y aun así no hace falta señalar a alguien para lucirte. Un corte limpio aclara el pendiente y reparte la responsabilidad. Si el ambiente está espeso, habla del hecho y no de la persona como blanco de la sala.`,
+    consejo: `Corta la niebla con la hoja quieta y no lastimes a quien escucha. Di una frase exacta, sin adorno cruel y sin testigos que te aplaudan. La verdad del As de Espadas cabe en pocas palabras; el espectáculo no le hace falta.`,
+    upright: `Sale la punta desde la nube y la niebla se abre en un pasillo derecho. En esta posición el As de Espadas favorece la palabra justa, el acuerdo que se puede repetir sin vergüenza y la decisión tomada con la mente despejada. Aquí se gana visibilidad, no un auditorio. Anota el hecho en una línea, dilo con voz pareja y deja espacio para la respuesta. La hoja recta no busca aplauso; busca que el asunto quede visible para seguir.`,
+    reversed: `Torcida dentro de la bruma, la hoja entrega la verdad a medias o la entrega como golpe. Hay confusión, un argumento usado para imponerse y una frase que lastima más de lo que aclara. También puede ser el dato que evitas porque te quita la excusa cómoda. Baja la punta, revisa si estás informando o castigando, y vuelve a hablar cuando la neblina ya no te sirva de cortina.`,
+    faqs: [
+      {
+        q: `¿Partir la bruma con el As de Espadas autoriza una verdad dicha para humillar?`,
+        a: `La hoja que parte el velo no da permiso de humillar. Puedes nombrar el hecho, el límite y lo que sigue, sin burla y sin público. Si al decirlo te colocas por encima de quien escucha, la frase todavía lleva veneno: cámbiala hasta que informe y no aplaste. La nube se abre para que el asunto se vea, no para una función a costa de alguien.`,
+      },
+      {
+        q: `¿Qué verdad señala el As de Espadas cuando el vapor está espeso?`,
+        a: `Señala el hecho que ya conoces y que la neblina ha tapado por comodidad. No es un secreto sacado de la cabeza ajena ni un final cerrado de la conversación. Es la idea concreta que, dicha con la hoja quieta, cambia el rumbo de lo que se habla. Elige una sola cosa, dila completa y deja hueco para la respuesta. Así la nube se abre y la mesa sigue en pie.`,
+      },
+    ],
+    description: `As de Espadas significado: la hoja corta la niebla y deja una verdad limpia, sin humillar ni cerrar de antemano el desenlace.`,
+  },
+  {
+    key: `swords_02`,
+    intro: `Con la venda puesta, el Dos de Espadas sostiene dos hojas cruzadas y deja la decisión sentada, sin inclinarse. El agua permanece detrás, ancha y quieta. Nadie te exige un salto a ciegas para siempre; el dibujo muestra que el empate también es una postura.`,
+    geral: `Cruzar dos espadas sobre el pecho, con la venda bien sujeta, es la pausa de quien no quiere ladearse todavía. Detrás, el agua marca un fondo que la figura no está mirando. El Dos de Espadas habla de una decisión detenida, de un dato que falta o de un miedo a soltar una de las dos opciones. Forzar el movimiento ahorita puede salir tan torpe como fingir que no hay elección. Mira qué te estás tapando con esa tela y qué dato, de verdad, todavía no llega junto a esa agua.`,
+    amor: `El vínculo a veces se sienta igual que esa figura: venda en los ojos, espadas cruzadas, y el agua del asunto a la espalda. Las dos personas evitan la frase que inclinaría la balanza. Puedes proponer una hora y un solo tema, sin exigir que el paño caiga en el acto. Si los filos siguen cruzados para proteger una paz frágil, nombra la paz y también el costo de no elegir. El dibujo no cierra la relación; la deja en un empate que conviene mirar.`,
+    trabajo: `Dos caminos laborales pueden dejarte con los ojos cubiertos y las hojas cruzadas, sin firma todavía. El agua detrás de la figura sugiere un contexto que la junta no ha puesto sobre la mesa: un plazo, un riesgo, una opinión que falta. Pide ese dato, compara despacio y permite que la decisión siga sentada hasta que veas lo suficiente. Elegir por presión, sin destaparte los ojos, suele gastar la confianza del equipo. Suelta un nudo: el del dato, no el del orgullo.`,
+    consejo: `No le arranques la venda de golpe. Baja una de las espadas cruzadas, mira el agua que quedó detrás y escucha al corazón antes de mover la decisión. Puede seguir sentada un momento, ya con los ojos un poco más claros.`,
+    upright: `Quietud útil: la venda sigue puesta y las dos hojas permanecen en cruz. El Dos de Espadas, así, describe una tregua para pensar, un acuerdo de no decidir hoy y una mente que se protege del ruido. El agua sigue a la espalda, presente aunque no se mire. Usa esa quietud para reunir un dato, no para esconder el tema. Cuando la información alcance, uno de los filos puede bajar sin drama.`,
+    reversed: `El paño ya se quedó de más y las espadas cruzadas ya no cuidan: estancan. La figura sigue de espaldas al agua y la decisión se maltrata de tanto estar sentada. Puede haber un dato que sí tienes y no quieres usar, o una elección hecha a escondidas mientras finges neutralidad. Revisa si el empate es prudencia o es miedo con buen porte. Esa agua detrás no se seca porque te niegues a voltear.`,
+    faqs: [
+      {
+        q: `¿El Dos de Espadas obliga a elegir con los ojos todavía tapados?`,
+        a: `Elegir con los ojos tapados no es la orden de este naipe. Las espadas cruzadas muestran una decisión que sigue sentada, y el agua detrás es lo que no se ha querido mirar. Si falta un dato real, pedirlo forma parte de la lámina. Si el dato ya está y el paño evita el peso de elegir, la pausa ya cumplió su turno. Voltear hacia esa agua, aunque sea un instante, cambia la calidad del empate.`,
+      },
+      {
+        q: `¿Qué hace el agua detrás de la figura en el Dos de Espadas?`,
+        a: `Esa agua detrás recuerda un fondo que la figura no enfrenta mientras sostiene las hojas cruzadas. No es una orden de hundirte ahí ni un desenlace que llega por sí mismo. La decisión sentada tiene espalda, y en esa espalda hay algo que cuenta. Date permiso de mirar sin tener que resolver el cruce entero en la misma tarde. El dibujo espera; no empuja el salto.`,
+      },
+    ],
+    description: `Dos de Espadas significado: venda, hojas cruzadas y una decisión quieta, con el agua detrás y sin salto a ciegas.`,
+  },
+  {
+    key: `swords_03`,
+    intro: `Cae la lluvia sobre tres hojas en el Tres de Espadas, y duele como duele una frase que ya no se puede desdecir. Esa agua del cielo es pena, separación o verdad amarga. El dibujo no describe un mal del pecho ni manda a nadie a urgencias.`,
+    geral: `Pinta el Tres de Espadas una pena con forma: tres filos y lluvia cerrada. Ese corazón atravesado es dolor de una palabra, de una ausencia o de una verdad que llegó tarde, no una enfermedad del órgano. Si el cuerpo asusta, se atiende con quien estudió medicina, lejos de esta mesa. Esa agua no deja hacerse el desentendido. Conviene llorar lo que es llanto, nombrar el hecho y no mudarte para siempre dentro de la herida. Las tres hojas piden cuidado y tiempo, no un espectáculo ni una culpa que dure años.`,
+    amor: `Una frase de pareja puede caer como esas tres hojas bajo el chaparrón: una ruptura dicha en voz alta, una ausencia que ya no se tapa, un desencuentro sin disfraz. No leas el naipe como condena de que el afecto se acaba para siempre. Lee la lluvia como el clima de hoy. La pena es del ánimo; no conviertas el dibujo en una alarma del cuerpo. Cuando el cielo afloje, puedes pedir una conversación sobria, y también puedes aceptar que algunas frases no se levantan del piso.`,
+    trabajo: `Un reproche en la oficina, un proyecto que se cae o una crítica que pega de más se parecen a estos tres filos bajo el agua. El Tres de Espadas no anuncia que el empleo desaparece ni que alguien planea dañarte. Muestra el golpe de una noticia y la necesidad de responder sin devolver el filo por orgullo. Deja constancia de lo dicho, pide la aclaración por escrito y espera a que el chaparrón baje antes del mensaje largo.`,
+    consejo: `Permite que la lluvia moje esos tres filos y no te exijas una sonrisa encima de la pena. Siente el dolor del ánimo, aparta la idea de un mal del pecho y habla cuando la frase ya no te apriete la garganta. El Tres de Espadas acompaña el duelo; no revisa el organismo.`,
+    upright: `Clavadas las tres hojas y cerrada la lluvia, la pena está en primer plano. La frase ya se dijo y el reconocimiento duele porque es exacto. No hay mal del órgano en este dibujo: hay duelo, decepción o una verdad que desarma. Conviene rodearte de alguien de confianza, bajar el ritmo y no tomar decisiones enormes mientras el agua tape el paisaje. Nombrar la herida con precisión ayuda más que minimizarla.`,
+    reversed: `Afloja el temporal y el trío sigue en el dibujo, aunque ya se puede hablar de retirar una hoja. La pena no se borra por voltear el naipe: se mueve. Puede empezar un perdón, una conversación que suaviza la frase, o la tentación de tragar el dolor para verte fuerte. Si retiras los filos antes de tiempo, el agua vuelve por dentro. Y si el cuerpo de verdad preocupa, esa revisión ocurre fuera de las cartas.`,
+    faqs: [
+      {
+        q: `¿El aguacero del Tres de Espadas habla de una enfermedad del pecho?`,
+        a: `El agua y las tres hojas hablan de pena, de una frase que hiere y de un duelo del ánimo. El centro lastimado del dibujo no es una alerta del cuerpo ni sustituye una consulta con quien atiende la salud. Si hay dolor físico o susto por el organismo, eso se ve en un consultorio. Aquí el naipe acompaña la tristeza de lo que se dijo o de lo que se perdió, y ahí se queda.`,
+      },
+      {
+        q: `¿Cómo se atraviesa el temporal del Tres de Espadas sin cerrarse del todo?`,
+        a: `Se atraviesa de a poco: se admite que esos tres filos duelen, se pide compañía sobria y se evita la decisión enorme mientras el cielo sigue cerrado. No tienes que perdonar hoy ni tienes que odiar para siempre. Escribe la frase que te pegó, distingue el hecho del insulto y guarda el mensaje airado para otro día. La pena tiene clima; no tiene por qué volverse tu nombre.`,
+      },
+    ],
+    description: `Tres de Espadas significado: tres hojas bajo la lluvia y pena de una frase, sin ser un mal del cuerpo ni del pecho.`,
+  },
+  {
+    key: `swords_04`,
+    intro: `Hay una figura en reposo en el Cuatro de Espadas, y varias hojas quietas sobre el muro, como una tregua colgada para que la mente baje la guardia. No es una cama de hospital ni un aviso de enfermedad. Es descanso del pensamiento, un alto en la discusión.`,
+    geral: `Fuera de las manos quedan las espadas del muro, y la figura acostada pide una pausa de verdad: dormir, callar, dejar el argumento en la pared hasta mañana. El Cuatro de Espadas no predice un ingreso a una clínica ni un mal que se incuba. Si el cuerpo pide revisión, se la das a quien corresponde; el dibujo se queda en la tregua mental. He visto a mucha gente confundir reposo con alarma, y esta lámina no va por ahí. Recupera aire, baja la velocidad de las ideas y vuelve cuando puedas pensar sin filo en la lengua.`,
+    amor: `Después de discutir, el reposo de esa figura y las espadas colgadas en el muro piden no resolverlo todo esta noche. Un silencio acordado puede ser cariño, siempre que no sea castigo. Digan hasta cuándo descansan del tema y qué queda pendiente al volver. El Cuatro de Espadas no apaga el afecto para siempre; le da a la mente un rato sin ataque. Cuando retomen, que las hojas sigan en la pared y la voz salga más baja.`,
+    trabajo: `Cuando la cabeza zumba tras una entrega, la figura recostada recomienda parar, con las espadas del muro como pendientes que pueden esperar. El Cuatro de Espadas no dice que pierdes el puesto por descansar, ni describe una baja por enfermedad. Avisa que retomas con la mente clara y no contestes el mensaje difícil desde el agotamiento. Reorganiza lo urgente. La tregua también forma parte de un oficio bien llevado.`,
+    consejo: `Recuéstate un poquito, como la figura del dibujo, y deja las espadas en el muro. La tregua del Cuatro de Espadas no es hospital: es permiso para que la mente suelte el filo antes de volver a hablar.`,
+    upright: `Ordenadas en el muro, las hojas dejan a la figura en un reposo elegido. El Cuatro de Espadas apoya el alto voluntario, el sueño que baja la irritación y la decisión de no contestar todavía. El corazón de quien discute puede esperar en silencio. Usa estas horas para callar de verdad, no para rumiar con los ojos cerrados. Al levantarte, las espadas siguen en la pared: toma una sola y deja las otras colgadas.`,
+    reversed: `Levantarse del reposo antes de tiempo devuelve las espadas del muro a la mano, por inquietud. La pausa se rompe, el descanso se siente culpable o, al revés, se alarga hasta volverse huida. El Cuatro de Espadas en esta posición no anuncia una recaída de salud; avisa que la tregua mental está mal medida. O te niegas el alto que ya mereces, o te escondes en las ideas para no retomar la conversación. Ajusta: ni martirio ni desaparición.`,
+    faqs: [
+      {
+        q: `¿El reposo del Cuatro de Espadas anuncia hospital o enfermedad?`,
+        a: `El reposo de la figura y las espadas quietas en el muro hablan de una tregua para la mente, de sueño y de bajar una discusión. No hay en el dibujo una clínica, un quirófano ni un mal escondido. Si de verdad te sientes mal del cuerpo, ve con quien atiende la salud y no uses el naipe como consulta. Aquí se pide que el pensamiento descanse antes de volver a hablar.`,
+      },
+      {
+        q: `¿Cuánto dejan las espadas en el muro según el Cuatro de Espadas?`,
+        a: `El tiempo justo para que la mente suelte el filo, no una fuga sin fecha. La figura en reposo marca un alto claro: avisas que paras, descansas y regresas. Si el silencio se vuelve castigo hacia tu pareja o hacia tu equipo, la tregua ya se torció. Retoma con una sola hoja, la del tema más pequeño, y deja las otras en la pared hasta que la voz salga sin prisa de imponerse.`,
+      },
+    ],
+    description: `Cuatro de Espadas significado: figura en reposo y hojas en el muro, tregua de la mente y no un aviso de hospital.`,
+  },
+  {
+    key: `swords_05`,
+    intro: `Alguien junta del suelo las espadas en el Cinco de Espadas, mientras las otras figuras se van de espaldas, sin ganas de seguir el pleito. La victoria se ve llena de filos y vacía de compañía. No leas aquí una derrota tuya ya escrita: lee el costo de ganar sin nadie al lado.`,
+    geral: `Fíjate en el modo de recoger esas hojas caídas: hay prisa por quedarse con la razón. El Cinco de Espadas muestra un triunfo hueco, de esos en que la frase última es tuya y la sala se vacía. Las figuras que caminan lejos no traen una derrota con tu nombre; muestran lo que ocurre cuando el filo le gana al vínculo. A veces recoges, a veces te alejas, y las dos posturas se pueden mirar sin condena eterna. Nomás no confundas tener las espadas con tener la razón completa.`,
+    amor: `La última palabra en pareja puede dejarte con todas las espadas del suelo en los brazos y con la otra persona ya caminando lejos. El Cinco de Espadas dibuja ese gane que humilla, no un destino en el que el vínculo se pierde sí o sí. Si puedes, suelta un filo, reconoce la frase de más y acércate sin seguir el pleito. El corazón no se queda donde solamente se coleccionan victorias. Quedarte con menos hojas a veces salva la conversación que el orgullo estaba vaciando.`,
+    trabajo: `Un equipo se vacía en el pasillo cuando alguien se queda con las espadas del piso después de la junta, y los demás ya van de salida. El Cinco de Espadas señala un crédito tomado de más, una corrección dicha para lucirse o un punto ganado a cambio de la colaboración. No trae tu derrota firmada ni un puesto que se esfuma por arte del dibujo. Mira quién se aleja de la conversación. Devuelve una hoja: el reconocimiento, el dato, el espacio.`,
+    consejo: `Voltea, antes de alzar la última espada del suelo, hacia quien ya camina lejos. Si la victoria del Cinco de Espadas se queda hueca, di una frase que devuelva dignidad y quédate con menos filos en la mano.`,
+    upright: `Los brazos ocupados de filos ajenos casi no dejan sonreír, y al fondo hay figuras que se alejan. En esta posición el Cinco de Espadas pone el foco en el gane vacío: se impuso un criterio, la frase salió cortante y el resto prefiere irse. Sirve para darte cuenta a tiempo. Puedes parar el recuento, ofrecer una disculpa por el tono y reconstruir la charla sin exigir la razón en el acto. Ni ganar el punto ni perderlo es el único camino dibujado.`,
+    reversed: `Devolver las espadas recogidas del piso cambia el aire del Cinco de Espadas. Puede haber arrepentimiento, una disculpa que alcanza o el cansancio de pelear para quedar arriba. Las figuras que se iban a veces se detienen si bajas el tono. También cabe el resentimiento, del lado que se fue y del lado que se quedó con los filos. Revisa si estás devolviendo las hojas de verdad o si esperas que vuelvan para seguir la disputa.`,
+    faqs: [
+      {
+        q: `¿Juntar las espadas del suelo, en el Cinco de Espadas, anuncia una derrota tuya?`,
+        a: `Juntar espadas de la tierra, con otras figuras ya de espaldas, es un triunfo sin compañía, no un letrero de derrota con tu nombre. Puede tocarte recoger los filos o caminar lejos, y ninguno de los dos papeles está escrito como final fijo. Mira el costo de la última palabra y decide si quieres seguir cargando esas hojas o devolver una para que la gente pueda quedarse.`,
+      },
+      {
+        q: `¿Qué conviene hacer con las espadas caídas en el suelo del Cinco de Espadas?`,
+        a: `No hace falta alzarlas todas del piso para probar que ganaste. Deja ahí la frase que sobró, reconoce el tono y acércate a quien se aleja si todavía hay conversación posible. El naipe muestra un gane hueco para que lo veas, no para que lo repitas con más filo. Si la otra persona necesita distancia, respétala sin perseguirla con las hojas en la mano. Quedarte con menos puede ser la victoria que sí vale.`,
+      },
+    ],
+    description: `Cinco de Espadas significado: filos recogidos del suelo y figuras que se alejan; un gane hueco, no una derrota escrita.`,
+  },
+  {
+    key: `swords_06`,
+    intro: `Suelta amarras la barca del Seis de Espadas y deja la orilla agitada, con las hojas viajando adentro, rumbo a un agua más quieta. Llevo viendo esta travesía desde 1983 y no la leo como destierro firmado. Es un paso: cambias de un clima duro a otro más llevadero.`,
+    geral: `Atrás queda la orilla con el agua todavía movida, y la proa apunta a la zona mansa. En la barca van figuras recogidas, sin discurso, y las espadas viajan como asuntos que aún no se resuelven pero ya cambiaron de lugar. El Seis de Espadas habla de tránsito, de una mudanza de ánimo, de salir de una conversación que ya no daba aire. No es condena a irte para siempre ni noticia de que el otro lado resuelve la vida. Es permiso de cruzar. Elige qué filos suben contigo y cuáles se quedan en el borde bravo.`,
+    amor: `A veces el vínculo necesita que la barca se separe un trecho de la orilla donde todo era pleito. El Seis de Espadas no sentencia un amor desterrado. Muestra un traslado: menos ruido, otra ribera, palabras más escasas mientras el agua se calma. Puedes platicar el viaje sin convertirlo en abandono. Digan si es una pausa con retorno, una mudanza en compañía o una distancia breve para bajar la marea. El corazón cabe en el bote si nadie lo empuja fuera como castigo.`,
+    trabajo: `Mudar de proyecto, de área o de ciudad de trabajo se parece a esta lancha que deja la ribera difícil. Las espadas a bordo son pendientes que viajan contigo, no trofeos. El Seis de Espadas no asegura el puesto nuevo ni te expulsa del actual como destino. Habla de un tránsito consciente: documentas, avisas y cruzas hacia un agua laboral más quieta. Si te quedas en el borde bravo por orgullo, la lancha sigue siendo opción, no orden. Preparar el paso también cuida el oficio.`,
+    consejo: `Sube a la barca con pocas espadas y una dirección clara hacia el agua mansa. Deja en la orilla agitada el discurso que ya no necesitas cargar. No llames exilio a un paso del Seis de Espadas que tú eliges.`,
+    upright: `Lejos ya de la orilla movida, el agua de adelante se ve más lisa y las hojas dentro de la barca viajan en silencio. El Seis de Espadas acompaña un traslado a tiempo: hay tristeza por lo que queda atrás y alivio por el rumbo. Durante la travesía esos filos no se usan para pelear. Conviene aceptar ayuda de quien conduce, hablar poco y guardar energía. Llegar a mejor agua es una dirección, no un contrato cerrado.`,
+    reversed: `Da vueltas la lancha cerca de la ribera agitada, y el agua mansa se ve lejos. El Seis de Espadas, en esta posición, muestra un tránsito atorado: quieres irte y no sueltas el pleito, o cambiaste de lugar y te llevaste la misma tormenta en la cabeza. No es un exilio que se cumple por inercia. Revisa si las espadas de a bordo son demasiadas, si alguien empuja el viaje sin tu acuerdo, o si el miedo al borde nuevo te regresa al ruido.`,
+    faqs: [
+      {
+        q: `¿La lancha del Seis de Espadas condena a un exilio sin retorno?`,
+        a: `Ningún destierro va firmado en esta lancha. Deja una ribera agitada y busca agua más quieta: es paso, mudanza de clima, tránsito. Puedes volver a ciertos vínculos cuando el agua lo permita, o seguir de largo si esa ribera ya hacía daño. El dibujo no cierra un puerto feliz ni una expulsión eterna. Elige qué espadas viajan contigo y di, con palabras sobrias, hacia dónde vas y por cuánto tiempo.`,
+      },
+      {
+        q: `¿Qué se queda en el borde al cruzar con el Seis de Espadas?`,
+        a: `Se queda el ruido que ya no cabe en el bote: la discusión circular, el reproche que se repite, la prisa por resolver todo antes de soltar amarras. Las espadas que suben son pocos asuntos abiertos, no todo el arsenal del conflicto. El borde agitado permanece como paisaje, no como sentencia. Si algo importante debe decirse, dilo antes de que la proa tome el agua mansa, y dilo breve.`,
+      },
+    ],
+    description: `Seis de Espadas significado: la barca deja la orilla agitada hacia agua más quieta; es paso, no un exilio firmado.`,
+  },
+  {
+    key: `swords_07`,
+    intro: `De puntitas se va una figura en el Siete de Espadas, con los brazos llenos de hojas y la mirada vuelta atrás. Puede ser estrategia, un plan discreto o algo que no está del todo dicho. El dibujo no te cuelga una culpa: te pide mirar cómo sales y qué dejas clavado.`,
+    geral: `Mal caben esas espadas contra el pecho, y por eso la figura apura el paso de puntitas. El Siete de Espadas habla de tacto, de mover una idea sin anunciarla en la plaza, y también de una omisión que puede volver incómoda. Ahorita conviene separar la prudencia del recorte de la verdad. Preparar en silencio una conversación difícil puede ser sabio. Llevarte el dato completo para que nadie pueda responder ya es otra escena, y se nota sin necesidad de insultos. Mira cuántas hojas te caben con honestidad.`,
+    amor: `Hay mensajes que no se mandan, planes que se arman a solas y verdades a medias para evitar una noche dura: la figura se los lleva de puntillas, espadas en los brazos. El Siete de Espadas no declara que le quitaste el cariño a tu pareja. Pregunta si hay un acuerdo que se está esquivando. Si la estrategia protege a alguien vulnerable, explica al menos el marco. Si esconde un doble discurso, los filos que dejas atrás marcan el hueco. Mejor una frase incompleta y franca que una salida elegante y falsa.`,
+    trabajo: `Proteger un proyecto puede verse en esa figura con el montón de espadas en los brazos: anticipas una objeción o preparas el argumento para el momento justo. El Siete de Espadas pide revisar el método. Estrategia es elegir la hora y el tono. Otra cosa es ocultar un riesgo o salir de la junta con los acuerdos bajo el brazo y sin dejar copia. Comparte lo esencial, deja dos hojas visibles y camina un tramo de frente. El dibujo corrige el rumbo sin ponerte un apodo.`,
+    consejo: `Cuenta las hojas que llevas en los brazos y deja en el suelo las que corresponden a la conversación común. Si el paso de puntitas del Siete de Espadas es estrategia, que sea claro en lo esencial. Si es recorte de la verdad, endereza la salida.`,
+    upright: `Ingenio en los pasos queditos: hay un plan, un atajo mental, una manera de no entrar de frente a una sala hostil, con el manojo de espadas bien sujeto. El Siete de Espadas puede ser diplomacia, reserva útil o una salida oportuna. Aun así, voltear atrás muestra que la conciencia no está del todo en paz. Quédate con la astucia y suelta la parte que no podrías contar en voz alta.`,
+    reversed: `Se le cae el manojo y la figura ya no puede seguir de puntillas. El Siete de Espadas muestra entonces el cansancio de la estrategia torcida, una confesión a medias o el alivio de devolver piezas. Puede que el hueco se note, o que te canses de cargar verdades recortadas. Lo que se dice de frente le ahorra al corazón el peso de lo escondido. Camina un trecho sin guardar el plan a la espalda.`,
+    faqs: [
+      {
+        q: `¿Salir de puntillas en el Siete de Espadas declara deshonestidad de quien consulta?`,
+        a: `Ese paso de puntillas, con varias espadas en los brazos, puede ser estrategia, cálculo del momento o una parte de la verdad que todavía no se pone en la mesa. No es una etiqueta sobre tu carácter ni una falta ya firmada. Revisa el acto concreto: qué omites, a quién le falta un dato y si podrías decirlo sin perder la prudencia. La astucia cabe; el engaño sostenido ya no cabe en el mismo paso.`,
+      },
+      {
+        q: `¿Dónde se separan la estrategia y el ocultamiento si el Siete de Espadas se va a hurtadillas?`,
+        a: `La estrategia elige momento y tono, y deja visibles las espadas que la otra persona necesita ver. El ocultamiento es irte de puntillas con el dato completo bajo el brazo para que nadie alcance a responder. En el dibujo, las hojas que se quedan clavadas marcan ese hueco. Si tu plan sobrevive a contarlo en una frase clara, se parece a táctica. Si solamente funciona en la sombra, conviene regresarlo a la mesa.`,
+      },
+    ],
+    description: `Siete de Espadas significado: alguien se va de puntitas con hojas en los brazos; táctica o verdad a medias, sin culpa colgada.`,
+  },
+  {
+    key: `swords_08`,
+    intro: `Vendada y con lazos, la figura del Ocho de Espadas permanece de pie entre charcos, rodeada de hojas que parecen una cerca. La trampa se siente cerrada y, en parte, es un nudo que sí se puede aflojar. No es una cárcel de ladrillo ni una condena de juez.`,
+    geral: `Los charcos mojan los pies y la venda tapa el paisaje, así que todo se siente más cerrado de lo que el dibujo muestra. El Ocho de Espadas habla de una idea que ata: una frase que te repites, un miedo a la opinión, un acuerdo que ya no revisas. Las espadas están hincadas, no empuñadas por una multitud. Hay espacio entre ellas. Un poquito de movimiento cambia el mapa. Esto no anuncia un encierro material; anuncia una cerca de la mente, y esa cerca tiene huecos.`,
+    amor: `Temas prohibidos en el vínculo se parecen a estos lazos y a esta venda: caminas entre charcos de lo que no se puede decir. Las espadas alrededor marcan límites que a veces puso el miedo y no la otra persona. El Ocho de Espadas no convierte la relación en una prisión. Pregunta cuál nudo es tuyo y cuál es una regla que sí se puede conversar. Si hay control que hace daño, buscar apoyo concreto importa más que interpretar el naipe. El corazón se afloja cuando una mano, aunque sea la tuya, prueba que la cuerda cede.`,
+    trabajo: `Miedo a proponer, a cambiar de encargo o a decir que la tarea no cabe: así está la figura vendada entre el lodo del Ocho de Espadas. Las hojas hincadas parecen reglas de la oficina, y algunas lo son, pero no todas están soldadas. El dibujo no predice que ese puesto sea una trampa para siempre. Identifica qué regla es real, cuál es rumor y cuál es un lazo que aprietas por no querer molestar. Pide la instrucción por escrito y saca un pie del charco.`,
+    consejo: `Afloja un nudo aunque el charco siga frío y el paño no caiga de inmediato. En el Ocho de Espadas la salida empieza por notar que las espadas tienen espacios. Esos lazos no son una celda, por más que la mente los apriete.`,
+    upright: `Los lazos se ven flojos en los brazos y los charcos no cubren a la figura, aunque la venda siga en los ojos. El Ocho de Espadas muestra una limitación que se siente total y que, mirada con calma, tiene rendijas. Las hojas forman un corral, no un muro sellado. Acepta que hay miedo, pide ayuda para ver el hueco y da un paso pequeño. Aquí la salida no llega de un portazo; llega de aflojar lo que sí alcanzas.`,
+    reversed: `Cede un nudo y la venda se corre un poco, aunque los charcos sigan en el piso. El Ocho de Espadas habla de una salida que ya empezó, o de la negativa a ver que la cerca era más idea que barrote. Puede costar admitir que una parte del lazo la apretó una historia repetida. También puede haber alivio y enojo por el tiempo perdido. Usa el nuevo ángulo para salir del círculo de espadas, no para instalarte en el reproche.`,
+    faqs: [
+      {
+        q: `¿Las cuerdas del Ocho de Espadas anuncian una cárcel de verdad?`,
+        a: `Esos lazos, el paño y el lodo no anuncian una cárcel ni una pena legal. Describen una trampa de percepción: te sientes sin salida y el dibujo muestra que los nudos pueden aflojarse. Las espadas dejan huecos. Si existe peligro real, violencia o un encierro impuesto por otra persona, pide ayuda concreta fuera de la lectura. El naipe habla de la mente que se ata, no de un calabozo de piedra.`,
+      },
+      {
+        q: `¿Quién aprieta las cuerdas de la figura en el Ocho de Espadas?`,
+        a: `A veces los aprieta el miedo propio, a veces una regla de fuera, y muchas veces las dos cosas se mezclan alrededor del lodo. La venda impide ver qué nudo cede primero. No se trata de echarte toda la culpa ni de negar la presión externa. Prueba con un solo lazo, el que alcanzas, y pide a alguien de confianza que te señale el hueco entre las espadas. Ahí empieza el movimiento.`,
+      },
+    ],
+    description: `Ocho de Espadas significado: figura vendada y atada entre charcos y hojas; la trampa es mental y el nudo sí cede.`,
+  },
+  {
+    key: `swords_09`,
+    intro: `No llega el sueño: en el Nueve de Espadas una figura se incorpora en la cama, con nueve hojas alineadas en el muro. La mente da vueltas y no suelta. Esa preocupación es el símbolo. La salud, si de verdad urge, le toca a una persona profesionista, no a estas cartas.`,
+    geral: `Alineadas en el muro, las nueve hojas no son un estudio de tu cabeza ni un nombre de enfermedad. Son el dibujo de la preocupación que no deja dormir: la frase de mañana, el recuerdo, el escenario peor. El Nueve de Espadas acompaña ese desvelo y no sustituye a quien hizo la carrera para cuidar la salud del ánimo. Yo no le pongo etiqueta clínica a una noche en vela. Nomás no le pidas al naipe que decida sobre tu salud. Si la madrugada se pone insoportable, busca esa ayuda en serio y deja las espadas en la pared.`,
+    amor: `La discusión regresa en la oscuridad: la cama del desvelo y las nueve espadas del muro pueden ser el mensaje que no llega, o el miedo a perder el vínculo. El Nueve de Espadas no declara el afecto condenado ni convierte la preocupación en una enfermedad. Es la mente que ensaya tragedias a medianoche. No mandes la frase larga a esa hora. Anótala, espera la luz y habla de día, cuando las hojas se vean menos enormes. Pedir compañía cuenta, sin exigir que otra persona te resuelva la noche.`,
+    trabajo: `Antes de una evaluación, la cama se llena de errores posibles y las nueve hojas del muro parecen pruebas en tu contra. El Nueve de Espadas no anuncia un fracaso laboral ni describe un cuadro de salud. De día puedes revisar el pendiente, pedir un segundo par de ojos y separar el hecho del escenario catastrófico. Deja el correo sin enviar mientras sea de noche. La mente cansada fabrica filos que la luz de la oficina desmonta.`,
+    consejo: `Si no logras dormir, deja las nueve espadas en el muro y no las bajes a la almohada. En el Nueve de Espadas la preocupación es símbolo, y la salud se atiende con quien tiene oficio para eso. Escribe lo que te quita el sueño y ciérralo hasta que haya luz.`,
+    upright: `Manos en la cara, nueve filos arriba, la figura sigue despierta en la cama y la oscuridad agranda cada idea. El Nueve de Espadas muestra la preocupación en su punto más ruidoso: la mente no suelta y las ideas se presentan como hechos. No es un dictamen de salud. Es una noche difícil. Baja la luz de las pantallas, anota tres cosas reales y una inventada para distinguirlas, y busca ayuda de quien atiende el ánimo si este desvelo ya es costumbre.`,
+    reversed: `Cede la oscuridad un poco y alguna de las nueve espadas del muro pierde filo cuando entra la claridad. Puede marcarse el fin de una racha de desvelo, o el riesgo de minimizar una preocupación que sí merece conversación de día. El corazón sigue agitado al dejar la cama, y aun así ya hay rendija. No declares por tu cuenta que todo era invento o que todo es grave. Si el ánimo viene sufriendo, acude con quien trabaja eso de oficio.`,
+    faqs: [
+      {
+        q: `¿El desvelo del Nueve de Espadas nombra ansiedad o depresión?`,
+        a: `Las nueve hojas del muro y la figura despierta en la cama son el símbolo de la preocupación que no deja dormir. No ponen nombre de enfermedad ni reemplazan a una persona profesionista de la salud. Si el desvelo, la tristeza o el miedo ya estorban tus días, busca esa atención con seriedad y no una lectura. Aquí se habla de la mente que exagera en la madrugada, y de esperar la luz antes de actuar.`,
+      },
+      {
+        q: `¿Qué alivia la vigilia que muestra el Nueve de Espadas?`,
+        a: `Alivia dejar las nueve espadas en el muro hasta que amanezca, en vez de bajarlas a la cama. Anota la preocupación, separa el hecho de la película y no tomes la decisión grande en la oscuridad. Si quieres compañía, pídela sin exigir que te resuelvan la noche. Cuando esto se repite hasta lastimar el día, la ayuda que corresponde es la de quien atiende la salud. El símbolo señala el insomnio de las ideas.`,
+      },
+    ],
+    description: `Nueve de Espadas significado: desvelo y nueve hojas en el muro; la preocupación es símbolo y la salud pide profesionista.`,
+  },
+  {
+    key: `swords_10`,
+    intro: `Boca abajo queda la figura del Diez de Espadas, con diez hojas marcando el final oscuro de un ciclo, mientras en el horizonte ya entra una franja de luz. Eso es un cierre. Nadie pierde la vida porque este naipe aparezca en la mesa.`,
+    geral: `Hay que decirlo sin rodeos, delante de esa espalda y de esas diez espadas: el Diez de Espadas no anuncia la muerte de nadie. Anuncia que una historia, una discusión o una forma de pensar llegó a su límite. El cielo sigue negro de un lado y claro en el horizonte, así que el final trae madrugada incluida. El corazón entiende duelo de ciclo, decepción, rendición de un pleito, no un presagio. Puedes lamentar lo que termina y mirar esa luz baja sin exigir que todo se arregle hoy.`,
+    amor: `Un cierre afectivo puede sentirse absoluto: la figura boca abajo, las diez espadas, la frase final, el cansancio de insistir. El horizonte claro recuerda que una etapa puede terminar sin volverse tragedia de vida o muerte. No leas el adiós dibujado como si alguien fuera a fallecer, ni como si estuviera prohibido volver a querer. Si el vínculo sigue y solamente se acaba una etapa de pleito, dilo así. Si el adiós es real, que sea sobrio, sin añadir filos a los que ya están.`,
+    trabajo: `Un capítulo laboral queda boca abajo cuando un proyecto, un puesto o una manera de trabajar ya no da más, y las diez espadas marcan ese tope. El Diez de Espadas no dice que te corren al día siguiente ni que el oficio se acaba para siempre. Mira la luz del horizonte: hay papeles que cerrar, una entrega que soltar, un estilo de discutir que ya no sirve. Haz el cierre con orden y no arrastres el mismo conflicto al siguiente escritorio.`,
+    consejo: `Levanta la vista al horizonte, donde la luz empieza, y reconoce el final que ya está en la espalda de la figura. El Diez de Espadas cierra un ciclo. No firmes con él la muerte de nadie; firma el fin de una historia que ya no camina.`,
+    upright: `Clareando la madrugada, con la figura boca abajo y las diez hojas visibles, el ciclo se ve terminado. El Diez de Espadas pide aceptar el fondo: dejar de revivir la misma discusión y no buscar una hoja más para explicar el dolor. La oscuridad del cielo es el duelo; la franja clara es la continuidad de los días. Haz un cierre concreto, pequeño y digno. La franja clara ya está en el dibujo, aunque la figura siga boca abajo.`,
+    reversed: `Intenta levantarse la figura con las diez espadas todavía encima, y la madrugada se mira con duda. Puede haber resistencia a soltar un final, una recaída en el mismo pleito o el primer movimiento después del fondo. No conviertas esa duda en un augurio de muerte. Pregunta qué ciclo insistes en no cerrar y qué luz estás ignorando por lealtad a la herida. Levantarse no borra lo vivido; impide que el final se vuelva residencia.`,
+    faqs: [
+      {
+        q: `¿La figura boca abajo del Diez de Espadas es un presagio de muerte?`,
+        a: `Esas diez espadas sobre la figura boca abajo no son un presagio de muerte ni anuncian que alguien fallezca. Marcan el fin oscuro de un ciclo: un pleito, una etapa, una forma de pensar. En la madrugada ya hay luz, y esa luz es parte del dibujo. Si el miedo es por la salud de una persona, acude a quien atiende el cuerpo y no a una carta. Aquí caben los cierres dolorosos de la vida diaria, jamás un augurio funerario.`,
+      },
+      {
+        q: `¿Qué es la franja de luz del alba en el Diez de Espadas?`,
+        a: `Es la madrugada que ya viene en el mismo dibujo donde la figura está boca abajo. No dice que el dolor se esfuma ni que el ciclo se reabre como si nada hubiera pasado. Muestra que el final oscuro no ocupa todo el cielo: hay un borde claro. Usa esa franja para un acto pequeño de cierre y un plan modesto. Diez espadas bastan; no hace falta leerlas como tumba.`,
+      },
+    ],
+    description: `Diez de Espadas significado: figura boca abajo, diez filos y luz en el horizonte; cierre de ciclo, no presagio de muerte.`,
+  },
+  {
+    key: `swords_11`,
+    intro: `Alerta va la Sota de Espadas: una figura joven sostiene la espada en alto y el cuerpo pronto para girar. Trae una idea recién afilada. Esa idea puede volverse una pregunta útil o un chisme que corre más rápido que la verdad. Tú eliges el uso antes de soltarla.`,
+    geral: `Nada la distrae: la figura joven observa el viento, el gesto, la frase a medio decir, con la espada todavía en alto. La Sota de Espadas es curiosidad mental, un mensaje, una sospecha que aún no es conclusión. El riesgo está en repetir lo visto sin comprobarlo. Una pregunta directa limpia el aire; el comentario de pasillo lo ensucia. Nomás porque el filo está levantado no tienes que cortar la reputación de nadie. Verifica un dato y, si hablas, que sea una pregunta que se pueda responder de frente.`,
+    amor: `Un mensaje analizado de más, una duda que quieres preguntar o un chisme de grupo metido en la pareja: así se asoma la figura joven, espada en alto. La Sota de Espadas no entrega los pensamientos ajenos ya traducidos ni convierte una sospecha en hecho. Si algo te picó, pregunta con el filo bajo y con una sola duda. Escucha la respuesta completa antes de contárselo a alguien más. La vigilancia se vuelve control cuando la idea sale a pasear sin permiso.`,
+    trabajo: `Una observación aguda en la junta, espada de la figura joven en alto, puede ser un error en el documento, un riesgo o la pregunta que la sala evita. La Sota de Espadas sirve si hablas con precisión y con respeto. Se tuerce si conviertes el hallazgo en murmuración de pasillo o en un correo copiado para lucirte. Lleva el dato a quien debe oírlo y deja la historia sin adornos. La curiosidad profesional pregunta; el chisme busca audiencia.`,
+    consejo: `Convierte la idea en una pregunta concreta antes de alzar más la espada, y detenla si solamente busca público. Cuida el corazón de quien sería el tema del chisme. La Sota de Espadas mira bien; que también sepa callar a tiempo.`,
+    upright: `Espada en alto y mirada de lado, la figura joven atiende al movimiento sin distraerse. La Sota de Espadas favorece la pregunta inteligente, el aprendizaje rápido y una vigilancia que quiere entender, no destruir. Hay mensaje, hay curiosidad, hay una verdad chica pidiendo forma. Úsala para aclarar, para estudiar, para decir lo que notaste con limpieza. Si la frase te emociona porque armaría revuelo, todavía le falta madurez.`,
+    reversed: `La mirada se entretiene y la espada de la figura joven ya no investiga: difunde. La Sota de Espadas muestra entonces chisme, ideas a medias o una pregunta usada como trampa. También puede ser el miedo a hablar claro y la costumbre de insinuar. Baja el filo, borra el comentario que sobra y quédate con un dato que puedas verificar. La curiosidad sigue siendo válida; el espectáculo de la sospecha no.`,
+    faqs: [
+      {
+        q: `¿La figura joven de la Sota de Espadas trae chisme o pregunta honesta?`,
+        a: `Con la espada en alto, esa figura joven trae las dos semillas y no decide por ti. Si la idea se comprueba y se dice de frente, es pregunta. Si se cuenta en otro cuarto para ver el efecto, es chisme. Mira a quién incluyes, si darías la cara al repetirla y si la persona aludida podría responder. La vigilancia del naipe protege la verdad cuando no busca audiencia.`,
+      },
+      {
+        q: `¿Cómo mira la Sota de Espadas sin lastimar con la espada en alto?`,
+        a: `Observa, anota y pregunta una sola cosa, con la espada firme y lejos de la garganta ajena. La figura joven ve detalles; eso no le da derecho a publicar cada detalle. Verifica, elige el oído correcto y acepta que algunas observaciones se quedan en tu cuaderno. Así la idea crece como claridad y no como rumor. La agudeza sin cuidado corta de más, aunque haya empezado con buena vista.`,
+      },
+    ],
+    description: `Sota de Espadas significado: figura joven y alerta, espada en alto; la idea puede ser pregunta clara o volverse chisme.`,
+  },
+  {
+    key: `swords_12`,
+    intro: `Entra en carga el Caballero de Espadas, con el caballo lanzado y la hoja por delante, y las palabras llegan igual: demasiado pronto y demasiado filosas. Hay verdad en el impulso y también hay corte de más. Conviene oír el viento de esa carrera antes de repetirla.`,
+    geral: `Esa carrera no pide permiso: el aire se mueve y la espada ya está en la conversación antes de que el pensamiento aterrice. El Caballero de Espadas es mensaje urgente, defensa rápida, claridad que no sabe esperar. Ahorita el riesgo es hablar para ganar la velocidad, no para que te entiendan. Puedes tener razón en el fondo y herir por la prisa. Deja que la frase dé una vuelta en la boca y suelta solamente lo que sigue siendo cierto cuando el caballo ya no corre.`,
+    amor: `Estalla la discusión por un mensaje, un tono o una demora, y entra la carga del caballo con la espada al frente. El Caballero de Espadas no decreta que el vínculo se rompe por una noche de filos. Muestra palabras que llegan antes de la ternura. Si ya soltaste la frase, puedes volver con una más lenta, sin exigir que olviden el corte. El corazón se protege cuando la velocidad baja y la idea se dice completa. Pide una pausa breve antes de la siguiente carrera.`,
+    trabajo: `El correo inmediato tiene la misma carga: el Caballero de Espadas objeta a mitad de la junta y cierra el tema con la espada por delante. A veces desbloquea; a veces deja cortes que después cuestan días. No anuncia que la rapidez te vuelva imprescindible ni que un tropiezo de tono te saque del oficio. Di el punto, ofrece el dato y calla el remate sarcástico. Si el asunto es delicado, guarda el borrador hasta que la montura respire.`,
+    consejo: `Detén un instante la carga del Caballero de Espadas: la hoja ya iba demasiado al frente. Quita una palabra, baja la voz y deja que la verdad llegue rápida, sí, pero no con el caballo a ciegas.`,
+    upright: `El caballo abre camino y la espada va primero entre el aire movido. El Caballero de Espadas apoya el mensaje que sí urge, la defensa de una idea y la valentía de no dar más vueltas. La velocidad ayuda cuando hay un hecho claro y un límite que poner. Di una sola cosa, con filo y con respeto, y no arrastres tres reclamos en la misma carrera. Quien habla así puede avanzar la conversación si no confunde prisa con profundidad.`,
+    reversed: `Pierde dirección la carrera y la espada golpea ramas que no eran el tema. El Caballero de Espadas muestra palabras de más, enojo que llega antes que el dato, o una prisa tan grande que la verdad se queda a medio camino, detrás de la montura. También puede ser el freno brusco: callas por miedo a tu propio filo. Escribe, espera, y manda la frase que todavía te parece justa cuando la carga respira.`,
+    faqs: [
+      {
+        q: `¿La carga del Caballero de Espadas pide hablar todavía más rápido?`,
+        a: `Más prisa no es la orden. La montura lanzada y la espada por delante muestran un mensaje que ya viene demasiado pronto y demasiado afilado. Si hay urgencia real, di el hecho y el límite, y detén el galope. Si solamente hay impulso, guarda la frase. La claridad de este naipe corta una confusión cuando hace falta, y estorba cuando corta a quien todavía no alcanzaba a responder.`,
+      },
+      {
+        q: `¿Cómo se frena la carga del Caballero de Espadas sin perder la verdad?`,
+        a: `Se frena en la boca, no en el hecho. Deja que la montura baje el paso, quita el adjetivo que hiere y conserva la idea central que la espada quería defender. Puedes decirlo hoy, con menos filo, o decirlo dentro de un rato, cuando la carrera ya no te dicte el tono. La verdad no se evapora por esperar un momento. Se vuelve más usable cuando alguien puede oírla sin cubrirse.`,
+      },
+    ],
+    description: `Caballero de Espadas significado: la carga del caballo y la espada al frente, con palabras demasiado rápidas y afiladas.`,
+  },
+  {
+    key: `swords_13`,
+    intro: `Ojos claros y un límite puesto: así mira la Reina de Espadas donde otros preferían niebla. Su honestidad puede parecer fría a quien quería un relato suave. La espada marca la frontera. La conversación, aun así, no tiene por qué volverse desprecio.`,
+    geral: `No busca pelea esa mirada: busca el contorno exacto de las cosas. La Reina de Espadas corta la niebla con una frase sobria y sostiene la espada como frontera. Hay quien siente frío porque esperaba consuelo borroso, y el frío aquí es precisión. Se puede platicar desde esa claridad, siempre que no se pidan mentiras pequeñas para quedar bien. El corazón de esta reina no está cancelado: discrimina. Di el límite, explica el porqué y deja la palabra con una rendija.`,
+    amor: `Un acuerdo que se puede decir sin niebla es lo que piden esos ojos claros en la Reina de Espadas: qué sí, qué no, qué ya no se negocia. Esa honestidad puede sentirse fría si venías de promesas vagas. No es falta de afecto por decreto. Es un límite que cuida a las dos personas. Habla sin burla y ofrece tu propia frontera con la misma limpieza. La mano que no golpea puede seguir cerca aunque la frase sea firme.`,
+    trabajo: `Criterio que no sigue el rumor: la Reina de Espadas, espada en alto y ojos despejados, señala el error sin espectáculo y sostiene un límite profesional. No te vuelve la persona dura de la oficina por arte del naipe, ni te entrega un ascenso por hablar directo. Úsala para un estándar claro, un no bien dicho y una crítica que se pueda usar. Si buscas ser la voz más filosa de la sala, la bruma vuelve en forma de resentimiento.`,
+    consejo: `Di el límite sin niebla y con la mirada clara de la Reina de Espadas, sin burla y sin cerrar la mano. La honestidad puede sonar fría; que no suene cruel. Una frase sobria, con la espada quieta, basta para que la frontera se entienda.`,
+    upright: `Permanece abierta la mano de la Reina mientras la otra sostiene la espada, y los ojos siguen claros. Esa apertura importa: el límite está puesto y aun así hay espacio para hablar. La niebla no entra, y el desprecio tampoco tiene por qué entrar. Puedes decir que no, explicar el criterio y escuchar la réplica sin soltar la frontera. La frialdad que algunos ven es limpieza. Usa la espada para ver el contorno, no para castigar a quien se acerca con una duda legítima.`,
+    reversed: `Se cierra la mano y los ojos claros se vuelven juicio sin escucha: la espada ya no marca un límite, hiela la sala. La Reina de Espadas puede mostrarse distante de más, sarcástica, o tan herida que usa la honestidad como muro. También puede ocurrir lo contrario: tragas el límite por miedo a que el tono se oiga frío y la bruma regresa. Recupera la mano abierta. Di el límite en una frase y pregunta otra, para que la claridad no se quede sola.`,
+    faqs: [
+      {
+        q: `¿Los ojos claros de la Reina de Espadas son frialdad sin afecto?`,
+        a: `Esos ojos claros y esa espada marcan un límite, y a quien quería un velo la honestidad le sabe fría. En la figura al derecho la mano sigue abierta, señal de que la conversación cabe. Puedes ser preciso y seguir disponible. El problema empieza cuando la frase correcta se usa para humillar, o cuando, por miedo al tono frío, dejas de decir el límite. La reina del dibujo enseña borde, no un destierro del afecto.`,
+      },
+      {
+        q: `¿Cómo se pone un límite al modo de la Reina de Espadas?`,
+        a: `Con una frase corta, la espada quieta y la mano disponible para escuchar después. Nombra qué no sigue, por qué, y qué sí puedes ofrecer, sin un velo de disculpas que anule el límite. El corte de la Reina va contra la confusión, no contra la dignidad de quien tienes enfrente. Si notas que disfrutas el filo, reescribe. La claridad madura se reconoce porque la otra persona puede responder.`,
+      },
+    ],
+    description: `Reina de Espadas significado: ojos claros y un límite; al derecho la mano sigue abierta, con honestidad que puede parecer fría.`,
+  },
+  {
+    key: `swords_14`,
+    intro: `Hoja firme y juicio en orden: el Rey de Espadas ejerce una autoridad de la mente, separa hechos y deja el criterio limpio. Si esa espada se usa para ganar en vez de para ver, la misma figura se vuelve severa. El puesto no disculpa el filo vanidoso.`,
+    geral: `Desde el trono no se grita: se define. El Rey de Espadas representa criterio, ética del pensamiento y la capacidad de decidir con la cabeza despejada cuando todos opinan a la vez. Su espada marca un estándar. La severidad aparece cuando el estándar se vuelve trofeo y la conversación se vuelve tribunal para lucirse. Puedes ocupar esa silla un rato: escucha el expediente completo, separa rumor de dato y explica la razón. Lo digo desde 1983, con la espada quieta en la imagen: ver primero, y no usar el filo como premio.`,
+    amor: `Reglas parejas en el vínculo: el Rey de Espadas pide un juicio limpio sobre lo que sí pasó, no una sentencia para quedar arriba. La espada ayuda a poner horarios de conversación y acuerdos que se cumplen. Se pone severa si la usas para llevar el marcador de culpas. Escucha la versión completa, reconoce tu parte y decide con la mente, sin teatro de tribunal. Hace falta un criterio que las dos personas entiendan y puedan volver a revisar sin humillación.`,
+    trabajo: `Análisis antes del decreto: la espada recta del Rey de Espadas favorece políticas claras, prioridades dichas y un no con razones. No reparte ascensos ni castigos como destino. Pide que quien decide explique el criterio y lo aplique parejo. Si bajas el filo para ganar la junta, estás en la versión severa. Devuelve la espada a la función de ver: datos, consecuencias, opciones. Un poquito de contexto humano cabe en un juicio intelectual sin volverlo confuso.`,
+    consejo: `Pregunta, antes de bajar la espada del Rey de Espadas, si estás viendo o si estás ganando. Si es lo segundo, guarda el juicio. Si es lo primero, dilo limpio, breve y con razones que otra persona pueda seguir sin perder la cara.`,
+    upright: `La espada permanece derecha y el rostro del Rey no busca aplauso. El juicio viene ordenado: principio, hecho, consecuencia. El corazón puede estar presente sin mandar en la sentencia, y la mente sostiene el peso. Esta posición favorece mediaciones, reglas claras y la palabra de quien ya pensó el asunto. Explica tu criterio, admite el límite de lo que sabes y deja una puerta para un dato nuevo. La autoridad se nota porque aclara la sala.`,
+    reversed: `El trono se enfría cuando el filo busca ganar, aunque la frase suene elegante. El Rey de Espadas muestra severidad, terquedad mental, un juicio con datos a medias o el silencio de quien tiene criterio y no lo usa. También cabe el abuso de la razón: citar, corregir y no escuchar. Vuelve la espada a su oficio, que es ver. Pide un dato que te contradiga. Si no puedes repetir la postura ajena con justicia, el juicio todavía está a medio formar.`,
+    faqs: [
+      {
+        q: `¿El Rey de Espadas autoriza un juicio severo con tal de ganar?`,
+        a: `Ver con la espada no es cobrar una victoria. El Rey de Espadas sostiene un criterio parejo, no un marcador. La severidad llega cuando el filo se usa como trofeo y la otra persona queda sin derecho a matiz. Un juicio limpio se puede explicar, se puede revisar y no necesita humillar. Si tu frase funciona cuando alguien pierde la cara, todavía es competencia, no autoridad de la mente.`,
+      },
+      {
+        q: `¿Cómo se reconoce el juicio limpio del Rey de Espadas?`,
+        a: `Se reconoce porque la espada ordena ideas y no decora un triunfo. Hay hechos separados de rumores, razones que otra persona puede seguir y espacio para un dato nuevo. El rey del dibujo no necesita alzar la voz para que el criterio se entienda. Si después de hablar la sala ve más claro y nadie quedó de trofeo, el filo cumplió. Si quedó el gusto de haber ganado, la espada se desvió.`,
+      },
+    ],
+    description: `Rey de Espadas significado: autoridad de la mente y un juicio limpio; la espada se vuelve severa si busca ganar y no ver.`,
+  },
+];
