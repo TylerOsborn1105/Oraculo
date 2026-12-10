@@ -400,10 +400,27 @@ function writePage(rel, html) {
   writeFileSync(file, html);
 }
 
+function cardBlurb(name, gitana) {
+  const where = gitana ? 'en la Baraja Gitana' : 'en el tarot';
+  const text = `Qué significa ${name} ${where}: su sentido general, en el amor, en el trabajo y el consejo de Doña Lupe. Saca tu carta del día gratis.`;
+  if (text.length > 154) throw new Error(`blurb for ${name} is ${text.length} chars`);
+  return text;
+}
+
+const HUB_BLURBS = {
+  index: 'Qué significan las cartas del Tarot y de la Baraja Gitana: su sentido, en el amor, en el trabajo y el consejo de Doña Lupe.',
+  tarot: 'Qué significan las 78 cartas del Tarot: sentido general, al derecho y al revés, en el amor, en el trabajo y el consejo de Doña Lupe.',
+  gitana: 'Qué significan las 36 cartas de la Baraja Gitana: su sentido general, en el amor, en el trabajo y el consejo de Doña Lupe.',
+};
+for (const [id, text] of Object.entries(HUB_BLURBS)) {
+  if (text.length > 154) throw new Error(`hub blurb ${id} is ${text.length} chars`);
+}
+
 function renderCard(key, index, order) {
   const copy = COPY[key];
   const name = NAMES[key];
   const gitana = key.startsWith('cigano_');
+  const description = cardBlurb(name, gitana);
   const deckLabel = gitana ? 'Baraja Gitana' : 'Tarot';
   const deckHref = gitana ? '/significados/baraja-gitana' : '/significados/tarot';
   const path = cardPath(key);
@@ -468,14 +485,14 @@ ${footer()}`;
 
   const html = shell({
     title,
-    description: copy.description,
+    description,
     canonical,
     image: img,
     imageAlt: alt,
     jsonLd: {
       '@context': 'https://schema.org',
       '@graph': [
-        articleLd({ headline: h1, description: copy.description, canonical, image: img }),
+        articleLd({ headline: h1, description, canonical, image: img }),
         faqLd(copy.faqs),
       ],
     },
@@ -587,8 +604,7 @@ function main() {
     rel: 'baraja-gitana',
     h1: 'Significado de las 36 cartas de la Baraja Gitana',
     title: 'Baraja Gitana: significado de las 36 cartas | Doña Lupe',
-    description:
-      'Significado de las 36 cartas de la Baraja Gitana: amor, trabajo, consejo y combinaciones, en la voz de Doña Lupe, sin promesas.',
+    description: HUB_BLURBS.gitana,
     intro:
       'La Baraja Gitana de mi mesa es de 36 cartas. En México las llamamos así: el Jinete, el Trébol, el Barco, la Casa, y de ahí hasta la Cruz. Son símbolos cortos, de conversación. Una sola carta ya alcanza para un recado. Dos juntas cambian la frase. En cada página te digo cómo la leo en el amor, en el trabajo y en el consejo, más tres combinaciones que veo seguido. Sirve para pensarlo. No sirve para sentenciar a nadie.',
     crumbsHtml: `<p class="crumb"><a data-home href="/">Inicio</a> · <a href="/significados">Significados</a> · Baraja Gitana</p>`,
@@ -600,8 +616,7 @@ function main() {
     rel: 'tarot',
     h1: 'Significado de las 78 cartas de Tarot',
     title: 'Tarot: significado de las 78 cartas | Doña Lupe',
-    description:
-      'Significado de las 78 cartas de Tarot, mayores y menores, al derecho y al revés, en el amor, el trabajo y el consejo de Doña Lupe.',
+    description: HUB_BLURBS.tarot,
     intro:
       'Este Tarot es el de 78: 22 arcanos mayores, del Loco al Mundo, y 56 menores repartidos en Bastos, Copas, Espadas y Oros. La carta al derecho enseña la energía que tiene camino. La invertida enseña el mismo dibujo cuando se traba, se exagera o hay que mirarlo de reojo. Invertida no quiere decir desgracia. Quiere decir que el símbolo pide otro trato. Aquí están todas, en el orden del mazo.',
     crumbsHtml: `<p class="crumb"><a data-home href="/">Inicio</a> · <a href="/significados">Significados</a> · Tarot</p>`,
@@ -620,8 +635,7 @@ function main() {
     rel: '',
     h1: 'Significado de las cartas',
     title: 'Significado de las cartas de Tarot y Baraja Gitana | Doña Lupe',
-    description:
-      'Significado de las cartas de Tarot y Baraja Gitana con Doña Lupe: 78 cartas de Tarot y 36 de la gitana, en español de México.',
+    description: HUB_BLURBS.index,
     intro:
       'Si llegaste buscando qué quiere decir una carta, siéntate. Aquí tengo una página por cada carta que uso: las 78 del Tarot y las 36 de la Baraja Gitana. No es un diccionario frío. Es como te lo platicaría en la mesa, con el café todavía caliente, sin prometerte el final. Escoge la baraja. Cuando ya quieras tu propia tirada, la lectura gratis está en el botón.',
     crumbsHtml: `<p class="crumb"><a data-home href="/">Inicio</a> · Significados</p>`,

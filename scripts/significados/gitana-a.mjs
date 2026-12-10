@@ -3,9 +3,9 @@ export const GITANA_A = [
     key: 'cigano_01',
     intro: `El Jinete entra con polvo todavía pegado a las patas del caballo. Desde 1983 miro esta figura cuando un recado apura: noticia, visita o movimiento que se cuenta en días, nunca en estaciones. Alguien se acerca o el aviso ya viene por el tramo corto.`,
     geral: `El caballo del Jinete no cruza un mar; cruza la calle, el pueblo, el trecho que se anda pronto. Por eso hablo de noticias que llegan en unos días, de una persona que toca el timbre y de un trámite que por fin camina. La bota marca prisa, no un ciclo de cosecha. Si traes un pendiente quieto, esta figura lo empuja hacia la puerta. El contenido puede salir alegre o seco: el jinete no pinta el tono, pinta la velocidad. Ten a la mano lo que quieras contestar, porque te lo van a pedir antes de que cambie la semana.`,
-    amor: `Si hay pareja, el caballo acorta la espera entre dos personas. Puede entrar una visita que hacía falta, un mensaje que rompe el silencio o alguien que se anima a dejarse ver. El polvo del camino dice que el encuentro cabe en la semana, no en un traslado de meses. Si el trato estaba tibio, llega un recado que obliga a hablar claro y pronto, con las botas todavía en el zaguán.`,
-    trabajo: `Del lado del oficio, el caballo trae un aviso que no espera al viernes lejano: una llamada, un encargo, alguien en el pasillo con una hoja en la mano. El Jinete acelera entregas, citas y cambios de un día para otro. No construye una carrera de años. Si tienes una propuesta detenida, mándala mientras el animal sigue en marcha y deja listos los datos que te pueden pedir de sopetón.`,
-    consejo: `No voltees el teléfono boca abajo. El caballo del jinete ya viene y el recado cabe en este puñado de días. Atiende la puerta, contesta con frases cortas y deja la maleta grande guardada: ahorita no toca un viaje de temporada.`,
+    amor: `Si hay pareja, el jinete acorta la espera entre dos personas. Puede entrar una visita que hacía falta, un mensaje que rompe el silencio o alguien que se anima a dejarse ver. El polvo del camino dice que el encuentro cabe en la semana, no en un traslado de meses. Si el trato estaba tibio, llega un recado que obliga a hablar claro y pronto, con las botas todavía en el zaguán.`,
+    trabajo: `Del lado del oficio, esta figura trae un aviso que no espera al viernes lejano: una llamada, un encargo, alguien en el pasillo con una hoja en la mano. El Jinete acelera entregas, citas y cambios de un día para otro. No construye una carrera de años. Si tienes una propuesta detenida, mándala mientras el animal sigue en marcha y deja listos los datos que te pueden pedir de sopetón.`,
+    consejo: `No voltees el teléfono boca abajo. El jinete ya viene y el recado cabe en este puñado de días. Atiende la puerta, contesta con frases cortas y deja la maleta grande guardada: ahorita no toca un viaje de temporada.`,
     combos: [
       {
         key: 'cigano_27',
@@ -13,11 +13,11 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_24',
-        text: `El Jinete al lado de El Corazón acerca un afecto con prisa. La visita trae sentimiento, o la noticia le aprieta el pecho a quien abre la puerta. El caballo no da largas y esta pareja marca que el recado importa en lo íntimo. Conviene no responder en caliente: llega pronto y pesa.`,
+        text: `El Jinete al lado de El Corazón acerca un afecto con prisa. La visita trae sentimiento, o la noticia le aprieta el pecho a quien abre la puerta. El jinete no da largas y esta pareja marca que el recado importa en lo íntimo. Conviene no responder en caliente: llega pronto y pesa.`,
       },
       {
         key: 'cigano_10',
-        text: `La Guadaña cruzada con El Jinete corta mientras el caballo todavía corre. Llega una noticia que separa: un aviso que parte un plan, un plazo que se cierra de golpe, una visita que obliga a decidir ese mismo día. Lee una hoja veloz sobre un asunto que ya no puede seguir igual.`,
+        text: `La Guadaña cruzada con El Jinete corta mientras el jinete todavía corre. Llega una noticia que separa: un aviso que parte un plan, un plazo que se cierra de golpe, una visita que obliga a decidir ese mismo día. Lee una hoja veloz sobre un asunto que ya no puede seguir igual.`,
       },
     ],
     faqs: [
@@ -36,13 +36,13 @@ export const GITANA_A = [
     key: 'cigano_02',
     intro: `Tres hojas verdes, chicas, fáciles de pisar sin verlas: así cae El Trébol. Es un poquito de suerte, una abertura que dura poco, un sí breve. No es premio gordo ni una racha que te cambie el año. Es el hueco por donde algo pequeño puede colarse.`,
     geral: `El Trébol crece a ras del suelo y se marchita si lo dejas secar. En la lectura eso se vuelve una oportunidad corta: un hueco en la agenda, un detalle a favor, una coincidencia que conviene usar hoy o mañana. He visto a gente esperar un golpe de fortuna enorme y estas tres hojas nunca fueron eso. Es una puerta entreabierta, no la bóveda. Si sale, aprovecha lo modesto: una llamada que sí contestan, un permiso chico, un hallazgo de poco peso y mucho alivio. Cuando el verde se cierra, la abertura también se cierra.`,
-    amor: `El trébol en el afecto es un detalle que abre la tarde: un recado amable, una cita que por fin se acomoda, un gesto verde y breve. No te entrega una historia de años en tres hojas. Sirve para retomar el trato con algo ligero, para una disculpa corta, para aceptar una invitación sencilla. Si esperabas una declaración enorme, baja el tamaño: la suerte de esta carta cabe en una hora bien usada.`,
-    trabajo: `La mesa de trabajo recibe tres hojas verdes y un sí de poco alcance. Te aprueban una parte, no el proyecto completo; te ofrecen un turno extra, no el puesto soñado. El Trébol ayuda si actúas mientras el verde sigue fresco. Manda el correo concreto, pide el favor preciso, toma la hora que te alcanzan. No sueltes tu lugar porque viste una racha: es un empujón chico y pasajero.`,
-    consejo: `Disfrútalo, corazón, mientras las tres hojas siguen verdes. Usa la abertura hoy, pide lo concreto y no estires el trébol hasta volverlo una fortuna. Lo pequeño, bien tomado, alcanza para este rato.`,
+    amor: `El trébol en el afecto es un detalle que abre la tarde: un recado amable, una cita que por fin se acomoda, un gesto verde y breve. No te entrega una historia de años en este trébol. Sirve para retomar el trato con algo ligero, para una disculpa corta, para aceptar una invitación sencilla. Si esperabas una declaración enorme, baja el tamaño: la suerte de esta carta cabe en una hora bien usada.`,
+    trabajo: `La mesa de trabajo recibe un trébol chico y un sí de poco alcance. Te aprueban una parte, no el proyecto completo; te ofrecen un turno extra, no el puesto soñado. El Trébol ayuda si actúas mientras el verde sigue fresco. Manda el correo concreto, pide el favor preciso, toma la hora que te alcanzan. No sueltes tu lugar porque viste una racha: es un empujón chico y pasajero.`,
+    consejo: `Disfrútalo, corazón, mientras el trébol siga verde. Usa la abertura hoy, pide lo concreto y no estires el trébol hasta volverlo una fortuna. Lo pequeño, bien tomado, alcanza para este rato.`,
     combos: [
       {
         key: 'cigano_31',
-        text: `El Sol y El Trébol encienden las tres hojas por un rato, no por una vida. Juntos dan una claridad chica: un sí que se ve, una oportunidad modesta bajo luz caliente. No es la lotería ni un premio mayor. Aprovecha el brillo mientras el trébol no se seque y el sol siga encima de ese asunto pequeño.`,
+        text: `El Sol y El Trébol encienden el trébol por un rato, no por una vida. Juntos dan una claridad chica: un sí que se ve, una oportunidad modesta bajo luz caliente. No es la lotería ni un premio mayor. Aprovecha el brillo mientras el trébol no se seque y el sol siga encima de ese asunto pequeño.`,
       },
       {
         key: 'cigano_23',
@@ -50,7 +50,7 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_33',
-        text: `La Llave con El Trébol abre una cerradura pequeña y por poco tiempo. No es la puerta principal de la casa; es un candado modesto que cede hoy. El trébol pone la suerte breve y la llave le da forma: un permiso, un acceso, un sí concreto. Gira la llave mientras las hojas sigan frescas.`,
+        text: `La Llave con El Trébol abre una cerradura pequeña y por poco tiempo. No es la puerta principal de la casa; es un candado modesto que cede hoy. El trébol pone la suerte breve y la llave le da forma: un permiso, un acceso, un sí concreto. Gira la llave mientras el trébol siga fresco.`,
       },
     ],
     faqs: [
@@ -71,7 +71,7 @@ export const GITANA_A = [
     geral: `El casco del Barco avanza, pero el agua no se cruza en una tarde. Puede ser un viaje, un envío, un trámite entre dos lugares o una persona que está lejos y tarda en asomarse al muelle. También hay comercio: algo cambia de manos a través de la distancia, un encargo, un acuerdo con quien no vive en tu calle. El horizonte importa más que el zaguán. Prepara papeles, tiempos y paciencia. El barco sí llega, aunque desde el puerto la otra orilla todavía se vea chica y el viento no sople parejo todos los días.`,
     amor: `Si la distancia pesa, corazón, el barco la pone sobre la mesa: una pareja con agua de por medio, un viaje que separa un tiempo o un trato que no cabe en la misma ciudad. No es pelea por sí mismo; es lejanía que hay que cruzar. A veces conviene ir, a veces conviene mandar algo con la carga y esperar el puerto. El casco no promete reencuentro para mañana. Promete que el tema es de travesía.`,
     trabajo: `Oficio y comercio se suben al barco: envíos, clientes de otra parte, traslados, una venta que sale del barrio. El Barco no es un recado de pasillo; es carga que zarpa y tarda en volver con respuesta. Revisa rutas, plazos y lo que metes en la bodega. Si solamente querías un sí de hoy, esta vela te pide mirar más lejos y con más calma, con el muelle ordenado antes de soltar la cuerda.`,
-    consejo: `No midas el barco con el reloj de un recado urgente. Arregla el muelle: papeles, fechas y lo que vas a cruzar. La vela trabaja mejor cuando sabes a qué orilla vas y qué llevas bien amarrado en la cubierta.`,
+    consejo: `No midas el barco con el reloj de un recado urgente. Arregla el muelle: papeles, fechas y lo que vas a cruzar. La vela trabaja mejor cuando sabes a qué costa vas y qué llevas bien amarrado en la cubierta.`,
     combos: [
       {
         key: 'cigano_35',
@@ -79,7 +79,7 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_04',
-        text: `El Barco frente a La Casa separa el techo de la orilla que sigue. Puede ser una salida desde el hogar, un comercio que toca a la familia o alguien que vive bajo tu tejado y tiene que cruzar. Las tejas y la vela juntas piden preparar la puerta: quién se queda, qué se lleva y cuándo vuelve el casco al muelle.`,
+        text: `El Barco frente a La Casa separa el techo de la orilla que sigue. Puede ser una salida desde el hogar, un comercio que toca a la familia o alguien que vive bajo tu tejado y tiene que cruzar. Las tejas y la vela juntas piden preparar la puerta: quién se queda, qué se lleva y cuándo vuelve el casco al puerto.`,
       },
       {
         key: 'cigano_06',
@@ -108,7 +108,7 @@ export const GITANA_A = [
     combos: [
       {
         key: 'cigano_17',
-        text: `La Cigüeña sobre La Casa mueve el nido sin pedirte que leas un embarazo en las tejas. Juntas hablan de un cambio en el hogar: una mejora, una mudanza, un reacomodo de quienes viven ahí. El ave trae movimiento y el techo dice que el cambio toca a la familia. Prepara cajas o arreglos, no una conclusión sobre gestación.`,
+        text: `La Cigüeña sobre La Casa mueve el nido sin pedirte que leas un embarazo en las tejas. Juntas hablan de un cambio en el hogar: una mejora, una mudanza, un reacomodo de quienes viven ahí. El ave trae movimiento y el tejado dice que el cambio toca a la familia. Prepara cajas o arreglos, no una conclusión sobre gestación.`,
       },
       {
         key: 'cigano_28',
@@ -116,7 +116,7 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_23',
-        text: `Los Ratones dentro de La Casa roen lo que parecía quieto. El techo sigue, pero hay desgaste chico: una fuga de gasto, un objeto que desaparece, un estrés que come la despensa o el sueño. No es un derrumbe. Es picadura doméstica. Revisa cajones, cuentas del hogar y el rincón donde el ratón hace ruido de noche.`,
+        text: `Los Ratones dentro de La Casa roen lo que parecía quieto. La casa sigue, pero hay desgaste chico: una fuga de gasto, un objeto que desaparece, un estrés que come la despensa o el sueño. No es un derrumbe. Es picadura doméstica. Revisa cajones, cuentas del hogar y el rincón donde el ratón hace ruido de noche.`,
       },
     ],
     faqs: [
@@ -134,28 +134,28 @@ export const GITANA_A = [
   {
     key: 'cigano_05',
     intro: `El Árbol no brotó ayer. El tronco, los anillos y las raíces hablan de algo antiguo que sigue creciendo despacio. En mi mesa esta figura pide tiempo, no un resultado de esta tarde. Lo viejo todavía está vivo bajo la corteza.`,
-    geral: `Miro las raíces antes que las hojas nuevas. El Árbol señala arraigo, un proceso largo, una costumbre o un vínculo que ya tiene años. Crece aunque no lo veas día con día. En cuadernos viejos este tronco se usaba para hablar del cuerpo. Yo no sigo esa costumbre como consulta de salud: si eso se asoma, el tema físico se atiende fuera de la tirada, y aquí me quedo con rutina, raíces y tiempo. Los anillos cuentan estaciones pasadas. No le pido al árbol que florezca en una semana.`,
+    geral: `Miro las raíces antes que las hojas nuevas. El Árbol señala arraigo, un proceso largo, una costumbre o un vínculo que ya tiene años. Crece aunque no lo veas día con día. En cuadernos viejos este tronco se usaba para hablar del cuerpo. Yo no sigo esa costumbre como consulta de salud: si eso se asoma, el tema físico se atiende fuera de la tirada, y aquí me quedo con rutina, arraigo y tiempo. Los anillos cuentan estaciones pasadas. No le pido al árbol que florezca en una semana.`,
     amor: `El árbol en la pareja echa raíz despacio: anillos en el tronco, no un flechazo de una sola tarde. Habla de historia compartida, de un vínculo que ya aguantó varias lluvias o de un afecto que necesita constancia para profundizar. Si apenas se conocen, las raíces todavía son tiernas y piden riego regular. Si llevan años, esta figura pregunta qué se alimenta de verdad y qué rama ya está seca.`,
     trabajo: `El árbol en el oficio crece por anillos: antigüedad, un puesto que madura lento, una habilidad que no se improvisa. El Árbol favorece lo que se cultiva con horario y paciencia, un taller, una carrera larga, un negocio con raíz en el mismo barrio. No es el atajo de la semana. Si buscas un fruto inmediato, esta corteza te va a parecer quieta. Sigue el riego.`,
-    consejo: `Ten paciencia, corazón, que el tronco no obedece un apuro. Riega la raíz, sostiene la rutina y mide el avance por anillos, no por una hoja suelta de esta mañana.`,
+    consejo: `Ten paciencia, corazón, que el tronco no obedece un apuro. Riega la raíz, sostiene la rutina y mide el avance por temporadas, no por una hoja suelta de esta mañana.`,
     combos: [
       {
         key: 'cigano_36',
-        text: `El Árbol con La Cruz junta raíces viejas y un peso que se carga desde hace tiempo. Juntos marcan un asunto largo y pesado, de los que no se resuelven entre lunes y viernes. Si tu cabeza se va al cuerpo, no busques en el tronco el nombre de un mal. La cruz y la corteza hablan de carga, arraigo y un calendario lento.`,
+        text: `El Árbol con La Cruz junta raíces viejas y un peso que se carga desde hace tiempo. Juntos marcan un asunto largo y pesado, de los que no se resuelven entre lunes y viernes. Si tu cabeza se va al cuerpo, no busques en la madera el nombre de un mal. La cruz y la corteza hablan de carga, arraigo y un calendario lento.`,
       },
       {
         key: 'cigano_04',
-        text: `La Casa al pie de El Árbol es raíz y techo en el mismo lote. La familia, el hogar y algo antiguo se sostienen juntos: una tradición de la mesa, una propiedad con años, un modo de vivir que ya echó corteza. No esperes un giro de una noche. El tronco y las tejas piden cuidado constante para seguir en pie.`,
+        text: `La Casa al pie de El Árbol es raíz y techo en el mismo lote. La familia, el hogar y algo antiguo se sostienen juntos: una tradición de la mesa, una propiedad con años, un modo de vivir que ya echó corteza. No esperes un giro de una noche. La madera y las tejas piden cuidado constante para seguir en pie.`,
       },
       {
         key: 'cigano_10',
-        text: `La Guadaña contra El Árbol corta de tajo algo que tardó años en crecer. Puede ser una poda necesaria: una costumbre, un puesto antiguo, un vínculo con mucha corteza que ya no da sombra buena. El filo no niega la raíz; decide qué rama se va. Hazlo consciente, porque un tronco viejo no rebrota igual si el corte fue ciego.`,
+        text: `La Guadaña contra El Árbol corta de tajo algo que tardó años en crecer. Puede ser una poda necesaria: una costumbre, un puesto antiguo, un vínculo con mucha corteza que ya no da sombra buena. El filo no niega la raíz; decide qué rama se va. Hazlo consciente, porque un árbol viejo no rebrota igual si el corte fue ciego.`,
       },
     ],
     faqs: [
       {
         q: `¿El Árbol habla de mi salud o de mi cuerpo?`,
-        a: `Los libros antiguos lo arrimaban al cuerpo, y por eso llega la pregunta. Si la salud es el tema, el cuerpo necesita un profesional. Yo, con las raíces y los anillos del tronco, leo rutina, arraigo y tiempo: hábitos largos, algo viejo que sigue creciendo, un proceso que no brota de un día para otro. No le pongo nombre a un mal ni te digo qué tienes.`,
+        a: `Los libros antiguos lo arrimaban al cuerpo, y por eso llega la pregunta. Si la salud es el tema, el cuerpo necesita un profesional. Yo, con las marcas de la madera, leo rutina, arraigo y tiempo: hábitos largos, algo viejo que sigue creciendo, un proceso que no brota de un día para otro. No le pongo nombre a un mal ni te digo qué tienes.`,
       },
       {
         q: `¿El Árbol anuncia un resultado rápido?`,
@@ -166,8 +166,8 @@ export const GITANA_A = [
   },
   {
     key: 'cigano_06',
-    intro: `El cielo de Las Nubes no se decide. Hay gris encima del patio, el sol entra a ratos y la duda se queda sentada en la banqueta. Esta carta es confusión, un cielo que no acaba de llover ni de aclarar. Todavía no firmes con esa luz.`,
-    geral: `Ahorita el sol no logra pasar entre Las Nubes. Lo que creías entender se pone borroso: un recado a medias, un sentimiento sin nombre, un plan cuyo siguiente paso no se ve. No es el fin del asunto; es mal tiempo para concluir. En la mesa yo pido una segunda mirada cuando el cielo está así, porque la prisa fabrica errores. La nube se mueve, aunque desde abajo parezca pegada. Espera a distinguir siluetas antes de dar un paso que cueste deshacer. La confusión también informa: te dice que faltan datos.`,
+    intro: `El cielo de Las Nubes no se decide. Hay gris encima del patio, el sol entra a ratos y la duda se queda sentada en la banqueta. Esta carta es confusión, un gris que no acaba de llover ni de aclarar. Todavía no firmes con esa luz.`,
+    geral: `Ahorita el sol no logra pasar entre Las Nubes. Lo que creías entender se pone borroso: un recado a medias, un sentimiento sin nombre, un plan cuyo siguiente paso no se ve. No es el fin del asunto; es mal tiempo para concluir. En la mesa yo pido una segunda mirada cuando el gris está así, porque la prisa fabrica errores. La nube se mueve, aunque desde abajo parezca pegada. Espera a distinguir siluetas antes de dar un paso que cueste deshacer. La confusión también informa: te dice que faltan datos.`,
     amor: `No te apures a nombrar el miedo, corazón, mientras el cielo siga gris. Las nubes meten duda en el afecto: no se ve si la otra persona aclara, si el silencio es pausa o distancia, si la frase de ayer sigue en pie. Evita la pelea definitiva bajo esta luz. Pregunta, pide que te lo repitan y no armes una historia completa con una sombra. El patio se ve distinto cuando el sol vuelve.`,
     trabajo: `Las nubes tapan el oficio: instrucciones a medias, un encargo cuyo objetivo no te explican, un correo que se puede leer de dos maneras. No entregues la versión final mientras el cielo siga cerrado. Pide el dato que falta, anota la duda y deja la firma para cuando veas el patio. Confundir velocidad con claridad es el tropiezo típico de esta carta en la oficina.`,
     consejo: `No decidas el rumbo con el patio gris. Anota qué no alcanzas a ver, pide el dato que falta y deja la pluma quieta hasta que Las Nubes se corran un poco. La duda es señal de espera, no de derrota.`,
@@ -178,21 +178,21 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_32',
-        text: `La Luna entre Las Nubes espesa el ánimo de noche. El gris del día se junta con la marea del humor: dudas, fantasías, una lectura del silencio que crece cuando baja la luz. No tomes la decisión a esas horas. La luna y la nube exageran el tamaño de la sombra. Vuelve al asunto con el patio visible.`,
+        text: `La Luna entre Las Nubes espesa el ánimo de noche. El gris del día se junta con la marea del humor: dudas, fantasías, una lectura del silencio que crece cuando baja la luz. No tomes la decisión a esas horas. La luna y la nube exageran el tamaño de la sombra. Vuelve al asunto con el suelo visible.`,
       },
       {
         key: 'cigano_33',
-        text: `La Llave perdida entre Las Nubes es la salida que existe y no se ve. Hay una forma de abrir el asunto, un dato o un permiso, pero el cielo gris la esconde. Juntas piden buscar con calma, no forzar la cerradura a ciegas. Cuando la bruma baje un poco, la llave aparece donde ya habías pasado la mano.`,
+        text: `La Llave perdida entre Las Nubes es la salida que existe y no se ve. Hay una forma de abrir el asunto, un dato o un permiso, pero el gris la esconde. Juntas piden buscar con calma, no forzar la cerradura a ciegas. Cuando la bruma baje un poco, la llave aparece donde ya habías pasado la mano.`,
       },
     ],
     faqs: [
       {
         q: `¿Las Nubes anuncian una tormenta literal sobre mi casa?`,
-        a: `Casi nunca hablo del clima de la calle. Las nubes son el cielo que no se decide: confusión, datos a medias, un ánimo gris. Si afuera llueve de verdad, eso es otra cosa. En la tirada, el símbolo pide no concluir todavía. Espera, pregunta y no firmes mientras el patio siga sin contorno claro.`,
+        a: `Casi nunca hablo del clima de la calle. Las nubes son el cielo que no se decide: confusión, datos a medias, un ánimo gris. Si afuera llueve de verdad, eso es otra cosa. En la tirada, el símbolo pide no concluir todavía. Espera, pregunta y no firmes mientras el suelo siga sin contorno claro.`,
       },
       {
         q: `¿La confusión de Las Nubes se queda para siempre?`,
-        a: `No se queda clavada. La nube se mueve aunque tú la veas quieta esta tarde. El consejo es no decidir en lo más gris: falta un dato, una frase completa, una segunda mirada. Cuando el cielo abra un claro, el mismo asunto se lee distinto. Trata la duda como pausa útil, no como condena del patio.`,
+        a: `No se queda clavada. La nube se mueve aunque tú la veas quieta esta tarde. El consejo es no decidir en lo más gris: falta un dato, una frase completa, una segunda mirada. Cuando el gris abra un claro, el mismo asunto se lee distinto. Trata la duda como pausa útil, no como condena del suelo.`,
       },
     ],
     description: `Significado de Las Nubes en la Baraja Gitana: confusión y un cielo gris que no acaba de decidirse ni de aclarar.`,
@@ -207,25 +207,25 @@ export const GITANA_A = [
     combos: [
       {
         key: 'cigano_14',
-        text: `El Zorro y La Serpiente juntos doblan la maña. Hay astucia y además un rodeo: alguien en el trabajo o en el trato usa un atajo mientras el camino se tuerce. No es una etiqueta para ti. Es una escena con dos animales listos. Lee cláusulas, promesas y el deseo que empuja el desvío antes de creerle a la ruta fácil.`,
+        text: `El Zorro y La Serpiente juntos doblan la maña. Hay astucia y además un recodo: alguien en el trabajo o en el trato usa un atajo mientras el camino se tuerce. No es una etiqueta para ti. Es una escena con dos animales listos. Lee cláusulas, promesas y el deseo que empuja el desvío antes de creerle a la ruta fácil.`,
       },
       {
         key: 'cigano_29',
-        text: `La Dama junto a La Serpiente muestra el patrón de una mujer dentro de la complicación. Puede ser deseo, rivalidad, una aliada difícil o un tercero en el afecto. La figura femenina y la curva aparecen juntas, y aun así no le pongas nombre y apellido para acusarla. Describe la escena. No conviertas a una persona concreta en el animal.`,
+        text: `La Dama junto a La Serpiente muestra el patrón de una mujer dentro de la complicación. Puede ser deseo, rivalidad, una aliada difícil o un tercero en el afecto. La figura femenina y el desvío aparecen juntos, y aun así no le pongas nombre y apellido para acusarla. Describe la escena. No conviertas a una persona concreta en el animal.`,
       },
       {
         key: 'cigano_24',
-        text: `La Serpiente al lado de El Corazón tuerce el afecto. El deseo no va derecho: hay atracción con rodeo, un enredo íntimo, una ruta del sentimiento que se desvía entre la hierba. Juntas piden honestidad sobre qué quieres y qué estás rodeando. El pecho y la curva no sirven para sentenciar a nadie; sirven para ver el desvío.`,
+        text: `La Serpiente al lado de El Corazón tuerce el afecto. El deseo no va derecho: hay atracción con vuelta, un enredo íntimo, una ruta del sentimiento que se desvía entre la hierba. Juntas piden honestidad sobre qué quieres y qué estás rodeando. El pecho y el recodo no sirven para sentenciar a nadie; sirven para ver el desvío.`,
       },
     ],
     faqs: [
       {
         q: `¿La Serpiente acusa a una mujer concreta de mi vida?`,
-        a: `No acuso a nadie por su nombre. La serpiente describe un patrón: complicación, deseo, un rodeo, y a veces la presencia de otra mujer en el asunto. Eso no autoriza a colgarle el animal a tu vecina, a tu pareja o a una compañera. Mira conductas y la curva del camino. Si hace falta una conversación, tenla sin convertir la carta en sentencia.`,
+        a: `No acuso a nadie por su nombre. La serpiente describe un patrón: complicación, deseo, un recodo, y a veces la presencia de otra mujer en el asunto. Eso no autoriza a colgarle el animal a tu vecina, a tu pareja o a una compañera. Mira conductas y el recodo del camino. Si hace falta una conversación, tenla sin convertir la carta en sentencia.`,
       },
       {
         q: `¿La Serpiente es solo traición o también deseo?`,
-        a: `También es deseo y desvío, no únicamente un engaño ya cerrado. La serpiente puede marcar atracción que complica, una ruta más larga, una tentación de salirte del plan. A veces hay media verdad en la hierba. Antes de gritar traición, revisa qué quieres tú y qué información está incompleta. La curva avisa; no sustituye los hechos.`,
+        a: `También es deseo y desvío, no únicamente un engaño ya cerrado. La serpiente puede marcar atracción que complica, una ruta más larga, una tentación de salirte del plan. A veces hay media verdad en la hierba. Antes de gritar traición, revisa qué quieres tú y qué información está incompleta. El recodo avisa; no sustituye los hechos.`,
       },
     ],
     description: `Significado de La Serpiente en la Baraja Gitana: complicación, deseo y un rodeo, sin acusar a nadie por su nombre.`,
@@ -277,21 +277,21 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_20',
-        text: `El Jardín y El Ramo sacan las flores a un lugar con más gente. La invitación no es solo de alcoba: puede ser una fiesta, una reunión, un reconocimiento frente a otras personas. El ramo pone el obsequio y el jardín lo vuelve público. Decide si quieres ese brillo compartido o si el detalle te importa más en privado, lejos del pasto y de los saludos.`,
+        text: `El Jardín y El Ramo sacan los tallos a un lugar con más gente. La invitación no es solo de alcoba: puede ser una fiesta, una reunión, un reconocimiento frente a otras personas. El ramo pone el obsequio y el jardín lo vuelve público. Decide si quieres ese brillo compartido o si el detalle te importa más en privado, lejos del pasto y de los saludos.`,
       },
       {
         key: 'cigano_27',
-        text: `La Carta atada a El Ramo es invitación por escrito. Hay renglones y hay flores: un mensaje que te cita, un obsequio anunciado en papel, una nota que acompaña el listón. Léela completa antes de ilusionarte con el perfume. Juntas confirman que el gesto dejó huella legible. Responde por la misma vía, mientras los tallos sigan presentables.`,
+        text: `La Carta atada a El Ramo es invitación por escrito. Hay renglones y hay tallos: un mensaje que te cita, un obsequio anunciado en papel, una nota que acompaña el moño. Léela completa antes de ilusionarte con el perfume. Juntas confirman que el gesto dejó huella legible. Responde por la misma vía, mientras los tallos sigan presentables.`,
       },
     ],
     faqs: [
       {
         q: `¿El Ramo es siempre un regalo romántico?`,
-        a: `No siempre. El ramo es obsequio, invitación y belleza chica. Puede venir de una pareja, de una amistad, de un equipo de trabajo o de una familia que quiere halagar. El listón marca intención amable, no obliga a que sea de enamorados. Mira las cartas de al lado para saber el contexto. Sola, esta figura pide recibir el detalle y responder.`,
+        a: `No siempre. El ramo es obsequio, invitación y belleza chica. Puede venir de una pareja, de una amistad, de un equipo de trabajo o de una familia que quiere halagar. El moño marca intención amable, no obliga a que sea de enamorados. Mira las cartas de al lado para saber el contexto. Sola, esta figura pide recibir el detalle y responder.`,
       },
       {
         q: `¿Qué hago si sale El Ramo y yo no esperaba nada?`,
-        a: `No lo conviertas en deuda ni en sospecha automática. Las flores señalan un gesto a favor: acepta lo que sea concreto, agradece y no le pongas un tamaño que el listón no tiene. Si no quieres la invitación, declina con educación. El ramo se marchita cuando se ignora o cuando se carga de significados que no caben en la mano.`,
+        a: `No lo conviertas en deuda ni en sospecha automática. Los tallos señalan un gesto a favor: acepta lo que sea concreto, agradece y no le pongas un tamaño que el lazo no tiene. Si no quieres la invitación, declina con educación. El ramo se marchita cuando se ignora o cuando se carga de significados que no caben en la mano.`,
       },
     ],
     description: `Significado de El Ramo en la Baraja Gitana: regalo, invitación y una belleza chica que cabe en las manos y se agradece.`,
@@ -347,17 +347,17 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_24',
-        text: `El Látigo sobre El Corazón repite el dolor en el afecto. No es un pronóstico de daño físico; es el reproche que vuelve, la herida chica que no cierra, o la disciplina de cuidar el trato todos los días. El cuero y el pecho juntos piden ver el patrón. Si el tema ya es peligro, suelta la tirada y busca apoyo de personas, no de figuras.`,
+        text: `El Látigo sobre El Corazón repite el dolor en el afecto. No es un pronóstico de daño físico; es el reproche que vuelve, la herida chica que no cierra, o la disciplina de cuidar el trato todos los días. El látigo y el pecho juntos piden ver el patrón. Si el tema ya es peligro, suelta la tirada y busca apoyo de personas, no de figuras.`,
       },
     ],
     faqs: [
       {
         q: `¿El Látigo predice violencia dentro de casa?`,
-        a: `No lo uses así. El látigo habla de conflicto que se repite, de discusión, y también de disciplina o ejercicio. No anuncia un golpe en el hogar. Si el tema es el daño y hay peligro, una carta no es un plan de seguridad: la persona en riesgo tiene que buscar ayuda. Sal de la mesa y acude a quien pueda protegerte de verdad. El cuero de papel no cuida a nadie.`,
+        a: `No lo uses así. El látigo habla de conflicto que se repite, de discusión, y también de disciplina o ejercicio. No anuncia un golpe en el hogar. Si el tema es el daño y hay peligro, una carta no es un plan de seguridad: la persona en riesgo tiene que buscar ayuda. Sal de la mesa y acude a quien pueda protegerte de verdad. El látigo de papel no cuida a nadie.`,
       },
       {
         q: `¿El Látigo puede ser ejercicio o solo pelea?`,
-        a: `Puede ser ejercicio, ensayo y disciplina. El cuero marca repetición, y la repetición a veces entrena: una rutina física, una práctica del oficio, un límite que repites hasta que se vuelve hábito. Otras veces es la discusión de siempre. Mira si el cuerpo sale más fuerte o más cansado, en símbolo. Si hay aprendizaje, sostén el ritmo. Si hay desgaste puro, corta la ronda.`,
+        a: `Puede ser ejercicio, ensayo y disciplina. La tira marca repetición, y la repetición a veces entrena: una rutina física, una práctica del oficio, un límite que repites hasta que se vuelve hábito. Otras veces es la discusión de siempre. Mira si el cuerpo sale más fuerte o más cansado, en símbolo. Si hay aprendizaje, sostén el ritmo. Si hay desgaste puro, corta la ronda.`,
       },
     ],
     description: `Significado de El Látigo en la Baraja Gitana: pleito que se repite, discusión, y también disciplina o ejercicio.`,
@@ -372,25 +372,25 @@ export const GITANA_A = [
     combos: [
       {
         key: 'cigano_27',
-        text: `La Carta entre Los Pájaros deja la conversación por escrito. Lo que eran dos voces pasa al papel: un mensaje, un correo, un chisme que alguien ya documentó. Juntos piden leer antes de reenviar. El alambre y los renglones amplifican igual. Si el contenido es tuyo, redáctalo con calma. Si es ajeno, no lo multipliques solo porque ya tiene letras.`,
+        text: `La Carta entre Los Pájaros deja la conversación por escrito. Lo que eran dos picos pasa al papel: un mensaje, un correo, un chisme que alguien ya documentó. Juntos piden leer antes de reenviar. El alambre y los renglones amplifican igual. Si el contenido es tuyo, redáctalo con calma. Si es ajeno, no lo multipliques solo porque ya tiene letras.`,
       },
       {
         key: 'cigano_25',
-        text: `El Anillo y Los Pájaros ponen un compromiso en boca de dos. Se habla de un acuerdo, se negocia un círculo, se comenta una promesa que todavía no está quieta. Las voces pueden cerrar el trato o desgastarlo con opiniones de más. Si el anillo es entre tú y la otra persona, que el alambre no se llene de terceros. Habla claro y deja después el acuerdo asentado.`,
+        text: `El Anillo y Los Pájaros ponen un compromiso en boca de dos. Se habla de un acuerdo, se negocia un círculo, se comenta una promesa que todavía no está quieta. Los picos pueden cerrar el trato o desgastarlo con opiniones de más. Si el anillo es entre tú y la otra persona, que el cable no se llene de terceros. Habla claro y deja después el acuerdo asentado.`,
       },
       {
         key: 'cigano_06',
-        text: `Las Nubes alrededor de Los Pájaros vuelven borrosa la plática. Hay nervios y hay gris: versiones distintas, un rumor sin fuente, dos picos que no se entienden. No decidas con ese ruido. Pide que te repitan el recado cuando el cielo deje ver el alambre. La conversación bajo bruma fabrica enredos que una frase clara habría evitado.`,
+        text: `Las Nubes alrededor de Los Pájaros vuelven borrosa la plática. Hay nervios y hay gris: versiones distintas, un rumor sin fuente, dos picos que no se entienden. No decidas con ese ruido. Pide que te repitan el recado cuando el cielo deje ver el cable. La conversación bajo bruma fabrica enredos que una frase clara habría evitado.`,
       },
     ],
     faqs: [
       {
         q: `¿Los Pájaros son buena conversación o ya son chisme?`,
-        a: `Empiezan como charla y se tuercen si el alambre se llena de más. Dos voces pueden aclarar un trato, una cita o un encargo. El chisme entra cuando la frase se repite fuera de quienes les importa, o cuando los nervios inventan el resto. Pregunta si esa plática tiene fuente y límite. Si no los tiene, no la alimentes. El pico no distingue solo.`,
+        a: `Empiezan como charla y se tuercen si el cable se llena de más. Dos picos pueden aclarar un trato, una cita o un encargo. El chisme entra cuando la frase se repite fuera de quienes les importa, o cuando los nervios inventan el resto. Pregunta si esa plática tiene fuente y límite. Si no los tiene, no la alimentes. El pico no distingue solo.`,
       },
       {
         q: `¿Los Pájaros hablan de ansiedad o de nervios?`,
-        a: `Hablan de inquietud, de esa agitación de estar pendiente del siguiente recado. No es un nombre clínico ni un veredicto sobre tu cabeza. Los pájaros muestran voces que no se calman, expectativas, el cuerpo atento al teléfono. Baja el ruido concreto: menos hilos abiertos, una conversación completa y un rato sin picotear el mismo tema. La calma entra cuando el alambre se queda quieto.`,
+        a: `Hablan de inquietud, de esa agitación de estar pendiente del siguiente recado. No es un nombre clínico ni un veredicto sobre tu cabeza. Los pájaros muestran charla que no se calma, expectativas, el cuerpo atento al teléfono. Baja el ruido concreto: menos hilos abiertos, una conversación completa y un rato sin picotear el mismo tema. La calma entra cuando el cable se queda quieto.`,
       },
     ],
     description: `Significado de Los Pájaros en la Baraja Gitana: conversación, dos voces, nervios y charla que puede volverse chisme.`,
@@ -413,7 +413,7 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_09',
-        text: `El Ramo en manos de El Niño es un regalo para lo que apenas nace. Flores y paso chiquito juntos: una invitación inocente, un detalle lindo al comienzo, alegría de estreno. No es un compromiso enorme ni una confirmación de nada médico. Recibe el listón, celebra el tamaño real y no le pongas al brote un peso que todavía no puede cargar.`,
+        text: `El Ramo en manos de El Niño es un regalo para lo que apenas nace. Flores y paso breve juntos: una invitación inocente, un detalle lindo al comienzo, alegría de estreno. No es un compromiso enorme ni una confirmación de nada médico. Recibe el listón, celebra el tamaño real y no le pongas al brote un peso que todavía no puede cargar.`,
       },
     ],
     faqs: [
@@ -442,21 +442,21 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_15',
-        text: `El Oso y El Zorro ponen fuerza y astucia en el mismo oficio. Quien manda tiene peso, y junto a esa silla hay una maña: tuya o de otra persona del entorno. Puede ser protección bien jugada o un truco bajo la sombra del grande. Mira si el ingenio sirve al equipo o solo al que se esconde. La presencia del oso no vuelve honesto el atajo por sí sola.`,
+        text: `El Oso y El Zorro ponen fuerza y astucia en el mismo oficio. Quien manda tiene peso, y junto a esa silla hay una maña: tuya o de otra persona del entorno. Puede ser protección bien jugada o una maña bajo la sombra del grande. Mira si el ingenio sirve al equipo o solo al que se esconde. La presencia del oso no vuelve honesto el desvío por sí sola.`,
       },
       {
         key: 'cigano_33',
-        text: `La Llave en la pata de El Zorro abre con ingenio, no con fuerza. Hay una solución hábil para el trabajo: un acceso, un permiso, un modo de entrar que otros no vieron. Úsala si el camino es limpio. Si la llave sale de un truco opaco, no celebres todavía. Juntas muestran que la cerradura cede ante la maña, y la maña necesita escrutinio.`,
+        text: `La Llave en la pata de El Zorro abre con ingenio, no con fuerza. Hay una solución hábil para el trabajo: un acceso, un permiso, un modo de entrar que otros no vieron. Úsala si el camino es limpio. Si la llave sale de una maña opaca, no celebres todavía. Juntas muestran que la cerradura cede ante la maña, y la maña necesita escrutinio.`,
       },
     ],
     faqs: [
       {
         q: `¿El Zorro dice que yo miento o que me están mintiendo?`,
-        a: `No te cuelgo el cartel de persona falsa, ni se lo cuelgo automático a tu gente. El zorro enseña astucia, oficio y un truco que conviene mirar: una cláusula, un atajo, alguien que se mueve con mucha maña. Puede ser estrategia legítima o un hueco en la oferta. Revisa hechos y papeles. La carta describe el patrón del escritorio, no tu identidad.`,
+        a: `No te cuelgo el cartel de persona falsa, ni se lo cuelgo automático a tu gente. El zorro enseña astucia, oficio y un truco que conviene mirar: una cláusula, un recoveco, alguien que se mueve con mucha maña. Puede ser estrategia legítima o un hueco en la oferta. Revisa hechos y papeles. La carta describe el patrón del escritorio, no tu identidad.`,
       },
       {
         q: `¿El Zorro es buena señal para el trabajo?`,
-        a: `Puede serlo, si la maña es tuya y está limpia. El zorro sabe negociar, detectar fallas y tomar atajos inteligentes. Se vuelve alerta cuando el truco está del otro lado de la mesa o cuando la oferta brilla de un solo lado. Úsalo como ojo avisor en el oficio: lee la letra chica, pregunta y no firmes por quedar bien. Ingenio sí, prisa no.`,
+        a: `Puede serlo, si la maña es tuya y está limpia. El zorro sabe negociar, detectar fallas y tomar atajos inteligentes. Se vuelve alerta cuando la maña está del otro lado de la mesa o cuando la oferta brilla de un solo lado. Úsalo como ojo avisor en el oficio: lee la letra chica, pregunta y no firmes por quedar bien. Ingenio sí, prisa no.`,
       },
     ],
     description: `Significado de El Zorro en la Baraja Gitana: astucia en el trabajo y un truco a vigilar, sin llamarte persona falsa.`,
@@ -508,21 +508,21 @@ export const GITANA_A = [
       },
       {
         key: 'cigano_06',
-        text: `Las Nubes delante de Las Estrellas tapan la guía un rato. La esperanza sigue en el cielo, pero el gris no te deja usarla todavía. Juntas piden espera breve: no declares perdido el rumbo ni finjas que ya lo ves. Cuando la bruma se corra, las luces vuelven a servir de referencia. Decidir en lo más nublado desperdicia la claridad que viene atrás.`,
+        text: `Las Nubes delante de Las Estrellas tapan la guía un rato. La esperanza sigue en el cielo, pero el gris no te deja usarla todavía. Juntas piden espera breve: no declares perdido el rumbo ni finjas que ya lo ves. Cuando la bruma se corra, los puntos vuelven a servir de referencia. Decidir en lo más nublado desperdicia la claridad que viene atrás.`,
       },
       {
         key: 'cigano_35',
-        text: `El Ancla y Las Estrellas detienen la esperanza en un punto firme. No es un destino sellado; es una guía a la que puedes volver, un propósito que no se va con la primera ola. El hierro y las luces juntos favorecen constancia. Eliges una referencia y la sostienes. Si el puerto deja de servirte, el ancla se puede levar: la firmeza no es una cárcel.`,
+        text: `El Ancla y Las Estrellas detienen la esperanza en un punto firme. No es un destino sellado; es una guía a la que puedes volver, un propósito que no se va con la primera ola. El hierro y los puntos juntos favorecen constancia. Eliges una referencia y la sostienes. Si el puerto deja de servirte, el ancla se puede levar: la firmeza no es una cárcel.`,
       },
     ],
     faqs: [
       {
         q: `¿Las Estrellas dicen que mi destino ya está escrito?`,
-        a: `No. Las luces orientan y dan esperanza; no te dejan el final grabado en piedra ni en el cielo. Hay guía, no cadena. Puedes corregir el rumbo cuando el suelo cambie. Si una referencia deja de servir, miras otra. La carta aclara la noche para que elijas con más calma, no para quitarte la elección de las manos.`,
+        a: `No. Los puntos orientan y dan esperanza; no te dejan el final grabado en piedra ni en el cielo. Hay guía, no cadena. Puedes corregir el rumbo cuando el suelo cambie. Si una referencia deja de servir, miras otra. La carta aclara la noche para que elijas con más calma, no para quitarte la elección de las manos.`,
       },
       {
         q: `¿Las Estrellas son la misma figura que la estrella solitaria del tarot?`,
-        a: `No son la misma carta. Allá se habla de una luz sola; aquí cuento varias en el cielo, y por eso el nombre va en plural. Las Estrellas de esta mesa dan guía, aire y una esperanza que todavía te deja caminar. No copies el significado de la otra baraja encima de estas luces. Míralas como mapa con varios puntos, no como una única promesa colgada.`,
+        a: `No son la misma carta. Allá se habla de una luz sola; aquí cuento varias en la bóveda, y por eso el nombre va en plural. Las Estrellas de esta mesa dan guía, aire y una esperanza que todavía te deja caminar. No copies el significado de la otra baraja encima de estos puntos. Míralas como mapa con varios puntos, no como una única promesa colgada.`,
       },
     ],
     description: `Significado de Las Estrellas en la Baraja Gitana: noche más clara, guía y esperanza, sin destino escrito en piedra.`,
