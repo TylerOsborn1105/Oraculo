@@ -73,7 +73,7 @@ ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2
 <p class="crumb"><a data-home href="/">Inicio</a> · <a href="/significados">Significados</a> · Baraja Gitana</p>
 <h1>Significado de las 36 cartas de la Baraja Gitana</h1>
 <p class="lead">La Baraja Gitana de mi mesa es de 36 cartas. En México las llamamos así: el Jinete, el Trébol, el Barco, la Casa, y de ahí hasta la Cruz. Son símbolos cortos, de conversación. Una sola carta ya alcanza para un recado. Dos juntas cambian la frase. En cada página te digo cómo la leo en el amor, en el trabajo y en el consejo, más tres combinaciones que veo seguido. Sirve para pensarlo. No sirve para sentenciar a nadie.</p>
-<p>Si buscabas el Tarot, el otro mazo está en <a href="/significados/tarot">significado de las cartas de Tarot</a>.</p>
+<p>Si buscabas el Tarot, el otro mazo está en <a href="/significados/tarot">significado de las cartas de Tarot</a>. Para tirar sin pagar, la <a href="/tarot-gratis">carta del día es gratis</a>.</p>
 <ul class="cards">
 <li><a href="/significados/baraja-gitana/el-jinete"><span class="n">1</span><span>El Jinete</span></a></li>
 <li><a href="/significados/baraja-gitana/el-trebol"><span class="n">2</span><span>El Trébol</span></a></li>
@@ -114,7 +114,7 @@ ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2
 </ul>
 <a class="cta" data-home href="/">Échate una lectura gratis con Doña Lupe</a>
 <p class="note">Doña Lupe es un personaje de ficción. Las lecturas las escribe una inteligencia artificial. Solo para mayores de 18 años y para entretenerte. No sustituyen orientación médica, legal, financiera ni psicológica, y no prometen salud, dinero ni un resultado.</p>
-<p class="meta"><a data-home href="/">Abrir la app</a> · <a href="/terminos.html">Términos</a> · <a href="/privacidad.html">Privacidad</a></p>
+<p class="meta"><a data-home href="/">Abrir la app</a> · <a href="/tarot-gratis">Tarot gratis</a> · <a href="/terminos.html">Términos</a> · <a href="/privacidad.html">Privacidad</a></p>
 </main>
 <script>
 (function () {
@@ -122,7 +122,7 @@ ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2
   if (!c || !/^[a-z0-9_-]{2,30}$/i.test(c)) return;
   var q = '?c=' + encodeURIComponent(c.toLowerCase());
   document.querySelectorAll('[data-home]').forEach(function (a) { a.setAttribute('href', '/' + q); });
-  document.querySelectorAll('a[href^="/significados"]').forEach(function (a) {
+  document.querySelectorAll('a[href^="/significados"], a[href^="/tarot-gratis"]').forEach(function (a) {
     var href = a.getAttribute('href').split('?')[0];
     a.setAttribute('href', href + q);
   });

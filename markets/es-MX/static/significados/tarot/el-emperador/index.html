@@ -101,7 +101,7 @@ ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2
 <a href="/significados/tarot/el-hierofante">El Hierofante →</a>
 </nav>
 <p class="note">Doña Lupe es un personaje de ficción. Las lecturas las escribe una inteligencia artificial. Solo para mayores de 18 años y para entretenerte. No sustituyen orientación médica, legal, financiera ni psicológica, y no prometen salud, dinero ni un resultado.</p>
-<p class="meta"><a data-home href="/">Abrir la app</a> · <a href="/terminos.html">Términos</a> · <a href="/privacidad.html">Privacidad</a></p>
+<p class="meta"><a data-home href="/">Abrir la app</a> · <a href="/tarot-gratis">Tarot gratis</a> · <a href="/terminos.html">Términos</a> · <a href="/privacidad.html">Privacidad</a></p>
 </main>
 <script>
 (function () {
@@ -109,7 +109,7 @@ ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2
   if (!c || !/^[a-z0-9_-]{2,30}$/i.test(c)) return;
   var q = '?c=' + encodeURIComponent(c.toLowerCase());
   document.querySelectorAll('[data-home]').forEach(function (a) { a.setAttribute('href', '/' + q); });
-  document.querySelectorAll('a[href^="/significados"]').forEach(function (a) {
+  document.querySelectorAll('a[href^="/significados"], a[href^="/tarot-gratis"]').forEach(function (a) {
     var href = a.getAttribute('href').split('?')[0];
     a.setAttribute('href', href + q);
   });

@@ -76,6 +76,8 @@
         line-height: 1;
         color: #7E2A26;
       }
+      footer { font-family: Georgia, serif; text-align: center; padding: 12px 16px 28px; background: #F3EBDD; color: #5A4E44; }
+      footer a { color: #7E2A26; }
       .boot-mark {
         width: 8px;
         height: 8px;
@@ -102,7 +104,14 @@
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
-    <noscript> Necesitas activar JavaScript para usar Doña Lupe. </noscript>
+    <noscript>
+      Necesitas activar JavaScript para usar Doña Lupe.
+      <a href="/tarot-gratis">Tarot gratis</a> ·
+      <a href="/significados">Significado de las cartas</a>
+    </noscript>
+    <footer>
+      <p><a href="/tarot-gratis">Tarot gratis</a> · <a href="/significados">Significado de las cartas</a></p>
+    </footer>
     <div id="boot" role="status" aria-label="Cargando a Doña Lupe">
       <div class="boot-oval"><img src="/boot-portrait.webp" alt="" width="86" height="112" /></div>
       <p class="boot-name">Doña Lupe</p>
