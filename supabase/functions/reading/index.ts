@@ -140,17 +140,19 @@ const L = '(?<![\\p{L}])';
 const END = '(?![\\p{L}])';
 const GENDERED_SRC = (
   [
-    L + '(?:si|você|voce|ti|tú|tu) (?:mesm|mism)[oa]s?' + END,
-    L + '(?:sozinh|cansad|ansios|insegur|sobrecarregad|esgotad|frustrad|perdid|iludid|apegad|magoad|desconfiad|estancad|aburrid|desanimad|decepcionad|preocupad|nervios|confus|abandonad|exaust|desamparad|hart|ancorad|parad|pres|aprisionad|travad|bloquead|solitari|acolhid|valorizad|esquecid|rejeitad|ignorad|compreendid|culpad)[oa]s?' + END,
+    L + '(?:si|você|voce|contigo|ti|tú|tu) (?:mesm|mism)[oa]s?' + END,
+    L + '(?:sozinh|cansad|ansios|insegur|sobrecarregad|esgotad|frustrad|(?<!\\blo )perdid|iludid|apegad|magoad|desconfiad|estancad|aburrid|desanimad|decepcionad|preocupad|nervios|confus|abandonad|exaust|desamparad|(?<!\\b(?:duele|cuesta|extraño|extrañas|te quiero) )hart(?![oa]s? (?:trabajo|ganas|tiempo|años|veces|dinero|cosas|gente|rato))|ancorad|parad|pres|aprisionad|travad|bloquead|solitari|acolhid|valorizad|esquecid|rejeitad|ignorad|compreendid|culpad)[oa]s?' + END,
     L + '(?:estás|estas|te sientes|te sientas|eres|estar|sentirte|sentirse|te sentías|sientes) (?:muy |tan |medio |un poco )?(?:sol[oa]|cansad[oa]|hart[oa])' + END,
-    L + '(?:(?:sentir-se|sentirse|sentirte|sentir|sente-se|te sientes|se sentir) (?:mais |muito |tão |tan )?(?:querid|amad|ouvid|vist|entendid|compreendid|acolhid|valorad)[oa]s?|(?:minha|meu|mi) querid[oa]s?|junt[oa]s|junt[oa](?! [comà])|(?:está|estar|estás|estava|ficou|fica|sente-se|sentir-se) (?:o |a )?(?:cansaço|cansancio|solidão|soledad|ansiedade|tristeza))' + END,
+    L + '(?:(?:sentir-se|sentirse|sentirte|sentir|sente-se|te sientes|se sentir) (?:mais |muito |tão |tan )?(?:querid|amad|ouvid|vist|entendid|compreendid|acolhid|valorad)[oa]s?|(?:minha|meu|mi) querid[oa]s?|(?<=\\b(?:vamos|vayamos|miremos|veamos|olhemos)(?: \\b\\p{L}+){0,4} )(?<!\\b(?:años|cartas|cartões|caminho|camino|tiempo|tempo|ustedes|vocês|ambos|ambas|los dos|las dos) )junt[oa]s|(?:está|estar|estás|estava|ficou|fica|sente-se|sentir-se) (?:o |a )?(?:cansaço|cansancio|solidão|soledad|ansiedade|tristeza))' + END,
     // Spanish (es-MX) adjectives that change with gender, only when a linking verb ties them to the reader,
     // so nouns ("una lista") and adjectives about things ("un momento tranquilo") do not match.
-    L + '(?:estás|estés|estar|sentirte|te sientes|te sientas|te sentías|quedarte|te quedas|te quedes|andas|andes|ponte|siéntate|siéntete|vas a estar) (?:(?:muy|tan|medio|un poco|m[aá]s|totalmente|del todo|nada|bien|bastante|poco) )?(?:list[oa]|dispuest[oa]|enamorad[oa]|ilusionad[oa]|decidid[oa]|cerrad[oa]|abiert[oa]|tranquil[oa]|atrapad[oa]|escuchad[oa]|protegid[oa]|agotad[oa]|segur[oa]|c[oó]mod[oa]|distanciad[oa]|agobiad[oa]|preparad[oa]|superad[oa]|gastad[oa]|desbordad[oa])s?' + END,
+    L + '(?:estás|estés|estar|estarías|sentirte|te sientes|te sientas|te sentías|quedarte|te quedas|te quedes|andas|andes|ponte|siéntate|siéntete|vas a estar|sigues|sigas|seguir|te tiene|te tienen|te tengan|te tenía) (?:(?:muy|tan|medio|un poco|m[aá]s|totalmente|del todo|nada|bien|bastante|poco) )?(?:list[oa]|dispuest[oa]|enamorad[oa]|ilusionad[oa]|decidid[oa]|cerrad[oa]|abiert[oa]|tranquil[oa]|atrapad[oa]|escuchad[oa]|protegid[oa]|agotad[oa]|segur[oa]|c[oó]mod[oa]|distanciad[oa]|agobiad[oa]|preparad[oa]|superad[oa]|gastad[oa]|desbordad[oa]|quiet[oa]|atorad[oa]|encerrad[oa]|enter[oa]|librad[oa])s?' + END,
     // adjective before the verb: "qué tan dispuesta estás"
-    L + '(?:list[oa]|dispuest[oa]|enamorad[oa]|ilusionad[oa]|decidid[oa]|cerrad[oa]|abiert[oa]|tranquil[oa]|atrapad[oa]|escuchad[oa]|protegid[oa]|agotad[oa]|segur[oa]|c[oó]mod[oa]|distanciad[oa]|agobiad[oa]|preparad[oa]|superad[oa]|gastad[oa]|desbordad[oa])s? (?:estás|estés|te sientes)' + END,
+    L + '(?:list[oa]|dispuest[oa]|enamorad[oa]|ilusionad[oa]|decidid[oa]|cerrad[oa]|abiert[oa]|tranquil[oa]|atrapad[oa]|escuchad[oa]|protegid[oa]|agotad[oa]|segur[oa]|c[oó]mod[oa]|distanciad[oa]|agobiad[oa]|preparad[oa]|superad[oa]|gastad[oa]|desbordad[oa]|quiet[oa]|atorad[oa]|encerrad[oa]|enter[oa]|librad[oa])s? (?:estás|estés|te sientes)' + END,
     // "tú sola", "cargar sola", "quedarte sola" ("solo" = only is excluded by the lookahead)
-    L + '(?:t[úu]|cargar|cargues|cargas|aguantar|aguantado|pelear|peleando|sostener|sostenerlo|sostienes|resolverlo|quedarte|te quedas|te quedes) (?:con todo )?(?:todo )?(?:sol[oa])(?! (?:mirando|viendo|pensando|buscando|esperando|lo|la|los|las|si|cuando|que)\\b)' + END,
+    L + '(?:t[úu]|cargar|cargues|cargas|aguantar|aguantado|pelear|peleando|sostener|sostenerlo|sostienes|resolverlo|quedarte|te quedas|te quedes) (?:con todo )?(?:todo )?(?:sol[oa])(?! (?:mirando|viendo|pensando|buscando|esperando|lo|la|los|las|si|cuando|que|con(?! todo\\b))\\b)' + END,
+    // "salir bien librada/o"
+    L + '(?:salir|sales|salgas|saldrás|saliste) (?:bien )?librad[oa]s?' + END,
   ].join('|'));
 const GENDERED_ABOUT_USER = new RegExp(GENDERED_SRC, 'iu');
 const GENDERED_ALL = new RegExp(GENDERED_SRC, 'giu');
