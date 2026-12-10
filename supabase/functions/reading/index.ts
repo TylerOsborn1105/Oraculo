@@ -145,7 +145,44 @@ const GENDERED_SRC = (
 const GENDERED_ABOUT_USER = new RegExp(GENDERED_SRC, 'iu');
 const GENDERED_ALL = new RegExp(GENDERED_SRC, 'giu');
 
-async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number) {
+
+// ---------- AI spend logging ----------
+// One public.events row (name 'ai_call') per call to Anthropic, including failed attempts (429/529) and the
+// neutral-reader rewrite. Fire-and-forget: never awaited on the reading's path, and any logging error is swallowed.
+type AiLog = { userId: string; market: string; kind: string };
+type AnthropicUsage = {
+  input_tokens?: number; output_tokens?: number;
+  cache_creation_input_tokens?: number; cache_read_input_tokens?: number;
+  cache_creation?: { ephemeral_5m_input_tokens?: number; ephemeral_1h_input_tokens?: number };
+};
+function logAiCall(log: AiLog, rewrite: boolean, ok: boolean, usage?: AnthropicUsage, status?: number, model?: string) {
+  try {
+    const u = usage ?? {};
+    const props: Record<string, unknown> = {
+      model: model ?? MODEL,
+      kind: rewrite ? 'rewrite' : log.kind,
+      input_tokens: u.input_tokens ?? 0,
+      output_tokens: u.output_tokens ?? 0,
+      rewrite,
+      ok,
+    };
+    if (rewrite) props.for_kind = log.kind;
+    if (u.cache_creation_input_tokens) props.cache_write_tokens = u.cache_creation_input_tokens;
+    if (u.cache_read_input_tokens) props.cache_read_tokens = u.cache_read_input_tokens;
+    if (u.cache_creation?.ephemeral_1h_input_tokens) props.cache_write_1h_tokens = u.cache_creation.ephemeral_1h_input_tokens;
+    if (status !== undefined) props.status = status;
+    const p = Promise.resolve(
+      supabase.from('events').insert({ user_id: log.userId, name: 'ai_call', market: log.market, props }),
+    ).then(({ error }) => { if (error) console.error('reading: ai_call log failed', error.message); })
+      .catch((e) => console.error('reading: ai_call log failed', e));
+    // Keep the isolate alive until the insert finishes, without holding up the response.
+    (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime?.waitUntil?.(p);
+  } catch (e) {
+    console.error('reading: ai_call log failed', e);
+  }
+}
+
+async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number, log: AiLog) {
   const names = CARD_NAMES[m.locale] ?? {};
   // The local name is what the app prints under each card; the English name is only for meaning.
   const layout = cards
@@ -157,10 +194,11 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
     ? '\n\nBefore you answer, check every sentence about the person: no gendered adjective or participle, no "sozinho/sozinha", "cansado/cansada", "sentir-se sozinho", "a si mesmo/mesma", "sola/solo", even if their question used one. Rewrite those parts with "você" / "tú" constructions. Also avoid gendered words about yourself together with the person: say "vamos olhar essas cartas", never "vamos olhar juntas" or "juntos". And never put a noun straight after "está" as if it were an adjective ("Você está cansaço" is wrong): say "o cansaço pesa" or "esperar tanto cansa".'
     : '';
   const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}${genderCheck}`;
-  const callClaude = async (messages: { role: 'user' | 'assistant'; content: string }[]): Promise<string> => {
+  const callClaude = async (messages: { role: 'user' | 'assistant'; content: string }[], rewrite = false): Promise<string> => {
   const payload = JSON.stringify({ model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, system, messages });
   let res!: Response;
   for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt++) {
+    try {
     res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -171,7 +209,13 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
       // Thinking off: readings are short creative text, and thinking would eat the token budget.
       body: payload,
     });
+    } catch (e) {
+      logAiCall(log, rewrite, false, undefined, 0);
+      throw e;
+    }
     if (!BUSY_STATUSES.has(res.status)) break;
+    // Busy attempt: one ai_call row with ok false (retries count as calls).
+    logAiCall(log, rewrite, false, undefined, res.status);
     console.error('reading: anthropic busy', res.status, 'attempt', attempt + 1);
     if (attempt === RETRY_WAITS_MS.length) break;
     // Honour a short Retry-After, otherwise back off 0.8 s then 2 s (with a little jitter).
@@ -183,11 +227,25 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
     await res.body?.cancel();
     throw new BusyError(res.status);
   }
-  if (!res.ok) throw new Error(`anthropic ${res.status}: ${await res.text()}`);
-  const data = await res.json();
+  if (!res.ok) {
+    const errText = await res.text();
+    logAiCall(log, rewrite, false, undefined, res.status);
+    throw new Error(`anthropic ${res.status}: ${errText}`);
+  }
+  let data;
+  try {
+    data = await res.json();
+  } catch (e) {
+    logAiCall(log, rewrite, false, undefined, res.status);
+    throw e;
+  }
   const text = (data.content ?? []).map((b: { type: string; text?: string }) => (b.type === 'text' ? b.text : '')).join('').trim();
   // Never save (or charge a free question for) an empty reading.
-  if (!text) throw new Error(`anthropic empty response (stop_reason: ${data.stop_reason})`);
+  if (!text) {
+    logAiCall(log, rewrite, false, data.usage, res.status, data.model);
+    throw new Error(`anthropic empty response (stop_reason: ${data.stop_reason})`);
+  }
+  logAiCall(log, rewrite, true, data.usage, res.status, data.model);
   return text;
   };
   const text = await callClaude([{ role: 'user', content: user }]);
@@ -202,7 +260,7 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
           { role: 'user', content: user },
           { role: 'assistant', content: text },
           { role: 'user', content: `Your draft used words that assume the person's gender: ${[...new Set(found.map((w) => w.trim()))].join(', ')}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person (use "você" / "tú" constructions, for example "de você" instead of "de si mesma", "solidão" instead of "sozinha", "vamos olhar essas cartas" instead of "vamos olhar juntas"). Never put a noun straight after "está" as if it were an adjective: "Você está cansaço de esperar" is wrong Portuguese; say "o cansaço de esperar já pesa" or "esperar tanto cansa". Reply with the reading only.` },
-        ]);
+        ], true);
         if (!GENDERED_ABOUT_USER.test(fixed)) return fixed;
         return fixed.length > 200 ? fixed : text;
       } catch (e) {
@@ -351,7 +409,8 @@ Deno.serve(async (req) => {
       }
       const cards = draw('tarot', 1);
       const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
-        "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400);
+        "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400,
+        { userId: user.id, market: marketId, kind: 'daily' });
       const { data: r } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
       const streak = profile.daily_date === yesterday ? (profile.streak ?? 0) + 1 : 1;
@@ -388,7 +447,8 @@ Deno.serve(async (req) => {
       const words = ent.premium ? '220-300' : '160-220';
       const text = await askClaude(m, who, DECK_LABEL[deck], positions, cards,
         `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer about the person's own situation and choices (never about what another person thinks or feels) and one piece of advice. ${words} words.`,
-        ent.premium ? 900 : 700);
+        ent.premium ? 900 : 700,
+        { userId: user.id, market: marketId, kind: 'ask' });
       const { data: r } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
       if (!ent.premium) {
@@ -423,7 +483,8 @@ Deno.serve(async (req) => {
       const month = new Intl.DateTimeFormat('en', { timeZone: m.timeZone, month: 'long', year: 'numeric' }).format(new Date());
       const text = await askClaude(m, who, DECK_LABEL[sp.deck], sp.positions, cards,
         `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
-        1800);
+        1800,
+        { userId: user.id, market: marketId, kind: 'special' });
       if (gifted) await supabase.from('profiles').update({ gift_specials: profile.gift_specials - 1 }).eq('user_id', user.id);
       const { data: r } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium && !gifted, deck: sp.deck, question: question || null, cards, text })
