@@ -139,7 +139,11 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
     .map((c, i) => `${i + 1}. ${positions[i]}: "${names[c.key] ?? c.en}" (${c.en})${c.reversed ? ' (reversed)' : ''}`)
     .join('\n');
   const system = `${m.persona}\n\n${RULES}\n\nSafety: ${m.crisis}\n\nAlways reply in ${m.language}.`;
-  const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}`;
+  // For someone with no stated gender, repeat the rule right before the task, where it is least likely to be skipped.
+  const genderCheck = who.includes('Grammatical gender: UNKNOWN')
+    ? '\n\nBefore you answer, check every sentence about the person: no gendered adjective or participle, no "sozinho/sozinha", "cansado/cansada", "sentir-se sozinho", "a si mesmo/mesma", "sola/solo", even if their question used one. Rewrite those parts with "você" / "tú" constructions.'
+    : '';
+  const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}${genderCheck}`;
   const payload = JSON.stringify({ model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, system, messages: [{ role: 'user', content: user }] });
   let res!: Response;
   for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt++) {
@@ -199,7 +203,7 @@ function personal(p: Profile, marketId = 'pt-BR'): string {
   const bits: string[] = [];
   if (p.address_pref === 'f') bits.push('Grammatical gender: the person asked to be spoken to in the FEMININE. Use feminine adjectives, participles and pet names about them (querida, sozinha / querida, sola).');
   else if (p.address_pref === 'm') bits.push('Grammatical gender: the person asked to be spoken to in the MASCULINE. Use masculine adjectives, participles and pet names about them (querido, sozinho / querido, solo).');
-  else bits.push('Grammatical gender: UNKNOWN. Never use a gendered adjective, participle or noun about the person; rephrase with "você" / "tú" constructions.');
+  else bits.push('Grammatical gender: UNKNOWN. Never use a gendered adjective, participle or noun about the person, and never fall back on the masculine as a default. If their own question uses a gendered word about themselves (sozinha, cansada, sola), do not repeat it: name the feeling with a noun or a verb instead (solidão, cansaço, "sentir solidão", "esperar tanto pesa"). Rephrase with "você" / "tú" constructions.');
   if (p.first_name) bits.push(`Their name is ${p.first_name}; use it once, naturally.`);
   const sign = sunSign(p.birth_date ?? null, marketId);
   if (sign && marketId === 'es-MX') bits.push(`Sun sign: ${sign}. If you mention it, use exactly this Spanish name, at most once, and never in the opening sentence.`);
