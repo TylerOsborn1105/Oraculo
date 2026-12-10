@@ -3,7 +3,8 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Body, Button, Hairline, Heading, Screen } from '@/components/ui';
+import { ADDRESS_ORDER, addressLabels, useSetAddress } from '@/components/AddressCard';
+import { Body, Button, Choice, Hairline, Heading, Screen } from '@/components/ui';
 import { deleteMyData } from '@/lib/api';
 import { askPermission, cancelDaily, scheduleDaily } from '@/lib/notifications';
 import { restore } from '@/lib/purchases';
@@ -26,6 +27,8 @@ export default function Settings() {
   const [compBusy, setCompBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const install = useInstall();
+  const setAddress = useSetAddress();
+  const [addressOpen, setAddressOpen] = useState(false);
   const [webPush, setWebPush] = useState<PushState | null>(null);
   useEffect(() => {
     pushState().then(setWebPush);
@@ -87,6 +90,23 @@ export default function Settings() {
             }
           }}
         />
+      ) : null}
+      <Row label={market.strings.address.settings} value={market.strings.address.values[profile.address ?? 'n']} onPress={() => setAddressOpen(!addressOpen)} />
+      {addressOpen ? (
+        <View style={{ gap: space(2), paddingBottom: space(2) }}>
+          <Body muted italic>{market.strings.address.hint}</Body>
+          {ADDRESS_ORDER.map((k) => (
+            <Choice
+              key={k}
+              label={addressLabels()[k]}
+              selected={(profile.address ?? 'n') === k}
+              onPress={async () => {
+                await setAddress(k, 'settings');
+                setAddressOpen(false);
+              }}
+            />
+          ))}
+        </View>
       ) : null}
       <Row
         label={s.manage}

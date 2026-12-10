@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DeckToggle } from '@/components/DeckToggle';
+import { AddressCard } from '@/components/AddressCard';
 import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Screen } from '@/components/ui';
@@ -120,6 +121,7 @@ export default function Ask() {
             setQuestion('');
           }}
         />
+        {reading.crisis || isCrisis(question) ? null : <AddressCard />}
       </Screen>
     );
   }

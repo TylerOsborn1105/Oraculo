@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Focus, Relationship } from '@/markets';
 
+export type Address = 'f' | 'm' | 'n';
+
 export type LocalProfile = {
   onboarded: boolean;
   ageOk: boolean;
@@ -10,6 +12,10 @@ export type LocalProfile = {
   focus?: Focus;
   relationship?: Relationship;
   notifications: boolean;
+  /** How the person wants to be addressed in readings. Unset counts as neutral. */
+  address?: Address;
+  /** The one-time question has been shown (or answered), so it never comes back by itself. */
+  addressAsked?: boolean;
 };
 
 const KEY = 'profile_v2';

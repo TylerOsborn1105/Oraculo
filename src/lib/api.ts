@@ -20,6 +20,8 @@ export type NextGift = { in: number; kind: Gift };
 export type Ritual = {
   streak: number; best: number; doneToday: boolean; next: NextGift | null; freeLeft: number; giftSpecials: number;
   inviteCode?: string; invitesRewarded?: number;
+  /** How they asked to be addressed, kept on the profile. */
+  address?: 'f' | 'm' | 'n' | null;
 };
 export type DiaryEntry = { id: string; cards: DrawnCard[]; text: string; created_at: string };
 
@@ -82,6 +84,16 @@ export async function saveRemoteProfile(p: { first_name?: string; birth_date?: s
     await supabase.functions.invoke('reading', { body: { kind: 'profile', market: market.id, profile: p } });
   } catch {
     /* personalisation is best-effort */
+  }
+}
+
+/** Keeps how the person wants to be addressed on their profile (best effort; the phone keeps its own copy too). */
+export async function saveAddressPref(address: 'f' | 'm' | 'n') {
+  try {
+    await ensureUser();
+    await supabase.functions.invoke('reading', { body: { kind: 'address', market: market.id, address } });
+  } catch {
+    /* the local copy still works */
   }
 }
 

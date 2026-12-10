@@ -126,6 +126,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     await storeProfile(next);
   }, []);
 
+  // Signed in on a fresh install (or another browser): take the saved way of addressing them from their profile.
+  useEffect(() => {
+    if (ritual?.address && !profile.address) updateProfile({ address: ritual.address, addressAsked: true });
+  }, [ritual, profile.address, updateProfile]);
+
   const value: AppState = {
     loading,
     profile,
