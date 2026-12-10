@@ -343,7 +343,7 @@ ${body}
   if (!c || !/^[a-z0-9_-]{2,30}$/i.test(c)) return;
   var q = '?c=' + encodeURIComponent(c.toLowerCase());
   document.querySelectorAll('[data-home]').forEach(function (a) { a.setAttribute('href', '/' + q); });
-  document.querySelectorAll('a[href^="/significados"]').forEach(function (a) {
+  document.querySelectorAll('a[href^="/significados"], a[href^="/tarot-gratis"]').forEach(function (a) {
     var href = a.getAttribute('href').split('?')[0];
     a.setAttribute('href', href + q);
   });
@@ -356,7 +356,7 @@ ${body}
 
 function footer() {
   return `<p class="note">Doña Lupe es un personaje de ficción. Las lecturas las escribe una inteligencia artificial. Solo para mayores de 18 años y para entretenerte. No sustituyen orientación médica, legal, financiera ni psicológica, y no prometen salud, dinero ni un resultado.</p>
-<p class="meta"><a data-home href="/">Abrir la app</a> · <a href="/terminos.html">Términos</a> · <a href="/privacidad.html">Privacidad</a></p>`;
+<p class="meta"><a data-home href="/">Abrir la app</a> · <a href="/tarot-gratis">Tarot gratis</a> · <a href="/terminos.html">Términos</a> · <a href="/privacidad.html">Privacidad</a></p>`;
 }
 
 function cta() {
@@ -562,7 +562,7 @@ function orderOf(prefix) {
 function baseSitemapUrls() {
   const xml = readFileSync(join(STATIC, 'sitemap.xml'), 'utf8');
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)].map((m) => [m[1], m[2]]);
-  const keep = urls.filter(([loc]) => !loc.includes('/significados'));
+  const keep = urls.filter(([loc]) => !loc.includes('/significados') && !loc.endsWith('/tarot-gratis'));
   if (keep.length !== 5) throw new Error(`expected 5 existing sitemap URLs, found ${keep.length}`);
   const wanted = [
     'https://donalupe.app/',
@@ -575,6 +575,84 @@ function baseSitemapUrls() {
     if (!keep.some(([u]) => u === loc)) throw new Error(`sitemap lost ${loc}`);
   }
   return keep;
+}
+
+function renderTarotGratis() {
+  const h1 = 'Tarot gratis en línea con Doña Lupe';
+  const title = 'Tarot gratis en línea | Doña Lupe';
+  const description =
+    'Tarot gratis en línea con Doña Lupe: carta del día y una pregunta, con Tarot o Baraja Gitana. Sin pagar.';
+  if (description.length > 154) throw new Error(`tarot-gratis description is ${description.length}`);
+  const canonical = `${SITE}/tarot-gratis`;
+  const prose = [
+    `Si llegaste buscando tarot gratis en línea, siéntate. Soy Doña Lupe. En la app te echo la carta del día, de Tarot, todos los días, y no te la cobro. Además tienes una pregunta gratis: la pides con el Tarot o con la Baraja Gitana, la que te haga más sentido ese rato. Las cartas salen al azar. El texto lo escribe una inteligencia artificial con mi voz. Sirve para pensarlo y para entretenerte. No te marco el futuro como si ya estuviera firmado, y no te prometo salud, dinero ni el resultado de un juicio.`,
+    `Una lectura de tarot gratis, en esta casa, son dos cosas y las dos caben sin pagar. La primera es la carta del día: una sola carta del Tarot de 78, mayor o menor. La volteas, lees lo de hoy y mañana hay otra. Sigue siendo gratis siempre, aunque ya hayas usado la pregunta.`,
+    `La segunda es una pregunta. Una, para estrenar. Tú la escribes y eliges la baraja. Si eliges Tarot, la tirada usa esas 78 cartas y una puede salir al derecho o invertida. Invertida no es maldición: es el mismo dibujo, visto de cabeza. Si eliges Baraja Gitana, es una baraja más corta, de 36 cartas: el Jinete trae un recado, la Casa es el techo, el Corazón es el afecto, la Llave es lo que abre. En esa pregunta gratis usas una baraja, no las dos juntas.`,
+    `Cuando esa pregunta se gasta, lo que sigue ya no es gratis. Si un día quieres más, el precio se ve en la app antes de que pagues. Aquí no te lo invento. La carta del día no se acaba. Si vuelves varios días, a veces la casa suelta un regalo: otra pregunta o una lectura especial. No es todos los días, no es dinero y no sustituye la carta de la mañana.`,
+    `Una buena pregunta se contesta con una imagen, no con un sí o un no de adivina. "¿Me va a escribir el viernes?" cierra la puerta. "¿Qué necesito ver de esta relación?" la deja abierta. "¿Me van a ascender este mes?" pide una fecha que yo no tengo. "¿Qué me estorba en este trabajo?" sí se puede mirar en la mesa. Habla de ti. La carta no lee lo que otra persona piensa, ni firma nada por ella. Si la duda es de dinero, puede hablar de cómo estás tratando el asunto: si te aferras, si postergas, si el miedo decide por ti. No te dice un monto ni el día de un pago. Si lo que te duele es el cuerpo, o un juicio, eso se lo preguntas a quien estudió para atenderlo. Yo no sustituyo al médico, al abogado ni a quien te lleva las cuentas.`,
+    `Escribe lo que de verdad te pesa, con tus palabras de todos los días. Una frase clara alcanza. Si la pregunta está tan cerrada que solo admite un veredicto, ábrela: qué temes, qué quieres entender, qué decisión estás empujando. No le pidas a la carta que te quite la responsabilidad. Una lectura gratis te da un espejo. El paso lo das tú.`,
+    `Antes de tirar, puedes leer qué quiere decir una carta. No sustituye tu lectura: te enseña el idioma de la mesa. La Muerte no anuncia que alguien vaya a morir. Habla de cierres.`,
+    `¿Este tarot gratis predice lo que va a pasar? No. Las cartas salen al azar y el texto es para reflexionar. No es un pronóstico cerrado. Si alguien te vende certeza, no soy yo.`,
+    `¿Qué es gratis de verdad, hoy? La carta del día, todos los días, de Tarot. Y una pregunta, con Tarot o con Baraja Gitana. La carta del día no se cobra nunca. La pregunta gratis es una. Lo demás, si lo quieres, se paga, y el precio se muestra en la app antes de cobrar.`,
+    `¿La carta del día es Baraja Gitana? No. Es de Tarot, una carta del mazo de 78. La Baraja Gitana entra cuando haces la pregunta y la eliges. Las dos viven en la misma app. No te las mezclo en la carta de la mañana.`,
+    `¿Me sirve para saber si me van a pagar o si me voy a aliviar? No para eso. Una carta puede ayudarte a ver cómo te estás parando frente al dinero o frente a un susto, y ahí se acaba. Un pago, una enfermedad o un juicio no se resuelven en una tirada. Aquí el tarot gratis es entretenimiento y una plática contigo, para mayores de 18 años.`,
+  ];
+  const words = prose
+    .join(' ')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean).length;
+  if (words < 600 || words > 900) throw new Error(`tarot-gratis body has ${words} words`);
+
+  const body = `<p class="crumb"><a data-home href="/">Inicio</a> · Tarot gratis</p>
+<h1>${esc(h1)}</h1>
+<p class="lead">${esc(prose[0])}</p>
+<h2>Qué incluye el tarot gratis</h2>
+<p>${esc(prose[1])}</p>
+<p>${esc(prose[2])}</p>
+<p>${esc(prose[3])}</p>
+<h2>Cómo pedir una buena pregunta</h2>
+<p>${esc(prose[4])}</p>
+<p>${esc(prose[5])}</p>
+<h2>Cartas para leer antes de tirar</h2>
+<p>${esc(prose[6])} El índice del <a href="/significados/tarot">Tarot</a> y el de la <a href="/significados/baraja-gitana">Baraja Gitana</a> están abiertos. De una en una: <a href="/significados/tarot/el-loco">El Loco</a>, <a href="/significados/tarot/los-enamorados">Los Enamorados</a>, <a href="/significados/tarot/la-muerte">La Muerte</a>, <a href="/significados/tarot/el-sol">El Sol</a>, <a href="/significados/baraja-gitana/el-jinete">El Jinete</a> y <a href="/significados/baraja-gitana/el-corazon">El Corazón</a>.</p>
+<h2>Preguntas frecuentes</h2>
+<h3>${esc('¿Este tarot gratis predice lo que va a pasar?')}</h3>
+<p>${esc(prose[7].replace(/^¿[^?]+\?\s*/, ''))}</p>
+<h3>${esc('¿Qué es gratis de verdad, hoy?')}</h3>
+<p>${esc(prose[8].replace(/^¿[^?]+\?\s*/, ''))}</p>
+<h3>${esc('¿La carta del día es Baraja Gitana?')}</h3>
+<p>${esc(prose[9].replace(/^¿[^?]+\?\s*/, ''))}</p>
+<h3>${esc('¿Me sirve para saber si me van a pagar o si me voy a aliviar?')}</h3>
+<p>${esc(prose[10].replace(/^¿[^?]+\?\s*/, ''))}</p>
+${cta()}
+${footer()}`;
+
+  const html = shell({
+    title,
+    description,
+    canonical,
+    image: '/dona-lupe.jpg',
+    imageAlt: 'Retrato de Doña Lupe',
+    ogType: 'website',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: h1,
+      description,
+      inLanguage: 'es-MX',
+      url: canonical,
+      isPartOf: { '@type': 'WebSite', name: 'Doña Lupe', url: SITE },
+    },
+    body,
+  });
+  const file = join(STATIC, 'tarot-gratis', 'index.html');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, html);
+  console.log(`tarot-gratis words ${words}, description ${description.length} chars`);
 }
 
 function main() {
@@ -608,7 +686,7 @@ function main() {
     intro:
       'La Baraja Gitana de mi mesa es de 36 cartas. En México las llamamos así: el Jinete, el Trébol, el Barco, la Casa, y de ahí hasta la Cruz. Son símbolos cortos, de conversación. Una sola carta ya alcanza para un recado. Dos juntas cambian la frase. En cada página te digo cómo la leo en el amor, en el trabajo y en el consejo, más tres combinaciones que veo seguido. Sirve para pensarlo. No sirve para sentenciar a nadie.',
     crumbsHtml: `<p class="crumb"><a data-home href="/">Inicio</a> · <a href="/significados">Significados</a> · Baraja Gitana</p>`,
-    extra: `<p>Si buscabas el Tarot, el otro mazo está en <a href="/significados/tarot">significado de las cartas de Tarot</a>.</p>`,
+    extra: `<p>Si buscabas el Tarot, el otro mazo está en <a href="/significados/tarot">significado de las cartas de Tarot</a>. Para tirar sin pagar, la <a href="/tarot-gratis">carta del día es gratis</a>.</p>`,
     items: gitanaItems,
   });
 
@@ -620,7 +698,7 @@ function main() {
     intro:
       'Este Tarot es el de 78: 22 arcanos mayores, del Loco al Mundo, y 56 menores repartidos en Bastos, Copas, Espadas y Oros. La carta al derecho enseña la energía que tiene camino. La invertida enseña el mismo dibujo cuando se traba, se exagera o hay que mirarlo de reojo. Invertida no quiere decir desgracia. Quiere decir que el símbolo pide otro trato. Aquí están todas, en el orden del mazo.',
     crumbsHtml: `<p class="crumb"><a data-home href="/">Inicio</a> · <a href="/significados">Significados</a> · Tarot</p>`,
-    extra: `<p>La otra baraja, la corta, está en <a href="/significados/baraja-gitana">significado de la Baraja Gitana</a>.</p>`,
+    extra: `<p>La otra baraja, la corta, está en <a href="/significados/baraja-gitana">significado de la Baraja Gitana</a>. Si quieres echarlas, entra a <a href="/tarot-gratis">tarot gratis</a>.</p>`,
     items: tarotItems,
     sections: [
       { heading: 'Arcanos mayores', note: 'Del Loco al Mundo, los 22 temas grandes.', items: tarotItems.filter((item) => item.group === 'major') },
@@ -640,6 +718,7 @@ function main() {
       'Si llegaste buscando qué quiere decir una carta, siéntate. Aquí tengo una página por cada carta que uso: las 78 del Tarot y las 36 de la Baraja Gitana. No es un diccionario frío. Es como te lo platicaría en la mesa, con el café todavía caliente, sin prometerte el final. Escoge la baraja. Cuando ya quieras tu propia tirada, la lectura gratis está en el botón.',
     crumbsHtml: `<p class="crumb"><a data-home href="/">Inicio</a> · Significados</p>`,
     extra: `<ul class="plain">
+<li><a href="/tarot-gratis">Tarot gratis: carta del día y una pregunta</a></li>
 <li><a href="/significados/tarot">Tarot, 78 cartas</a></li>
 <li><a href="/significados/baraja-gitana">Baraja Gitana, 36 cartas</a></li>
 </ul>
@@ -650,8 +729,11 @@ function main() {
     ],
   });
 
+  renderTarotGratis();
+
   const urls = [
     ...baseSitemapUrls(),
+    [`${SITE}/tarot-gratis`, CONTENT_DATE],
     [`${SITE}/significados`, CONTENT_DATE],
     [`${SITE}/significados/tarot`, CONTENT_DATE],
     [`${SITE}/significados/baraja-gitana`, CONTENT_DATE],

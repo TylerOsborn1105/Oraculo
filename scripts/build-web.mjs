@@ -82,6 +82,11 @@ try {
       console.error('es-MX dist is missing /significados/tarot/el-loco');
       process.exit(1);
     }
+    const gratis = join(root, 'dist/tarot-gratis/index.html');
+    if (!existsSync(gratis)) {
+      console.error('es-MX dist is missing /tarot-gratis');
+      process.exit(1);
+    }
     const keyFile = join(root, 'dist/cc8dbfbc454df8f8237602ef0ba173e7.txt');
     if (!existsSync(keyFile)) {
       console.error('es-MX dist is missing the IndexNow key file');
