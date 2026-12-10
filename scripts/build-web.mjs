@@ -1,7 +1,8 @@
 // Web build used by Vercel (see vercel.json).
 // Brazil: regenerate the Portuguese card pages, then export. Public files stay as committed.
-// Mexico (EXPO_PUBLIC_FORCE_MARKET=es-MX): copy markets/es-MX/static over public/ for this
-// build only, export, drop the Portuguese /significado pages from dist, then put public/ back.
+// Mexico (EXPO_PUBLIC_FORCE_MARKET=es-MX): generate /significados into the overlay,
+// copy markets/es-MX/static over public/ for this build only, export, drop the
+// Portuguese /significado pages from dist, then put public/ back.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -58,6 +59,7 @@ function run(cmd, args) {
 let overlaid = [];
 try {
   if (mx) {
+    run('node', ['scripts/gen-significados.mjs']);
     overlaid = applyOverlay();
     console.log(`es-MX overlay: ${overlaid.length} files copied onto public/`);
   } else {
@@ -73,6 +75,16 @@ try {
     const portugueseCreators = join(root, 'dist/termos-criadores.html');
     if (existsSync(portugueseCreators)) {
       console.error('es-MX dist still has Portuguese termos-criadores.html');
+      process.exit(1);
+    }
+    const sample = join(root, 'dist/significados/tarot/el-loco/index.html');
+    if (!existsSync(sample)) {
+      console.error('es-MX dist is missing /significados/tarot/el-loco');
+      process.exit(1);
+    }
+    const keyFile = join(root, 'dist/cc8dbfbc454df8f8237602ef0ba173e7.txt');
+    if (!existsSync(keyFile)) {
+      console.error('es-MX dist is missing the IndexNow key file');
       process.exit(1);
     }
     console.log('es-MX: removed Portuguese pages, dona-cida.jpg, and /significado from dist');
