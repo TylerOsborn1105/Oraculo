@@ -255,6 +255,17 @@ const market: Market = {
       copied: 'Link copiado. Cole no Chrome ou no Safari.',
       settings: 'Colocar na tela do celular',
     },
+    address: {
+      title: 'Como prefere que eu fale com você?',
+      hint: 'Pra eu acertar nas palavras, meu bem. Você muda quando quiser em Ajustes.',
+      female: 'Feminino · querida, sozinha',
+      male: 'Masculino · querido, sozinho',
+      neutral: 'Neutro',
+      later: 'Agora não',
+      thanks: { f: 'Combinado, querida.', m: 'Combinado, querido.', n: 'Combinado, meu bem.' },
+      settings: 'Como falar com você',
+      values: { f: 'Feminino', m: 'Masculino', n: 'Neutro' },
+    },
     push: {
       askTitle: 'Quer que eu te avise?',
       askBody: 'Te mando um recadinho às 8h quando a carta do dia estiver pronta. Nada de spam, prometo.',

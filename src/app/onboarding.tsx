@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput,
 import { DeckToggle } from '@/components/DeckToggle';
 import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
+import { AddressCard } from '@/components/AddressCard';
 import { ApiError, claimInvite, readingErrorText, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
 import { isCrisis } from '@/lib/safety';
 import { askPermission, scheduleDaily } from '@/lib/notifications';
@@ -202,6 +203,7 @@ export default function Onboarding() {
       <Screen edges={['top', 'bottom']}>
         <Kicker>{market.persona.name}</Kicker>
         <ReadingCard reading={reading} question={question.trim()} />
+        {reading.crisis || isCrisis(question) ? null : <AddressCard />}
         <Button
           label={s.afterReading}
           // Never follow a crisis note with a sales screen.

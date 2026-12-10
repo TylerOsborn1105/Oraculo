@@ -249,6 +249,17 @@ const market: Market = {
       copied: 'Liga copiada. Pégala en Chrome o Safari.',
       settings: 'Poner en la pantalla del celular',
     },
+    address: {
+      title: '¿Cómo prefieres que te hable?',
+      hint: 'Para no equivocarme con las palabras, corazón. Lo cambias cuando quieras en Ajustes.',
+      female: 'Femenino · querida, sola',
+      male: 'Masculino · querido, solo',
+      neutral: 'Neutro',
+      later: 'Ahora no',
+      thanks: { f: 'Listo, querida.', m: 'Listo, querido.', n: 'Listo, corazón.' },
+      settings: '¿Cómo te hablo?',
+      values: { f: 'Femenino', m: 'Masculino', n: 'Neutro' },
+    },
     push: {
       askTitle: '¿Te aviso?',
       askBody: 'Te mando un recadito a las 8 de la mañana cuando tu carta del día esté lista. Nada de spam, te lo prometo.',

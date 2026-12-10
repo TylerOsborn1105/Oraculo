@@ -193,10 +193,13 @@ function sunSign(iso: string | null, marketId = 'pt-BR'): string | null {
 const FOCUS: Record<string, string> = { love: 'love life', work: 'work and money', family: 'family', self: 'themselves and their own path' };
 const REL: Record<string, string> = { single: 'single', dating: 'seeing someone', committed: 'in a committed relationship', complicated: "in a complicated situation" };
 
-type Profile = { first_name?: string | null; birth_date?: string | null; focus?: string | null; relationship?: string | null; invite?: string | null };
+type Profile = { first_name?: string | null; birth_date?: string | null; focus?: string | null; relationship?: string | null; invite?: string | null; address_pref?: string | null };
 
 function personal(p: Profile, marketId = 'pt-BR'): string {
   const bits: string[] = [];
+  if (p.address_pref === 'f') bits.push('Grammatical gender: the person asked to be spoken to in the FEMININE. Use feminine adjectives, participles and pet names about them (querida, sozinha / querida, sola).');
+  else if (p.address_pref === 'm') bits.push('Grammatical gender: the person asked to be spoken to in the MASCULINE. Use masculine adjectives, participles and pet names about them (querido, sozinho / querido, solo).');
+  else bits.push('Grammatical gender: UNKNOWN. Never use a gendered adjective, participle or noun about the person; rephrase with "você" / "tú" constructions.');
   if (p.first_name) bits.push(`Their name is ${p.first_name}; use it once, naturally.`);
   const sign = sunSign(p.birth_date ?? null, marketId);
   if (sign && marketId === 'es-MX') bits.push(`Sun sign: ${sign}. If you mention it, use exactly this Spanish name, at most once, and never in the opening sentence.`);
@@ -244,6 +247,14 @@ Deno.serve(async (req) => {
     return json({ ok: !error }, error ? 500 : 200);
   }
 
+  // ---------- How the person wants to be addressed (feminine, masculine or neutral) ----------
+  if (body.kind === 'address') {
+    const a = (body as { address?: string }).address;
+    if (a !== 'f' && a !== 'm' && a !== 'n') return json({ ok: false }, 400);
+    const { error } = await supabase.from('profiles').update({ address_pref: a }).eq('user_id', user.id);
+    return json({ ok: !error }, error ? 500 : 200);
+  }
+
   // ---------- Arrived through a friend's link (once, before the first reading) ----------
   if (body.kind === 'invited') {
     const code = typeof body.code === 'string' ? body.code.trim().toLowerCase() : '';
@@ -277,6 +288,7 @@ Deno.serve(async (req) => {
       next: nextGift(liveStreak),
       freeLeft: freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
       giftSpecials: profile.gift_specials ?? 0,
+      address: profile.address_pref ?? null,
     });
   }
 

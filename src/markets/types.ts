@@ -195,6 +195,17 @@ export type Market = {
       settings: string;
     };
     birthday: { kicker: string; title: (name?: string) => string; body: string };
+    address: {
+      title: string;
+      hint: string;
+      female: string;
+      male: string;
+      neutral: string;
+      later: string;
+      thanks: Record<'f' | 'm' | 'n', string>;
+      settings: string;
+      values: Record<'f' | 'm' | 'n', string>;
+    };
     push: { askTitle: string; askBody: string; yes: string; later: string; iosFirst: string; denied: string; enabled: string };
     ritual: {
       weekKicker: string;
