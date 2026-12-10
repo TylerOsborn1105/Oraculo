@@ -45,6 +45,12 @@ export async function getWebPlans(): Promise<WebPlans | null> {
 }
 
 export function formatMoney(cents: number, p: Pick<WebPlans, 'currency' | 'locale'>) {
+  // Mexico: "$239 MXN", and "$13.25 MXN" when there are cents. Brazil keeps Intl (R$).
+  if ((p.currency || '').toLowerCase() === 'mxn') {
+    const amount = cents / 100;
+    const body = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
+    return `$${body} MXN`;
+  }
   return new Intl.NumberFormat(p.locale, { style: 'currency', currency: p.currency.toUpperCase() }).format(cents / 100);
 }
 

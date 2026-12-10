@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppFonts } from '@/lib/fonts';
-import { COMP_GRANTED } from '@/lib/premiumComp';
+import { isCompGrantedNotice } from '@/lib/premiumComp';
 import { AppStateProvider, useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts } from '@/theme';
@@ -19,7 +19,7 @@ function CompBanner() {
       onPress={dismissCompNotice}
       style={{ paddingVertical: 10, paddingHorizontal: 20, backgroundColor: colors.paperDeep }}
     >
-      <Text style={{ fontFamily: fonts.bodyItalic, fontSize: 18, lineHeight: 24, textAlign: 'center', color: compNotice === COMP_GRANTED ? colors.oxblood : colors.danger }}>
+      <Text style={{ fontFamily: fonts.bodyItalic, fontSize: 18, lineHeight: 24, textAlign: 'center', color: isCompGrantedNotice(compNotice) ? colors.oxblood : colors.danger }}>
         {compNotice}
       </Text>
     </Pressable>

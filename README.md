@@ -118,6 +118,8 @@ npm run typecheck && npm run lint
 ```
 RevenueCat needs a development build: `npx eas-cli build --profile development --platform android`.
 
+Mexico (Doña Lupe) ships from a **separate** Vercel project, not by adding a domain to the Brazil one. The project name to create is `donalupe`. Set `EXPO_PUBLIC_FORCE_MARKET` to `es-MX`. Build command, output directory, and the static overlay are in [docs/markets.md](docs/markets.md).
+
 ## Before you launch: decisions to check
 - **Legal:** Brazil's ECA Digital (child-safety law) has fines from Nov 2026 and enforcement from Jan 2027. It bans self-declared age checks for services likely to be used by minors. The app is 18+ with an age screen, adult-only marketing and an 18+ content rating. Have a Brazilian lawyer confirm that's enough, and plug in Google Play's age-signals API when it's available to you.
 - **Safety:** the AI never predicts death, illness, pregnancy or court outcomes, and points people to CVV 188 if they mention self-harm. Test this with tricky questions before launch.

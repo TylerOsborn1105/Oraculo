@@ -44,7 +44,7 @@ NAMES = {
                    "El Colgado", "La Muerte", "La Templanza", "El Diablo", "La Torre", "La Estrella", "La Luna",
                    "El Sol", "El Juicio", "El Mundo"],
         "ranks": ["As", "Dos", "Tres", "Cuatro", "Cinco", "Seis", "Siete", "Ocho", "Nueve", "Diez", "Sota",
-                  "Caballo", "Reina", "Rey"],
+                  "Caballero", "Reina", "Rey"],
         "suits": {"wands": "de Bastos", "cups": "de Copas", "swords": "de Espadas", "pentacles": "de Oros"},
         "cigano": ["El Jinete", "El Trébol", "El Barco", "La Casa", "El Árbol", "Las Nubes", "La Serpiente",
                    "El Ataúd", "El Ramo", "La Guadaña", "El Látigo", "Los Pájaros", "El Niño", "El Zorro", "El Oso",

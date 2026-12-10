@@ -9,6 +9,7 @@ import { isCrisis } from '@/lib/safety';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
+import { deathReassurance, deathReassuranceThisCard } from '@/markets/es-MX';
 import { colors, fonts, space } from '@/theme';
 import { CardTitle, TarotCard } from './TarotCard';
 import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
@@ -62,8 +63,9 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
     Share.share({ message: `${text}\n${url}` }).catch(() => {});
   };
 
-  // Crisis: the server sends crisis: true with the CVV line and no cards. A client phrase match
+  // Crisis: the server sends crisis: true with the support line and no cards. A client phrase match
   // does the same if that reply never arrives. No share button and no paywall from here.
+  // es-MX hides "Hacer otra pregunta": another question under a suicide-support note is the wrong note.
   if (crisis) {
     const source = reading.crisis && reading.text ? reading.text : market.strings.reading.crisisNote;
     const lines = source.split(/\n+/).filter(Boolean);
@@ -71,10 +73,19 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
       <View style={{ gap: space(3) }}>
         {lines.map((p, i) => <Body key={i}>{p}</Body>)}
         <Text style={styles.signature}>{market.strings.reading.signature}</Text>
-        {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
+        {onAgain && market.id !== 'es-MX' ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
       </View>
     );
   }
+
+  const deathKeys = new Set(reading.cards.map((c) => c.key));
+  const deathLine = market.id !== 'es-MX'
+    ? null
+    : deathKeys.has('major_13')
+      ? deathReassurance
+      : deathKeys.has('cigano_08') || deathKeys.has('cigano_10')
+        ? deathReassuranceThisCard
+        : null;
 
   return (
     <View style={{ gap: space(5) }}>
@@ -96,6 +107,7 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
       <View style={{ opacity: allRevealed ? 1 : 0.15, gap: space(3) }}>
         <Ornament />
         {paragraphs.map((p, i) => (i === 0 ? <DropCapBody key={i} text={p} /> : <Body key={i}>{p}</Body>))}
+        {deathLine ? <Body italic>{deathLine}</Body> : null}
         <Text style={styles.signature}>{market.strings.reading.signature}</Text>
         <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text>
       </View>

@@ -56,7 +56,9 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
     },
   },
 };
-const DESCRIPTOR = 'DONA CIDA';
+// Card-statement suffix: "<account prefix>* DONA CIDA" in Brazil, "* DONA LUPE" in Mexico.
+// Latin letters only (Stripe rejects ñ and most punctuation). 5–22 characters.
+const DESCRIPTOR: Record<string, string> = { 'pt-BR': 'DONA CIDA', 'es-MX': 'DONA LUPE' };
 const TRIAL_DAYS = 3;
 // Pix only exists for BRL; other markets get cards.
 const methodsFor = (currency: string) => (currency === 'brl' ? ['pix', 'card'] : ['card']);
@@ -151,6 +153,11 @@ Deno.serve(async (req) => {
       const sep = path.includes('?') ? '&' : '?';
       const isSub = plan === 'monthly' || plan === 'yearly' || plan === 'yearly_offer';
       const metadata = { user_id: user.id, plan, special_id: body.specialId ?? '', market };
+      const descriptor = DESCRIPTOR[market] ?? DESCRIPTOR['pt-BR'];
+      // Subscriptions have no payment_intent_data. The product statement_descriptor is what
+      // Stripe prints on those invoices. Set it only for Mexico so Brazil's request stays as it is.
+      const product: { name: string; statement_descriptor?: string } = { name: P.names[plan] };
+      if (isSub && market === 'es-MX') product.statement_descriptor = descriptor;
 
       const params = {
         mode: isSub ? 'subscription' : 'payment',
@@ -165,14 +172,14 @@ Deno.serve(async (req) => {
             price_data: {
               currency: P.currency,
               unit_amount: P.amounts[plan],
-              product_data: { name: P.names[plan] },
+              product_data: product,
               recurring: isSub ? { interval: plan === 'monthly' ? 'month' : 'year' } : undefined,
             },
           },
         ],
         subscription_data: isSub ? { metadata, trial_period_days: plan === 'yearly' ? TRIAL_DAYS : undefined } : undefined,
-        // Card line reads "<prefix>* DONA CIDA"; ignored for Pix.
-        payment_intent_data: isSub ? undefined : { metadata, statement_descriptor_suffix: DESCRIPTOR },
+        // Card line reads "<prefix>* DONA CIDA" or "<prefix>* DONA LUPE"; ignored for Pix.
+        payment_intent_data: isSub ? undefined : { metadata, statement_descriptor_suffix: descriptor },
         metadata,
         success_url: `${origin}${path}${sep}checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}${path}${sep}checkout=cancel`,
@@ -182,8 +189,13 @@ Deno.serve(async (req) => {
         session = await stripe('POST', 'checkout/sessions', params);
       } catch (e) {
         // Never lose a sale over the bank-statement label.
-        if (!String(e).includes('statement_descriptor') || isSub) throw e;
-        session = await stripe('POST', 'checkout/sessions', { ...params, payment_intent_data: { metadata } });
+        if (!String(e).includes('statement_descriptor')) throw e;
+        const line = params.line_items[0];
+        session = await stripe('POST', 'checkout/sessions', {
+          ...params,
+          line_items: [{ ...line, price_data: { ...line.price_data, product_data: { name: P.names[plan] } } }],
+          payment_intent_data: isSub ? undefined : { metadata },
+        });
       }
       if (OFFER_PLANS.includes(plan)) await noteOffer(user.id, 'offer_claimed', market, plan);
       return json({ url: session.url });

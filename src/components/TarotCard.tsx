@@ -69,7 +69,14 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
 
   return (
     <View style={{ width, alignItems: 'center', gap: 6 }}>
-      {label ? <Text style={styles.label} numberOfLines={1}>{label}</Text> : null}
+      {label ? (
+        <Text
+          style={[styles.label, market.id === 'es-MX' && { width: '100%', fontSize: 12, lineHeight: 15, letterSpacing: 0.3 }]}
+          numberOfLines={market.id === 'es-MX' ? 2 : 1}
+        >
+          {label}
+        </Text>
+      ) : null}
       <Pressable onPress={reveal} style={[{ width, height }, styles.shadow]} accessibilityLabel={def ? market.deckNames[def.key] : undefined}>
         <Animated.View style={[styles.face, { width, height, transform: [{ perspective: 900 }, { rotateY: backRot }] }]}>
           <CardBack width={width} height={height} />

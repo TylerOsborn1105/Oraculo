@@ -8,6 +8,17 @@ export const PASS_DAYS: Partial<Record<Plan, number>> = { pass_month: 31, pass_y
 export const SPECIAL_BUNDLE = 3;
 export const isSubPlan = (p: string) => p === 'monthly' || p === 'yearly' || p === 'yearly_offer';
 
+/**
+ * Currency stored on a ledger row. Stripe sends it on every charge (brl or mxn).
+ * If it is missing, Mexico falls back to mxn and every other market stays brl,
+ * which is what the original backfill assumed.
+ */
+export function chargeCurrency(currency: string | null | undefined, market?: string | null): string {
+  const c = (currency ?? '').trim();
+  if (c) return c;
+  return market === 'es-MX' ? 'mxn' : 'brl';
+}
+
 export type PaidSession = {
   id: string; customer: string | null; amount_total: number; currency: string; payment_intent?: string | null;
   metadata: Record<string, string>; customer_details?: { email?: string };
@@ -21,11 +32,11 @@ export async function grantCheckout(db: SupabaseClient, s: PaidSession): Promise
   if (!userId || !plan) return false;
 
   const { error: dup } = await db.from('web_purchases').insert({
-    session_id: s.id, user_id: userId, plan, special_id: s.metadata.special_id || null, amount: s.amount_total, currency: s.currency,
+    session_id: s.id, user_id: userId, plan, special_id: s.metadata.special_id || null, amount: s.amount_total, currency: chargeCurrency(s.currency, s.metadata?.market),
   });
   // Money ledger (creator payouts). Same id, so the sweep never double counts.
   await db.from('stripe_ledger').upsert({
-    id: s.id, user_id: userId, kind: 'payment', plan, amount: s.amount_total ?? 0, currency: s.currency,
+    id: s.id, user_id: userId, kind: 'payment', plan, amount: s.amount_total ?? 0, currency: chargeCurrency(s.currency, s.metadata?.market),
     stripe_customer: s.customer, payment_intent: s.payment_intent ?? null,
   }, { onConflict: 'id', ignoreDuplicates: true });
   if (dup) return false;

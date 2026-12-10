@@ -25,7 +25,8 @@ const BY_HOST: Record<string, MarketId> = {
 };
 
 function detect(): MarketId {
-  // Dev override: EXPO_PUBLIC_FORCE_MARKET=es-MX npx expo start
+  // One deployment, one market. Expo inlines EXPO_PUBLIC_FORCE_MARKET at build time,
+  // so the Mexico Vercel project (EXPO_PUBLIC_FORCE_MARKET=es-MX) serves Doña Lupe on any host.
   const forced = process.env.EXPO_PUBLIC_FORCE_MARKET as MarketId | undefined;
   if (forced && MARKETS[forced]) return forced;
   if (typeof window !== 'undefined' && window.location?.hostname) {

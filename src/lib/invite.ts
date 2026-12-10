@@ -48,7 +48,7 @@ export async function shareOut(text: string, url: string, what: string, image?: 
   }
   try {
     if (image && navigator.canShare) {
-      const file = new File([image], 'dona-cida.jpg', { type: 'image/jpeg' });
+      const file = new File([image], market.id === 'es-MX' ? 'dona-lupe.jpg' : 'dona-cida.jpg', { type: 'image/jpeg' });
       if (navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file], text: `${text}\n${url}`, title: market.persona.name });
         return 'shared';

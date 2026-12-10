@@ -63,8 +63,8 @@ function pullQuote(text: string) {
 
 const GOLD = '#B08A3E';
 const NIGHT = '#1F1915';
-/** Dona Cida's portrait, drawn in an oval medallion at the top of every story. */
-const PORTRAIT_SRC: string | null = '/dona-cida.jpg';
+/** Persona portrait at the top of every story. Mexico serves dona-lupe.jpg from its static overlay. */
+const PORTRAIT_SRC: string | null = market.id === 'es-MX' ? '/dona-lupe.jpg' : '/dona-cida.jpg';
 
 function diamond(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill?: string) {
   ctx.beginPath();
@@ -264,13 +264,25 @@ export async function makeStoryImage(opts: { cards: DrawnCard[]; text: string; q
       y += 96;
 
       // The line: one whole sentence, as big as the room allows, never cut off.
-      const room = Math.max(260, footerTop - y - 150);
+      // The quote is measured from y=0 and then shifted down by at least M+40, so a budget
+      // that ignores that shift lets a long Spanish line run under the footer banner.
+      const room = market.id === 'es-MX'
+        ? Math.max(120, footerTop - (M + 40) - y - 160)
+        : Math.max(260, footerTop - y - 150);
       let size = 68;
       let lines: string[] = [];
-      for (; size >= 38; size -= 2) {
-        c.font = `italic ${size}px ${fonts.displayItalic}`;
-        lines = wrap(c, quote, W - 250, 99);
-        if (lines.length * size * 1.3 <= room && lines.length <= 4) break;
+      if (market.id === 'es-MX') {
+        for (size = 60; size >= 28; size -= 2) {
+          c.font = `italic ${size}px ${fonts.displayItalic}`;
+          lines = wrap(c, quote, W - 250, 3);
+          if (lines.length * size * 1.3 <= room) break;
+        }
+      } else {
+        for (; size >= 38; size -= 2) {
+          c.font = `italic ${size}px ${fonts.displayItalic}`;
+          lines = wrap(c, quote, W - 250, 99);
+          if (lines.length * size * 1.3 <= room && lines.length <= 4) break;
+        }
       }
       c.fillStyle = colors.ink;
       for (const l of lines) {

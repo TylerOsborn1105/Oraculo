@@ -12,7 +12,7 @@ import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 import { Body, Button, Heading } from './ui';
 
-const ICON = require('../../assets/icon-mark.png');
+const ICON = market.id === 'es-MX' ? require('../../assets/dona-lupe-mark.png') : require('../../assets/icon-mark.png');
 
 // ---------- Seasons ----------
 
