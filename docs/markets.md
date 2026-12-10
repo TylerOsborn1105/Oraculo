@@ -50,7 +50,7 @@ npm run typecheck && npm run lint
 
 ## Legal pages
 
-`privacidad.html`, `terminos.html`, and `terminos-creadores.html` are drafts. They name Doña Lupe, use the contact placeholder `[EMAIL DOÑA LUPE]`, and do not copy Brazilian law. They do not promise a refund window. A lawyer in Mexico needs to review them before launch, and the placeholder needs a real address. The in-app links point at `https://donalupe.app/privacidad.html` and `https://donalupe.app/terminos.html`.
+`privacidad.html` and `terminos.html` follow the Brazil pages (same sections and the same kind of responsible party). The operator is Doña Lupe. The contact address is the single string `LEGAL_EMAIL` in `markets/es-MX/legalContact.mjs` (`donalupe.app@gmail.com`). Creator pages use that same address, 30% for 12 months, and payout by Wise to a CLABE (SPEI), accepted by replying yes. The in-app links point at `https://donalupe.app/privacidad.html` and `https://donalupe.app/terminos.html`.
 
 ## Edge functions (not deployed)
 
