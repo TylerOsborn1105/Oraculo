@@ -138,9 +138,9 @@ const END = '(?![\\p{L}])';
 const GENDERED_SRC = (
   [
     L + '(?:si|você|voce|ti|tú|tu) (?:mesm|mism)[oa]s?' + END,
-    L + '(?:sozinh|cansad|ansios|insegur|sobrecarregad|esgotad|frustrad|perdid|iludid|apegad|magoad|desconfiad|estancad|aburrid|desanimad|decepcionad|preocupad|nervios|confus|abandonad|exaust|desamparad|hart|ancorad|parad|pres|aprisionad|travad|bloquead|solitari)[oa]s?' + END,
+    L + '(?:sozinh|cansad|ansios|insegur|sobrecarregad|esgotad|frustrad|perdid|iludid|apegad|magoad|desconfiad|estancad|aburrid|desanimad|decepcionad|preocupad|nervios|confus|abandonad|exaust|desamparad|hart|ancorad|parad|pres|aprisionad|travad|bloquead|solitari|acolhid|valorizad|esquecid|rejeitad|ignorad|compreendid|culpad)[oa]s?' + END,
     L + '(?:estás|estas|te sientes|te sientas|eres|estar|sentirte|sentirse|te sentías|sientes) (?:muy |tan |medio |un poco )?(?:sol[oa]|cansad[oa]|hart[oa])' + END,
-    L + '(?:junt[oa]s|junt[oa](?! [comà])|(?:está|estar|estás|estava|ficou|fica|sente-se|sentir-se) (?:o |a )?(?:cansaço|cansancio|solidão|soledad|ansiedade|tristeza))' + END,
+    L + '(?:(?:sentir-se|sentirse|sentirte|sentir|sente-se|te sientes|se sentir) (?:mais |muito |tão |tan )?(?:querid|amad|ouvid|vist|entendid|compreendid|acolhid|valorad)[oa]s?|(?:minha|meu|mi) querid[oa]s?|junt[oa]s|junt[oa](?! [comà])|(?:está|estar|estás|estava|ficou|fica|sente-se|sentir-se) (?:o |a )?(?:cansaço|cansancio|solidão|soledad|ansiedade|tristeza))' + END,
   ].join('|'));
 const GENDERED_ABOUT_USER = new RegExp(GENDERED_SRC, 'iu');
 const GENDERED_ALL = new RegExp(GENDERED_SRC, 'giu');
