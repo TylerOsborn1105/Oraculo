@@ -182,6 +182,11 @@ function logAiCall(log: AiLog, rewrite: boolean, ok: boolean, usage?: AnthropicU
   }
 }
 
+/** Portuguese markers that should not appear in a Mexican Spanish reading, and vice versa. */
+const PT_MARKERS = /(?:(?<![\p{L}])voc[êe](?![\p{L}])|(?<![\p{L}])n[ãa]o(?![\p{L}])|ção(?![\p{L}]))/iu;
+const ES_MARKERS = /(?:(?<![\p{L}])usted(?:es)?(?![\p{L}])|(?<![\p{L}])tú(?![\p{L}])|ción(?![\p{L}]))/iu;
+const countGendered = (t: string) => (t.match(GENDERED_ALL) ?? []).length;
+
 async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number, log: AiLog) {
   const names = CARD_NAMES[m.locale] ?? {};
   // The local name is what the app prints under each card; the English name is only for meaning.
@@ -255,14 +260,33 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
     const found = text.match(GENDERED_ALL);
     if (found) {
       console.error('reading: gendered words for neutral reader, rewriting once:', [...new Set(found.map((w) => w.trim().toLowerCase()))].join(', '));
+      // Examples for the neutral rewrite instruction, one set per market, so an es-MX rewrite is not nudged into Portuguese.
+      const rewriteExamples = m.locale === 'es-MX'
+        ? '(for example "sientes soledad" instead of "te sientes sola", "ya puedes dar el paso" instead of "estás lista", "vamos a mirar estas cartas" instead of "vamos juntos")'
+        : '(use "você" constructions, for example "de você" instead of "de si mesma", "solidão" instead of "sozinha", "vamos olhar essas cartas" instead of "vamos olhar juntas")';
+      // The Portuguese-only grammar note (noun after "está") is not sent for es-MX.
+      const rewriteGrammarNote = m.locale === 'es-MX' ? '' : ' Never put a noun straight after "está" as if it were an adjective: "Você está cansaço de esperar" is wrong Portuguese; say "o cansaço de esperar já pesa" or "esperar tanto cansa".';
       try {
         const fixed = await callClaude([
           { role: 'user', content: user },
           { role: 'assistant', content: text },
-          { role: 'user', content: `Your draft used words that assume the person's gender: ${[...new Set(found.map((w) => w.trim()))].join(', ')}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person (use "você" / "tú" constructions, for example "de você" instead of "de si mesma", "solidão" instead of "sozinha", "vamos olhar essas cartas" instead of "vamos olhar juntas"). Never put a noun straight after "está" as if it were an adjective: "Você está cansaço de esperar" is wrong Portuguese; say "o cansaço de esperar já pesa" or "esperar tanto cansa". Reply with the reading only.` },
+          { role: 'user', content: `Your draft used words that assume the person's gender: ${[...new Set(found.map((w) => w.trim()))].join(', ')}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person ` + rewriteExamples + `.` + rewriteGrammarNote + ` Write it in ${m.language} (${m.locale}), the same language as the draft. Reply with the reading only.` },
         ], true);
-        if (!GENDERED_ABOUT_USER.test(fixed)) return fixed;
-        return fixed.length > 200 ? fixed : text;
+        // Language sanity check: the rewrite instruction once pushed an es-MX reading into Portuguese.
+        const wrongLanguage = m.locale === 'es-MX' ? PT_MARKERS.test(fixed) : m.locale === 'pt-BR' ? ES_MARKERS.test(fixed) : false;
+        if (wrongLanguage) {
+          console.error('reading: neutral rewrite looks like the wrong language for', m.locale, '- keeping draft');
+          return text;
+        }
+        // Always rescan the rewrite; if it still has gendered words, keep whichever text has fewer matches (the draft on a tie).
+        const draftHits = countGendered(text);
+        const fixedHits = countGendered(fixed);
+        if (fixedHits < draftHits) {
+          if (fixedHits) console.error('reading: neutral rewrite still has gendered words, but fewer than the draft (' + fixedHits + ' vs ' + draftHits + ') - keeping rewrite');
+          return fixed;
+        }
+        console.error('reading: neutral rewrite still has gendered words (' + fixedHits + ' vs ' + draftHits + ' in the draft) - keeping draft');
+        return text;
       } catch (e) {
         console.error('reading: neutral rewrite failed, keeping draft', e);
       }
