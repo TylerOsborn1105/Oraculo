@@ -132,6 +132,18 @@ class BusyError extends Error {
   }
 }
 
+/** Common gendered words that would be about the person when we do not know their gender (pt-BR and es-MX). A net, not a full grammar check. */
+const L = '(?<![\\p{L}])';
+const END = '(?![\\p{L}])';
+const GENDERED_SRC = (
+  [
+    L + '(?:si|você|voce|ti|tú|tu) (?:mesm|mism)[oa]s?' + END,
+    L + '(?:sozinh|cansad|ansios|insegur|sobrecarregad|esgotad|frustrad|perdid|iludid|apegad|magoad|desconfiad|estancad|aburrid|desanimad|decepcionad|preocupad|nervios|confus|abandonad|exaust|desamparad|hart)[oa]s?' + END,
+    L + '(?:estás|estas|te sientes|te sientas|eres|estar|sentirte|sentirse|te sentías|sientes) (?:muy |tan |medio |un poco )?(?:sol[oa]|cansad[oa]|hart[oa])' + END,
+  ].join('|'));
+const GENDERED_ABOUT_USER = new RegExp(GENDERED_SRC, 'iu');
+const GENDERED_ALL = new RegExp(GENDERED_SRC, 'giu');
+
 async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number) {
   const names = CARD_NAMES[m.locale] ?? {};
   // The local name is what the app prints under each card; the English name is only for meaning.
@@ -144,7 +156,8 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
     ? '\n\nBefore you answer, check every sentence about the person: no gendered adjective or participle, no "sozinho/sozinha", "cansado/cansada", "sentir-se sozinho", "a si mesmo/mesma", "sola/solo", even if their question used one. Rewrite those parts with "você" / "tú" constructions.'
     : '';
   const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}${genderCheck}`;
-  const payload = JSON.stringify({ model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, system, messages: [{ role: 'user', content: user }] });
+  const callClaude = async (messages: { role: 'user' | 'assistant'; content: string }[]): Promise<string> => {
+  const payload = JSON.stringify({ model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, system, messages });
   let res!: Response;
   for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt++) {
     res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -174,6 +187,28 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
   const text = (data.content ?? []).map((b: { type: string; text?: string }) => (b.type === 'text' ? b.text : '')).join('').trim();
   // Never save (or charge a free question for) an empty reading.
   if (!text) throw new Error(`anthropic empty response (stop_reason: ${data.stop_reason})`);
+  return text;
+  };
+  const text = await callClaude([{ role: 'user', content: user }]);
+  // Safety net for someone with no stated gender: the model sometimes still slips ("a si mesma", "sozinho").
+  // If a known gendered word about the person is in the draft, ask once for a rewrite without it; keep the draft if that fails.
+  if (genderCheck) {
+    const found = text.match(GENDERED_ALL);
+    if (found) {
+      console.error('reading: gendered words for neutral reader, rewriting once:', [...new Set(found.map((w) => w.trim().toLowerCase()))].join(', '));
+      try {
+        const fixed = await callClaude([
+          { role: 'user', content: user },
+          { role: 'assistant', content: text },
+          { role: 'user', content: `Your draft used words that assume the person's gender: ${[...new Set(found.map((w) => w.trim()))].join(', ')}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person (use "você" / "tú" constructions, for example "de você" instead of "de si mesma", "solidão" instead of "sozinha"). Reply with the reading only.` },
+        ]);
+        if (!GENDERED_ABOUT_USER.test(fixed)) return fixed;
+        return fixed.length > 200 ? fixed : text;
+      } catch (e) {
+        console.error('reading: neutral rewrite failed, keeping draft', e);
+      }
+    }
+  }
   return text;
 }
 
