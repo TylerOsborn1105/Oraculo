@@ -224,7 +224,9 @@ export function NotifyCard() {
   useEffect(() => {
     Promise.all([pushState(), shouldAsk()]).then(([st, ok]) => {
       setState(st);
-      setAsk(ok && (st === 'off' || st === 'install-first'));
+      // iPhone without the app on the home screen: the install card at the top of home already covers it,
+      // so a second "put it on your screen" card here would only repeat it.
+      setAsk(ok && st === 'off');
     });
   }, []);
 

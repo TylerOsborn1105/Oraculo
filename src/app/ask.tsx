@@ -6,7 +6,7 @@ import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
-import { ApiError, requestReading, type Reading } from '@/lib/api';
+import { ApiError, readingErrorText, requestReading, type Reading } from '@/lib/api';
 import { isCrisis } from '@/lib/safety';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
@@ -64,8 +64,7 @@ export default function Ask() {
         setOut(true);
         track('ask_limit');
       } else if (code === 'too_short') setError(s.tooShort);
-      else if (code === 'network') setError(market.strings.errors.network);
-      else setError(market.strings.errors.generic);
+      else setError(readingErrorText(e));
     } finally {
       setLoading(false);
     }

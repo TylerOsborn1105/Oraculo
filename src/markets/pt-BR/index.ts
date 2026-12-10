@@ -147,6 +147,7 @@ const market: Market = {
       streak: (d) => (d === 1 ? '1 dia seguido' : `${d} dias seguidos`),
       dailyKicker: 'A carta do dia',
       dailyCta: 'Virar a carta de hoje',
+      dailyLoading: 'A Dona Cida está tirando a sua carta…',
       dailyRevealHint: 'Toque na carta para virar',
       askKicker: 'Consulta',
       askTitle: 'Pergunte à Dona Cida',
@@ -359,6 +360,7 @@ const market: Market = {
     errors: {
       network: 'Sem conexão. Confere sua internet e tenta de novo.',
       generic: 'As cartas se embaralharam aqui. Tenta de novo em instantes.',
+      busy: 'A Dona Cida está ocupada agora, meu bem. Tenta de novo em instantes.',
       limit: 'Sua pergunta grátis já foi. Com o Premium você pergunta à vontade.',
     },
     notFound: {

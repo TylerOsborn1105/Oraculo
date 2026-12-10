@@ -95,12 +95,17 @@ async function feeFor(row: { id: string; amount: number; currency: string; payme
   if (row.payment_intent) {
     charges = (await stripe<{ data: Charge[] }>('GET', 'charges', { payment_intent: row.payment_intent, expand: ['data.balance_transaction'] })).data;
   } else if (row.id.startsWith('cs_')) {
-    // One-time checkout rows: the session knows its payment.
-    const s = await stripe<{ payment_intent?: { latest_charge?: Charge | null } | null }>('GET', `checkout/sessions/${row.id}`, {
-      expand: ['payment_intent.latest_charge.balance_transaction'],
-    });
-    const c = s.payment_intent?.latest_charge;
-    if (c) charges = [c];
+    // One-time checkout rows: the session knows its payment. A session from an older Stripe account returns 404:
+    // don't let that stop the customer-charge fallback below.
+    try {
+      const s = await stripe<{ payment_intent?: { latest_charge?: Charge | null } | null }>('GET', `checkout/sessions/${row.id}`, {
+        expand: ['payment_intent.latest_charge.balance_transaction'],
+      });
+      const c = s.payment_intent?.latest_charge;
+      if (c) charges = [c];
+    } catch (e) {
+      console.error('stripe-sync fee: checkout session lookup failed', row.id, e);
+    }
   }
   if (!charges.length && row.stripe_customer) {
     // Subscription charges aren't stored by payment intent: match amount and time on the customer's charges.

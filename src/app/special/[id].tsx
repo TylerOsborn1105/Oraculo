@@ -6,7 +6,7 @@ import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { cardByKey } from '@/decks';
-import { ApiError, requestReading, type Reading } from '@/lib/api';
+import { ApiError, readingErrorText, requestReading, type Reading } from '@/lib/api';
 import { isCrisis } from '@/lib/safety';
 import { buyProduct, buySpecialBundle, getProductPrices } from '@/lib/purchases';
 import { confirmCheckout, formatMoney, getWebPlans, type WebPlans } from '@/lib/webBilling';
@@ -67,7 +67,7 @@ export default function SpecialScreen() {
       if (hasGift) refreshRitual();
     } catch (e) {
       const code = e instanceof ApiError ? e.code : 'generic';
-      setError(code === 'network' ? market.strings.errors.network : code === 'not_purchased' ? market.strings.paywall.unavailable : market.strings.errors.generic);
+      setError(code === 'not_purchased' ? market.strings.paywall.unavailable : readingErrorText(e));
     } finally {
       setLoading(false);
     }
