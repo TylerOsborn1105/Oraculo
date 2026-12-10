@@ -33,5 +33,16 @@ if (!pages.length) {
   console.error('no es-MX html pages');
   failed = true;
 }
+const build = readFileSync('scripts/build-web.mjs', 'utf8');
+if (!build.includes("'termos-criadores.html'")) {
+  console.error('es-MX build does not remove Portuguese termos-criadores.html');
+  failed = true;
+}
+const spanish = readFileSync('markets/es-MX/static/sitemap.xml', 'utf8')
+  + pages.map((name) => readFileSync(join(dir, name), 'utf8')).join('\n');
+if (spanish.includes('termos-criadores') || spanish.includes('donacida.app') || spanish.includes('Dona Cida')) {
+  console.error('es-MX pages link the Portuguese creator terms or the Brazil brand');
+  failed = true;
+}
 if (failed) process.exit(1);
 console.log(pages.length, 'es-MX pages use', LEGAL_EMAIL);

@@ -3,7 +3,7 @@
 // Mexico (EXPO_PUBLIC_FORCE_MARKET=es-MX): copy markets/es-MX/static over public/ for this
 // build only, export, drop the Portuguese /significado pages from dist, then put public/ back.
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -67,8 +67,13 @@ try {
   if (mx) {
     rmSync(join(root, 'dist/significado'), { recursive: true, force: true });
     // Same filenames are not replaced by the overlay, so the Brazil copies would otherwise ship.
-    for (const name of ['privacidade.html', 'termos.html', 'criadores.html', 'dona-cida.jpg']) {
+    for (const name of ['privacidade.html', 'termos.html', 'termos-criadores.html', 'criadores.html', 'dona-cida.jpg']) {
       rmSync(join(root, 'dist', name), { force: true });
+    }
+    const portugueseCreators = join(root, 'dist/termos-criadores.html');
+    if (existsSync(portugueseCreators)) {
+      console.error('es-MX dist still has Portuguese termos-criadores.html');
+      process.exit(1);
     }
     console.log('es-MX: removed Portuguese pages, dona-cida.jpg, and /significado from dist');
   }
