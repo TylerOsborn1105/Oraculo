@@ -11,6 +11,10 @@ import { captureTransferParam, redeemPendingTransfer } from './webBilling';
 import { refreshPush } from './webpush';
 
 const FREE_KEY = 'free_left_v1';
+// Remembered between visits so a returning person sees home at once while the real status loads behind it.
+const RITUAL_CACHE_KEY = 'ritual_cache_v1';
+const PREMIUM_CACHE_KEY = 'premium_cache_v1';
+const dayKey = () => new Date().toDateString();
 
 type AppState = {
   loading: boolean;
@@ -47,6 +51,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const r = await getRitual();
     if (r) {
       setRitual(r);
+      AsyncStorage.setItem(RITUAL_CACHE_KEY, JSON.stringify({ day: dayKey(), ritual: r })).catch(() => {});
       setFreeLeft(r.freeLeft);
     }
     return r;
@@ -55,6 +60,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const refreshPremium = useCallback(async () => {
     const p = await isPremium();
     setPremium(p);
+    AsyncStorage.setItem(PREMIUM_CACHE_KEY, p ? '1' : '0').catch(() => {});
     return p;
   }, []);
 
@@ -88,8 +94,24 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           void warm();
           return;
         }
-        await warm();
-        const r = await refreshRitual();
+        // Returning visitor: if we already know today's ritual, show home now and refresh behind it.
+        const [cachedRitual, cachedPremium] = await Promise.all([
+          AsyncStorage.getItem(RITUAL_CACHE_KEY).catch(() => null),
+          AsyncStorage.getItem(PREMIUM_CACHE_KEY).catch(() => null),
+        ]);
+        let cached: { day?: string; ritual?: Ritual } | null = null;
+        try {
+          cached = cachedRitual ? JSON.parse(cachedRitual) : null;
+        } catch {
+          cached = null;
+        }
+        if (cached?.ritual && cached.day === dayKey()) {
+          setRitual(cached.ritual);
+          if (cachedPremium === '1') setPremium(true);
+          setLoading(false);
+        }
+        // Premium status and today's ritual are independent: ask for both at once.
+        const [, r] = await Promise.all([warm(), refreshRitual()]);
         if (p.notifications) scheduleDaily(p.name, r?.doneToday ?? false);
       } finally {
         setLoading(false);

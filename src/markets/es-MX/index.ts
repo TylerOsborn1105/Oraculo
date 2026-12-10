@@ -140,6 +140,7 @@ const market: Market = {
       streak: (d) => (d === 1 ? '1 día seguido' : `${d} días seguidos`),
       dailyKicker: 'La carta del día',
       dailyCta: 'Voltear la carta de hoy',
+      dailyLoading: 'Doña Lupe está sacando tu carta…',
       dailyRevealHint: 'Toca la carta para voltearla',
       askKicker: 'Consulta',
       askTitle: 'Pregúntale a Doña Lupe',
@@ -357,6 +358,7 @@ const market: Market = {
     errors: {
       network: 'No hay conexión. Revisa tu internet e inténtalo de nuevo.',
       generic: 'Las cartas se revolvieron. Inténtalo de nuevo en un momento.',
+      busy: 'Doña Lupe está ocupada en este momento, corazón. Inténtalo de nuevo en unos instantes.',
       limit: 'Ya usaste tu pregunta gratis. Con Premium preguntas a tu ritmo (hasta 40 preguntas al día).',
     },
     notFound: {

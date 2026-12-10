@@ -91,6 +91,7 @@ export type Market = {
       streak: (days: number) => string;
       dailyKicker: string;
       dailyCta: string;
+      dailyLoading: string;
       dailyRevealHint: string;
       askKicker: string;
       askTitle: string;
@@ -274,7 +275,7 @@ export type Market = {
       noSubscription: string;
       seePremium: string;
     };
-    errors: { network: string; generic: string; limit: string };
+    errors: { network: string; generic: string; busy: string; limit: string };
     notFound: { title: string; body: string; home: string };
   };
 };

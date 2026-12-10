@@ -23,7 +23,14 @@ export type Ritual = {
 };
 export type DiaryEntry = { id: string; cards: DrawnCard[]; text: string; created_at: string };
 
-export type ApiErrorCode = 'limit' | 'not_purchased' | 'too_short' | 'fair_use' | 'network' | 'generic';
+export type ApiErrorCode = 'limit' | 'not_purchased' | 'too_short' | 'fair_use' | 'network' | 'busy' | 'generic';
+
+/** What to tell the person when a reading did not arrive: no connection, the AI is busy, or something else. */
+export function readingErrorText(e: unknown): string {
+  const code = e instanceof ApiError ? e.code : 'generic';
+  const er = market.strings.errors;
+  return code === 'network' ? er.network : code === 'busy' ? er.busy : er.generic;
+}
 
 export class ApiError extends Error {
   constructor(public code: ApiErrorCode) {

@@ -8,7 +8,7 @@ import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { cardByKey } from '@/decks';
-import { ApiError, getDiary, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
+import { getDiary, readingErrorText, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
 import { inviteUrl, shareOut, shareWhatsApp } from '@/lib/invite';
 import { clearTonight } from '@/lib/notifications';
 import { useApp } from '@/lib/state';
@@ -111,7 +111,7 @@ export default function Home() {
       if (st) setFreeLeft(st.freeLeft);
       getDiary(14).then(setDiary);
     } catch (e) {
-      setError(e instanceof ApiError && e.code === 'network' ? market.strings.errors.network : market.strings.errors.generic);
+      setError(readingErrorText(e));
     } finally {
       setLoading(false);
     }
@@ -166,6 +166,7 @@ export default function Home() {
           ) : (
             <View style={{ alignSelf: 'stretch', gap: space(2) }}>
               <Button label={s.dailyCta} onPress={drawDaily} loading={loading} />
+              {loading ? <Text style={styles.loadingNote}>{s.dailyLoading}</Text> : null}
               {error ? <Text style={styles.error}>{error}</Text> : null}
             </View>
           )}
@@ -288,6 +289,7 @@ const styles = StyleSheet.create({
   aiNote: { fontFamily: fonts.bodyItalic, fontSize: 15, lineHeight: 21, color: colors.inkSoft, textAlign: 'center' },
   hint: { fontFamily: fonts.bodyItalic, fontSize: 15, color: colors.inkSoft, textAlign: 'center' },
   error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 15, textAlign: 'center' },
+  loadingNote: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 15, textAlign: 'center' },
   streakRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   streakText: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
   special: { flexDirection: 'row', alignItems: 'center', gap: space(4), paddingVertical: space(2) },

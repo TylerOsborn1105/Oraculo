@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput,
 import { DeckToggle } from '@/components/DeckToggle';
 import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
-import { ApiError, claimInvite, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
+import { ApiError, claimInvite, readingErrorText, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
 import { isCrisis } from '@/lib/safety';
 import { askPermission, scheduleDaily } from '@/lib/notifications';
 import { maskDate, parseBirthDate } from '@/lib/profile';
@@ -142,8 +142,7 @@ export default function Onboarding() {
         AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
         return;
       }
-      const code = e instanceof ApiError ? e.code : 'generic';
-      setError(code === 'network' ? market.strings.errors.network : market.strings.errors.generic);
+      setError(readingErrorText(e));
     }
   };
 

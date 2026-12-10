@@ -122,6 +122,16 @@ async function playEntitlements(userId: string): Promise<{ premium: boolean; pur
 
 const anthropicKey = () => secret('ANTHROPIC_API_KEY');
 
+/** Anthropic says it is rate limited (429) or overloaded (529): retried twice, then shown to the person as "busy". */
+const BUSY_STATUSES = new Set([429, 529]);
+const RETRY_WAITS_MS = [800, 2000];
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+class BusyError extends Error {
+  constructor(public status: number) {
+    super('anthropic busy ' + status);
+  }
+}
+
 async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number) {
   const names = CARD_NAMES[m.locale] ?? {};
   // The local name is what the app prints under each card; the English name is only for meaning.
@@ -130,16 +140,31 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
     .join('\n');
   const system = `${m.persona}\n\n${RULES}\n\nSafety: ${m.crisis}\n\nAlways reply in ${m.language}.`;
   const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}`;
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': anthropicKey(),
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    // Thinking off: readings are short creative text, and thinking would eat the token budget.
-    body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, system, messages: [{ role: 'user', content: user }] }),
-  });
+  const payload = JSON.stringify({ model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, system, messages: [{ role: 'user', content: user }] });
+  let res!: Response;
+  for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt++) {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': anthropicKey(),
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
+      // Thinking off: readings are short creative text, and thinking would eat the token budget.
+      body: payload,
+    });
+    if (!BUSY_STATUSES.has(res.status)) break;
+    console.error('reading: anthropic busy', res.status, 'attempt', attempt + 1);
+    if (attempt === RETRY_WAITS_MS.length) break;
+    // Honour a short Retry-After, otherwise back off 0.8 s then 2 s (with a little jitter).
+    const asked = Number(res.headers.get('retry-after'));
+    await res.body?.cancel();
+    await sleep(Number.isFinite(asked) && asked > 0 ? Math.min(asked * 1000, 3000) : RETRY_WAITS_MS[attempt] + Math.floor(Math.random() * 250));
+  }
+  if (BUSY_STATUSES.has(res.status)) {
+    await res.body?.cancel();
+    throw new BusyError(res.status);
+  }
   if (!res.ok) throw new Error(`anthropic ${res.status}: ${await res.text()}`);
   const data = await res.json();
   const text = (data.content ?? []).map((b: { type: string; text?: string }) => (b.type === 'text' ? b.text : '')).join('').trim();
@@ -310,7 +335,7 @@ Deno.serve(async (req) => {
       const cards = draw(deck, 3);
       const words = ent.premium ? '220-300' : '160-220';
       const text = await askClaude(m, who, DECK_LABEL[deck], positions, cards,
-        `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer and one piece of advice. ${words} words.`,
+        `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer about the person's own situation and choices (never about what another person thinks or feels) and one piece of advice. ${words} words.`,
         ent.premium ? 900 : 700);
       const { data: r } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
@@ -337,7 +362,7 @@ Deno.serve(async (req) => {
         if ((count ?? 0) >= owned) {
           // A streak gift covers one special reading of the person's choice.
           if ((profile.gift_specials ?? 0) <= 0) return json({ error: 'not_purchased' }, 402);
-          await supabase.from('profiles').update({ gift_specials: profile.gift_specials - 1 }).eq('user_id', user.id);
+          // The gift is spent only once the reading exists (below), so a busy AI never costs the person one.
           gifted = true;
         }
       }
@@ -347,6 +372,7 @@ Deno.serve(async (req) => {
       const text = await askClaude(m, who, DECK_LABEL[sp.deck], sp.positions, cards,
         `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
         1800);
+      if (gifted) await supabase.from('profiles').update({ gift_specials: profile.gift_specials - 1 }).eq('user_id', user.id);
       const { data: r } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium && !gifted, deck: sp.deck, question: question || null, cards, text })
         .select('id').single();
@@ -356,6 +382,7 @@ Deno.serve(async (req) => {
     return json({ error: 'bad_request' }, 400);
   } catch (e) {
     console.error(e);
+    if (e instanceof BusyError) return json({ error: 'busy', message: m.busy }, 503);
     return json({ error: 'generic' }, 500);
   }
 });
