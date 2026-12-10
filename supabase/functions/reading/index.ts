@@ -152,11 +152,17 @@ const SIGNS: [number, number, string][] = [
   [1, 20, 'Capricorn'], [2, 19, 'Aquarius'], [3, 20, 'Pisces'], [4, 20, 'Aries'], [5, 21, 'Taurus'], [6, 21, 'Gemini'],
   [7, 22, 'Cancer'], [8, 23, 'Leo'], [9, 23, 'Virgo'], [10, 23, 'Libra'], [11, 22, 'Scorpio'], [12, 22, 'Sagittarius'], [12, 31, 'Capricorn'],
 ];
-function sunSign(iso: string | null): string | null {
+const SIGN_ES: Record<string, string> = {
+  Capricorn: 'Capricornio', Aquarius: 'Acuario', Pisces: 'Piscis', Aries: 'Aries', Taurus: 'Tauro',
+  Gemini: 'Géminis', Cancer: 'Cáncer', Leo: 'Leo', Virgo: 'Virgo', Libra: 'Libra', Scorpio: 'Escorpio',
+  Sagittarius: 'Sagitario',
+};
+function sunSign(iso: string | null, marketId = 'pt-BR'): string | null {
   if (!iso) return null;
   const [, m, d] = iso.split('-').map(Number);
-  for (const [mm, dd, name] of SIGNS) if (m < mm || (m === mm && d <= dd)) return name;
-  return 'Capricorn';
+  let name = 'Capricorn';
+  for (const [mm, dd, sign] of SIGNS) if (m < mm || (m === mm && d <= dd)) { name = sign; break; }
+  return marketId === 'es-MX' ? SIGN_ES[name] : name;
 }
 
 const FOCUS: Record<string, string> = { love: 'love life', work: 'work and money', family: 'family', self: 'themselves and their own path' };
@@ -164,11 +170,12 @@ const REL: Record<string, string> = { single: 'single', dating: 'seeing someone'
 
 type Profile = { first_name?: string | null; birth_date?: string | null; focus?: string | null; relationship?: string | null; invite?: string | null };
 
-function personal(p: Profile): string {
+function personal(p: Profile, marketId = 'pt-BR'): string {
   const bits: string[] = [];
   if (p.first_name) bits.push(`Their name is ${p.first_name}; use it once, naturally.`);
-  const sign = sunSign(p.birth_date ?? null);
-  if (sign) bits.push(`Sun sign: ${sign}. Mention it only if it genuinely adds something, at most once, never in the opening sentence, and always translated into the reply language.`);
+  const sign = sunSign(p.birth_date ?? null, marketId);
+  if (sign && marketId === 'es-MX') bits.push(`Sun sign: ${sign}. If you mention it, use exactly this Spanish name, at most once, and never in the opening sentence.`);
+  else if (sign) bits.push(`Sun sign: ${sign}. Mention it only if it genuinely adds something, at most once, never in the opening sentence, and always translated into the reply language.`);
   if (p.focus && FOCUS[p.focus]) bits.push(`Right now they care most about their ${FOCUS[p.focus]}.`);
   if (p.relationship && REL[p.relationship]) bits.push(`They are ${REL[p.relationship]}.`);
   return bits.length ? `About the person:\n${bits.join('\n')}` : '';
@@ -226,7 +233,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, inviterName: inviter.first_name ?? null });
   }
 
-  const who = personal(profile);
+  const who = personal(profile, marketId);
   const yesterday = todayIn(m.timeZone, -1);
   const liveStreak = profile.daily_date === today || profile.daily_date === yesterday ? profile.streak ?? 0 : 0;
   const freeLeftOf = (used: number, bonus: number) => Math.max(0, FREE_QUESTIONS - used) + bonus;

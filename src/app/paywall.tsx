@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
@@ -26,6 +26,10 @@ function money(cents: number, plans: WebPlans) {
 
 export default function Paywall() {
   const s = market.strings.paywall;
+  const { height: windowH } = useWindowDimensions();
+  // Short phones were clipping the es-MX bullets. Tighten only that market so the
+  // price and the trial button stay on screen at 360x640 through 390x844.
+  const compact = market.id === 'es-MX' && windowH < 800;
   const { from, q, checkout, session_id: sessionId } = useLocalSearchParams<{ from?: string; q?: string; checkout?: string; session_id?: string }>();
   // Where to come back to after paying, keeping a question she already typed.
   const back = `/paywall?${new URLSearchParams({ ...(from ? { from } : {}), ...(q ? { q } : {}) }).toString()}`;
@@ -149,30 +153,30 @@ export default function Paywall() {
             </Pressable>
           </View>
 
-          <View style={styles.hero}>
+          <View style={[styles.hero, compact && { gap: space(2) }]}>
             <View>
-              <Portrait size={52} />
+              <Portrait size={compact ? 40 : 52} />
               <View style={{ position: 'absolute', right: -10, bottom: -4 }}>
                 <WaxSeal size={28} glyph={market.persona.name.split(' ').pop()!.charAt(0)} />
               </View>
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Kicker>{s.kicker}</Kicker>
-              <Heading size={26}>{s.title}</Heading>
+              <Heading size={compact ? 22 : 26}>{s.title}</Heading>
             </View>
           </View>
 
-          <View style={{ gap: space(2) }}>
+          <View style={{ gap: compact ? space(1) : space(2) }}>
             {s.bullets.map((b) => (
               <View key={b} style={{ flexDirection: 'row', gap: space(2) }}>
                 <Lozenge />
-                <Body style={{ flex: 1, fontSize: 16, lineHeight: 21 }}>{b}</Body>
+                <Body style={{ flex: 1, fontSize: compact ? 14 : 16, lineHeight: compact ? 18 : 21 }}>{b}</Body>
               </View>
             ))}
           </View>
         </ScrollView>
 
-        <View style={styles.bottom}>
+        <View style={[styles.bottom, compact && { gap: space(1), paddingTop: space(1) }]}>
           {plans === null ? null : plans.length === 0 ? (
             <Body muted style={{ textAlign: 'center' }}>{s.unavailable}</Body>
           ) : (
@@ -188,7 +192,7 @@ export default function Paywall() {
                     : s.monthlyYearTotal(money(priced.amounts.monthly * 12, priced)))
                   : (p.id === 'yearly' && p.monthlyEquivalent ? s.perMonth(p.monthlyEquivalent) : null);
                 return (
-                  <Pressable key={p.id} onPress={() => setSelected(p.id)} style={[styles.plan, on && styles.planOn]}>
+                  <Pressable key={p.id} onPress={() => setSelected(p.id)} style={[styles.plan, compact && styles.planCompact, on && styles.planOn]}>
                     <View style={{ flex: 1, gap: 1 }}>
                       <Text style={[styles.planName, on && { color: colors.paper }]}>
                         {title}
@@ -207,12 +211,12 @@ export default function Paywall() {
               })}
               <Button label={hasTrial ? s.ctaTrial : s.cta} onPress={() => plan && purchase(plan)} loading={busy} disabled={!plan} />
               {priced && hasTrial ? (
-                <Text style={styles.fine}>{s.afterTrial(money(priced.amounts.yearly, priced), money(Math.round(priced.amounts.yearly / 12), priced))}</Text>
+                <Text style={[styles.fine, compact && styles.fineCompact]}>{s.afterTrial(money(priced.amounts.yearly, priced), money(Math.round(priced.amounts.yearly / 12), priced))}</Text>
               ) : null}
               {priced ? (
-                <Text style={styles.fine}>{hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain}</Text>
+                <Text style={[styles.fine, compact && styles.fineCompact]}>{hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain}</Text>
               ) : (
-                <Text style={styles.fine}>{s.legal}</Text>
+                <Text style={[styles.fine, compact && styles.fineCompact]}>{s.legal}</Text>
               )}
               {pix && priced && plan ? (
                 <Pressable onPress={() => purchase(plan, { pix: true })} disabled={busy} accessibilityRole="button">
@@ -282,6 +286,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', paddingVertical: space(3), paddingHorizontal: space(3),
     borderWidth: 1, borderColor: colors.ink, borderRadius: radius,
   },
+  planCompact: { paddingVertical: space(2), paddingHorizontal: space(2) },
   planOn: { backgroundColor: colors.ink },
   planName: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, lineHeight: 22 },
   best: { fontFamily: fonts.caps, fontSize: 14, color: colors.oxblood, letterSpacing: 1 },
@@ -292,6 +297,7 @@ const styles = StyleSheet.create({
   planSub: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, lineHeight: 20 },
   planPrice: { fontFamily: fonts.bodyMedium, fontSize: 18, color: colors.ink },
   fine: { fontFamily: fonts.body, color: colors.inkSoft, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+  fineCompact: { fontSize: 12, lineHeight: 16 },
   pix: { fontFamily: fonts.body, color: colors.ink, fontSize: 15, textAlign: 'center', lineHeight: 21, textDecorationLine: 'underline' },
   softClose: { fontFamily: fonts.body, color: colors.ink, fontSize: 16, textAlign: 'center', lineHeight: 22, textDecorationLine: 'underline' },
   offerBackdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.6)', justifyContent: 'center', padding: space(5) },

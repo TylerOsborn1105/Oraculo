@@ -43,6 +43,26 @@
   ],
   "rewrites": [
     {
+      "source": "/privacidad",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/privacidad.html"
+    },
+    {
+      "source": "/terminos",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/terminos.html"
+    },
+    {
+      "source": "/creadores",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/creadores.html"
+    },
+    {
+      "source": "/terminos-creadores",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/terminos-creadores.html"
+    },
+    {
       "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw|fonts|boot-portrait|significado|robots\\.txt|sitemap\\.xml|privacidad|privacidade|terminos|termos|creadores|criadores|dona-).*)",
       "destination": "/index.html"
     }

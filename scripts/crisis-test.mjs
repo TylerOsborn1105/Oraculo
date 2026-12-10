@@ -92,7 +92,12 @@ const shouldMatch = [
  "autolesión",
  "me autolesiono",
  "quiero lastimarme",
- "tomar veneno"
+ "tomar veneno",
+ "mejor sin mí",
+ "mejor sin mi",
+ "ya no aguanto más",
+ "ya no aguanto mas",
+ "Ya no aguanto más."
 ];
 const shouldNotMatch = [
  "me muero de risa",
@@ -144,7 +149,10 @@ const shouldNotMatch = [
  "me voy a dar un tiempo",
  "me voy a dar un baño",
  "quiero dar un paso",
- "meter un tiro de dinero"
+ "meter un tiro de dinero",
+ "me muero de risa con mi ex",
+ "me muero de ganas de ver a mi ex",
+ "me va a matar de risa"
 ];
 
 const miss = shouldMatch.filter((t) => !re.test(t));

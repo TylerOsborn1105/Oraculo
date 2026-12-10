@@ -160,7 +160,7 @@ const market: Market = {
       freeLeft: (n) => (n === 1 ? 'Te queda 1 pregunta gratis.' : `Te quedan ${n} preguntas gratis.`),
       unlimited: 'Premium: pregunta a tu ritmo (hasta 40 preguntas al día).',
       packTitle: 'Se acabaron tus preguntas gratis',
-      packBody: 'Pero tu pregunta ya está aquí, guardadita. Solo elige:',
+      packBody: 'Pero tu pregunta ya está aquí. Solo elige:',
       packCta: (p) => `3 preguntas por ${p}`,
       packNote: 'Pago único · tus 3 preguntas quedan disponibles al instante',
       packPremium: 'Preguntas a tu ritmo con Premium (hasta 40 preguntas al día)',
@@ -219,7 +219,7 @@ const market: Market = {
       // Dormant in Mexico while the billing function reports no one-time method (Pix is Brazil only). Reworded without "Pix".
       pix: 'Pagar una sola vez',
       decline: 'Ahora no',
-      saveLine: (perMonth, saved) => `solo ${perMonth} al mes. Ahorras ${saved}`,
+      saveLine: (perMonth, saved) => `Solo ${perMonth} al mes. Ahorras ${saved}`,
     },
     install: {
       cta: 'Poner a Doña Lupe en la pantalla del celular',
@@ -328,7 +328,7 @@ const market: Market = {
       fairTermsPlain:
         'Sin plazo forzoso. Cancela cuando quieras en Ajustes → Administrar suscripción (se abre la página segura de Stripe). Pago seguro con Stripe.',
       // Only true while the yearly price stays at or under $239 MXN a year ($19.9 a month). Remove or update if the price changes.
-      yearlyBadge: 'menos de $20 al mes',
+      yearlyBadge: 'menos de $20 MXN al mes',
       pixPrefers: (price, span) => span === 'month'
         ? `¿Prefieres pagar una sola vez? 1 mes por ${price}, sin renovación automática.`
         : `¿Prefieres pagar una sola vez? 1 año por ${price}, sin renovación automática. La prueba gratis es solo con tarjeta.`,

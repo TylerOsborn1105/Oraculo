@@ -66,7 +66,11 @@ try {
   run('npx', ['expo', 'export', '--platform', 'web']);
   if (mx) {
     rmSync(join(root, 'dist/significado'), { recursive: true, force: true });
-    console.log('es-MX: removed Portuguese /significado pages from dist');
+    // Same filenames are not replaced by the overlay, so the Brazil copies would otherwise ship.
+    for (const name of ['privacidade.html', 'termos.html', 'criadores.html', 'dona-cida.jpg']) {
+      rmSync(join(root, 'dist', name), { force: true });
+    }
+    console.log('es-MX: removed Portuguese pages, dona-cida.jpg, and /significado from dist');
   }
 } finally {
   if (overlaid.length) revertOverlay(overlaid);
