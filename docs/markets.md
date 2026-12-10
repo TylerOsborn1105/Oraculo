@@ -60,7 +60,7 @@ This repo now has the es-MX server copy. Nothing here was deployed, and no migra
 |---|---|
 | `reading` | es-MX persona, crisis reply, couple-reading labels, `CRISIS_RE`, and card names (`Caballero`) |
 | `push` | es-MX notification copy |
-| `billing` | statement descriptor `DONA LUPE` on Mexican charges, and the currency fallback in `grant.ts` |
+| `billing` | statement descriptor `DONA LUPE` on Mexican charges (one-time: payment_intent suffix; subscriptions: three saved Stripe Products, see MX_SUB_PRODUCTS), and the currency fallback in `grant.ts` |
 | `stripe-sync` | same currency fallback in `grant.ts` (BRL when the charge currency is missing and the market is not es-MX; MXN when it is es-MX and the currency is missing) |
 
 `delete-me` does not import those files. Brazil prices, the Brazil descriptor `DONA CIDA`, and the Brazil persona are the same strings as before. Pix stays limited to BRL.
