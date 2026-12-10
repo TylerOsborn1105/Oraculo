@@ -593,6 +593,7 @@ function main() {
     ['https://donacida.app/termos.html', '2026-12-08'],
     ['https://donacida.app/privacidade.html', '2026-12-08'],
     ['https://donacida.app/criadores.html', '2026-12-09'],
+    ['https://donacida.app/termos-criadores.html', '2026-12-10'],
     [`${SITE}/significado`, CONTENT_DATE],
     [`${SITE}/significado/cigano`, CONTENT_DATE],
     [`${SITE}/significado/tarot`, CONTENT_DATE],
