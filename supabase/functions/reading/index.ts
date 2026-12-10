@@ -132,15 +132,27 @@ class BusyError extends Error {
   }
 }
 
+const DEFAULT_GENDER_CHECK =
+  'Before you answer, check every sentence about the person: no gendered adjective or participle, no "sozinho/sozinha", "cansado/cansada", "sentir-se sozinho", "a si mesmo/mesma", "sola/solo", even if their question used one. Rewrite those parts with "você" / "tú" constructions. Also avoid gendered words about yourself together with the person: say "vamos olhar essas cartas", never "vamos olhar juntas" or "juntos". And never put a noun straight after "está" as if it were an adjective ("Você está cansaço" is wrong): say "o cansaço pesa" or "esperar tanto cansa".';
+
 /** Common gendered words that would be about the person when we do not know their gender (pt-BR and es-MX). A net, not a full grammar check. */
 const L = '(?<![\\p{L}])';
 const END = '(?![\\p{L}])';
 const GENDERED_SRC = (
   [
-    L + '(?:si|você|voce|ti|tú|tu) (?:mesm|mism)[oa]s?' + END,
-    L + '(?:sozinh|cansad|ansios|insegur|sobrecarregad|esgotad|frustrad|perdid|iludid|apegad|magoad|desconfiad|estancad|aburrid|desanimad|decepcionad|preocupad|nervios|confus|abandonad|exaust|desamparad|hart|ancorad|parad|pres|aprisionad|travad|bloquead|solitari|acolhid|valorizad|esquecid|rejeitad|ignorad|compreendid|culpad)[oa]s?' + END,
+    L + '(?:si|você|voce|contigo|ti|tú|tu) (?:mesm|mism)[oa]s?' + END,
+    L + '(?:sozinh|cansad|ansios|insegur|sobrecarregad|esgotad|frustrad|(?<!\\blo )perdid|iludid|apegad|magoad|desconfiad|estancad|aburrid|desanimad|decepcionad|preocupad|nervios|confus|abandonad|exaust|desamparad|(?<!\\b(?:duele|cuesta|extraño|extrañas|te quiero) )hart(?![oa]s? (?:trabajo|ganas|tiempo|años|veces|dinero|cosas|gente|rato))|ancorad|parad|pres|aprisionad|travad|bloquead|solitari|acolhid|valorizad|esquecid|rejeitad|ignorad|compreendid|culpad)[oa]s?' + END,
     L + '(?:estás|estas|te sientes|te sientas|eres|estar|sentirte|sentirse|te sentías|sientes) (?:muy |tan |medio |un poco )?(?:sol[oa]|cansad[oa]|hart[oa])' + END,
-    L + '(?:(?:sentir-se|sentirse|sentirte|sentir|sente-se|te sientes|se sentir) (?:mais |muito |tão |tan )?(?:querid|amad|ouvid|vist|entendid|compreendid|acolhid|valorad)[oa]s?|(?:minha|meu|mi) querid[oa]s?|junt[oa]s|junt[oa](?! [comà])|(?:está|estar|estás|estava|ficou|fica|sente-se|sentir-se) (?:o |a )?(?:cansaço|cansancio|solidão|soledad|ansiedade|tristeza))' + END,
+    L + '(?:(?:sentir-se|sentirse|sentirte|sentir|sente-se|te sientes|se sentir) (?:mais |muito |tão |tan )?(?:querid|amad|ouvid|vist|entendid|compreendid|acolhid|valorad)[oa]s?|(?:minha|meu|mi) querid[oa]s?|(?:(?<=\\b(?:vamos|vayamos|miremos|veamos|olhemos|estamos|estaremos|ficamos|eu e você|você e eu)(?: \\b\\p{L}+){0,4} )|(?<=(?:^|[.!?:;\\n]\\s{0,3}))(?=junt[oa]s,? (?:vamos|olhemos|vejamos)\\b))(?<!\\b(?:años|cartas|cartões|caminho|camino|tiempo|tempo|ustedes|vocês|ambos|ambas|los dos|las dos|planos|dois|duas) )junt[oa]s|n[óo]s (?:duas|dois)|(?:está|estar|estás|estava|ficou|fica|sente-se|sentir-se) (?:o |a )?(?:cansaço|cansancio|solidão|soledad|ansiedade|tristeza))' + END,
+    // Spanish (es-MX) adjectives that change with gender, only when a linking verb ties them to the reader,
+    // so nouns ("una lista") and adjectives about things ("un momento tranquilo") do not match.
+    L + '(?:estás|estés|estar|estarías|sentirte|te sientes|te sientas|te sentías|quedarte|te quedas|te quedes|andas|andes|ponte|siéntate|siéntete|vas a estar|sigues|sigas|seguir|te tiene|te tienen|te tengan|te tenía|te mantiene|te mantienen) (?:(?:muy|tan|medio|un poco|m[aá]s|totalmente|del todo|nada|bien|bastante|poco) )?(?:list[oa]|dispuest[oa]|enamorad[oa]|ilusionad[oa]|decidid[oa]|cerrad[oa]|abiert[oa]|tranquil[oa]|atrapad[oa]|escuchad[oa]|protegid[oa]|agotad[oa]|segur[oa]|c[oó]mod[oa]|distanciad[oa]|agobiad[oa]|preparad[oa]|superad[oa]|gastad[oa]|desbordad[oa]|quiet[oa]|atorad[oa]|encerrad[oa]|enter[oa]|librad[oa]|atad[oa]|paralizad[oa]|paralisad[oa]|concentrad[oa])s?' + END,
+    // adjective before the verb: "qué tan dispuesta estás"
+    L + '(?:list[oa]|dispuest[oa]|enamorad[oa]|ilusionad[oa]|decidid[oa]|cerrad[oa]|abiert[oa]|tranquil[oa]|atrapad[oa]|escuchad[oa]|protegid[oa]|agotad[oa]|segur[oa]|c[oó]mod[oa]|distanciad[oa]|agobiad[oa]|preparad[oa]|superad[oa]|gastad[oa]|desbordad[oa]|quiet[oa]|atorad[oa]|encerrad[oa]|enter[oa]|librad[oa]|atad[oa]|paralizad[oa]|paralisad[oa]|concentrad[oa])s? (?:estás|estés|te sientes)' + END,
+    // "tú sola", "cargar sola", "quedarte sola" ("solo" = only is excluded by the lookahead)
+    L + '(?:t[úu]|cargar|cargues|cargas|aguantar|aguantado|pelear|peleando|sostener|sostenerlo|sostienes|resolverlo|quedarte|te quedas|te quedes) (?:con todo )?(?:todo )?(?:sol[oa])(?! (?:mirando|viendo|pensando|buscando|esperando|lo|la|los|las|si|cuando|que|con(?! todo\\b))\\b)' + END,
+    // "salir bien librada/o"
+    L + '(?:salir|sales|salgas|saldrás|saliste) (?:bien )?librad[oa]s?' + END,
   ].join('|'));
 const GENDERED_ABOUT_USER = new RegExp(GENDERED_SRC, 'iu');
 const GENDERED_ALL = new RegExp(GENDERED_SRC, 'giu');
@@ -196,7 +208,7 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
   const system = `${m.persona}\n\n${RULES}\n\nSafety: ${m.crisis}\n\nAlways reply in ${m.language}.`;
   // For someone with no stated gender, repeat the rule right before the task, where it is least likely to be skipped.
   const genderCheck = who.includes('Grammatical gender: UNKNOWN')
-    ? '\n\nBefore you answer, check every sentence about the person: no gendered adjective or participle, no "sozinho/sozinha", "cansado/cansada", "sentir-se sozinho", "a si mesmo/mesma", "sola/solo", even if their question used one. Rewrite those parts with "você" / "tú" constructions. Also avoid gendered words about yourself together with the person: say "vamos olhar essas cartas", never "vamos olhar juntas" or "juntos". And never put a noun straight after "está" as if it were an adjective ("Você está cansaço" is wrong): say "o cansaço pesa" or "esperar tanto cansa".'
+    ? '\n\n' + (m.genderCheck ?? DEFAULT_GENDER_CHECK)
     : '';
   const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}${genderCheck}`;
   const callClaude = async (messages: { role: 'user' | 'assistant'; content: string }[], rewrite = false): Promise<string> => {
