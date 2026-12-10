@@ -167,7 +167,7 @@ type AnthropicUsage = {
   cache_creation_input_tokens?: number; cache_read_input_tokens?: number;
   cache_creation?: { ephemeral_5m_input_tokens?: number; ephemeral_1h_input_tokens?: number };
 };
-function logAiCall(log: AiLog, rewrite: boolean, ok: boolean, usage?: AnthropicUsage, status?: number, model?: string) {
+function logAiCall(log: AiLog, rewrite: boolean, ok: boolean, usage?: AnthropicUsage, status?: number, model?: string, attempt?: number) {
   try {
     const u = usage ?? {};
     const props: Record<string, unknown> = {
@@ -179,6 +179,7 @@ function logAiCall(log: AiLog, rewrite: boolean, ok: boolean, usage?: AnthropicU
       ok,
     };
     if (rewrite) props.for_kind = log.kind;
+    if (rewrite && attempt !== undefined) props.attempt = attempt;
     if (u.cache_creation_input_tokens) props.cache_write_tokens = u.cache_creation_input_tokens;
     if (u.cache_read_input_tokens) props.cache_read_tokens = u.cache_read_input_tokens;
     if (u.cache_creation?.ephemeral_1h_input_tokens) props.cache_write_1h_tokens = u.cache_creation.ephemeral_1h_input_tokens;
@@ -199,6 +200,18 @@ const PT_MARKERS = /(?:(?<![\p{L}])voc[êe](?![\p{L}])|(?<![\p{L}])n[ãa]o(?![\p
 const ES_MARKERS = /(?:(?<![\p{L}])usted(?:es)?(?![\p{L}])|(?<![\p{L}])tú(?![\p{L}])|ción(?![\p{L}]))/iu;
 const countGendered = (t: string) => (t.match(GENDERED_ALL) ?? []).length;
 
+/** The model correcting itself mid-text, e.g. "dê a você mesma... não, dê a você". Counted as a defect like a gendered word.
+ * Only an ellipsis or dash followed by "não/no," counts, so a plain "não"/"no" in a normal sentence never matches;
+ * "quer dizer", "digo" and "ou melhor" only count when set off by a comma, ellipsis or dash before them. */
+const SELF_CORRECTION_ALL = new RegExp([
+  String.raw`(?:\.{2,}|…|—|–|\s-)\s*(?:não|nao|no)\s*,`,
+  String.raw`(?:,\s*|…\s*|\.{2,}\s*|—\s*)(?:quer dizer|ou melhor|digo)\s*[,:]`,
+  String.raw`(?<!lo )(?<![\p{L}])mejor dicho(?![\p{L}])`,
+  String.raw`(?:\.{2,}|…|—|,)\s*(?:perdón|perdão)\s*,`,
+].join('|'), 'giu');
+const defectsIn = (t: string) => [...(t.match(GENDERED_ALL) ?? []), ...(t.match(SELF_CORRECTION_ALL) ?? [])].map((w) => w.trim());
+const wrongLanguageFor = (locale: string, t: string) => locale === 'es-MX' ? PT_MARKERS.test(t) : locale === 'pt-BR' ? ES_MARKERS.test(t) : false;
+
 async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number, log: AiLog) {
   const names = CARD_NAMES[m.locale] ?? {};
   // The local name is what the app prints under each card; the English name is only for meaning.
@@ -211,7 +224,7 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
     ? '\n\n' + (m.genderCheck ?? DEFAULT_GENDER_CHECK)
     : '';
   const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}${genderCheck}`;
-  const callClaude = async (messages: { role: 'user' | 'assistant'; content: string }[], rewrite = false): Promise<string> => {
+  const callClaude = async (messages: { role: 'user' | 'assistant'; content: string }[], rewrite = false, rewriteAttempt?: number): Promise<string> => {
   const payload = JSON.stringify({ model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, system, messages });
   let res!: Response;
   for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt++) {
@@ -227,12 +240,12 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
       body: payload,
     });
     } catch (e) {
-      logAiCall(log, rewrite, false, undefined, 0);
+      logAiCall(log, rewrite, false, undefined, 0, undefined, rewriteAttempt);
       throw e;
     }
     if (!BUSY_STATUSES.has(res.status)) break;
     // Busy attempt: one ai_call row with ok false (retries count as calls).
-    logAiCall(log, rewrite, false, undefined, res.status);
+    logAiCall(log, rewrite, false, undefined, res.status, undefined, rewriteAttempt);
     console.error('reading: anthropic busy', res.status, 'attempt', attempt + 1);
     if (attempt === RETRY_WAITS_MS.length) break;
     // Honour a short Retry-After, otherwise back off 0.8 s then 2 s (with a little jitter).
@@ -246,62 +259,85 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
   }
   if (!res.ok) {
     const errText = await res.text();
-    logAiCall(log, rewrite, false, undefined, res.status);
+    logAiCall(log, rewrite, false, undefined, res.status, undefined, rewriteAttempt);
     throw new Error(`anthropic ${res.status}: ${errText}`);
   }
   let data;
   try {
     data = await res.json();
   } catch (e) {
-    logAiCall(log, rewrite, false, undefined, res.status);
+    logAiCall(log, rewrite, false, undefined, res.status, undefined, rewriteAttempt);
     throw e;
   }
   const text = (data.content ?? []).map((b: { type: string; text?: string }) => (b.type === 'text' ? b.text : '')).join('').trim();
   // Never save (or charge a free question for) an empty reading.
   if (!text) {
-    logAiCall(log, rewrite, false, data.usage, res.status, data.model);
+    logAiCall(log, rewrite, false, data.usage, res.status, data.model, rewriteAttempt);
     throw new Error(`anthropic empty response (stop_reason: ${data.stop_reason})`);
   }
-  logAiCall(log, rewrite, true, data.usage, res.status, data.model);
+  logAiCall(log, rewrite, true, data.usage, res.status, data.model, rewriteAttempt);
   return text;
   };
   const text = await callClaude([{ role: 'user', content: user }]);
-  // Safety net for someone with no stated gender: the model sometimes still slips ("a si mesma", "sozinho").
-  // If a known gendered word about the person is in the draft, ask once for a rewrite without it; keep the draft if that fails.
+  // Safety net for someone with no stated gender: the model sometimes still slips a gendered word ("a si mesma", "sozinho"),
+  // or corrects itself mid-text ("dê a você mesma... não, dê a você"). Either triggers one rewrite.
   if (genderCheck) {
-    const found = text.match(GENDERED_ALL);
-    if (found) {
-      console.error('reading: gendered words for neutral reader, rewriting once:', [...new Set(found.map((w) => w.trim().toLowerCase()))].join(', '));
+    const draftDefects = defectsIn(text);
+    if (draftDefects.length) {
+      const words = (items: string[]) => [...new Set(items.map((w) => w.toLowerCase()))].join(', ');
+      console.error('reading: defects for neutral reader, rewriting once:', words(draftDefects));
       // Examples for the neutral rewrite instruction, one set per market, so an es-MX rewrite is not nudged into Portuguese.
       const rewriteExamples = m.locale === 'es-MX'
         ? '(for example "sientes soledad" instead of "te sientes sola", "ya puedes dar el paso" instead of "estás lista", "vamos a mirar estas cartas" instead of "vamos juntos")'
         : '(use "você" constructions, for example "de você" instead of "de si mesma", "solidão" instead of "sozinha", "vamos olhar essas cartas" instead of "vamos olhar juntas")';
       // The Portuguese-only grammar note (noun after "está") is not sent for es-MX.
       const rewriteGrammarNote = m.locale === 'es-MX' ? '' : ' Never put a noun straight after "está" as if it were an adjective: "Você está cansaço de esperar" is wrong Portuguese; say "o cansaço de esperar já pesa" or "esperar tanto cansa".';
+      const noSelfCorrect = ' Never correct yourself in the text: do not write a phrase and then take it back (no "... não,", "... no,", ", quer dizer,", ", digo,", "mejor dicho"). Write only the final wording.';
+      const instruction = (still: string[]) =>
+        `Your draft used words or self-corrections that should not be there: ${words(still)}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person ` + rewriteExamples + `.` + rewriteGrammarNote + noSelfCorrect + ` Write it in ${m.language} (${m.locale}), the same language as the draft. Reply with the reading only.`;
+      type Candidate = { text: string; hits: number; label: string };
+      const candidates: Candidate[] = [{ text, hits: draftDefects.length, label: 'draft' }];
+      const consider = (candidate: string, label: string): number | null => {
+        if (wrongLanguageFor(m.locale, candidate)) {
+          console.error('reading: neutral ' + label + ' looks like the wrong language for', m.locale, '- discarding it');
+          return null;
+        }
+        const hits = defectsIn(candidate).length;
+        candidates.push({ text: candidate, hits, label });
+        return hits;
+      };
       try {
         const fixed = await callClaude([
           { role: 'user', content: user },
           { role: 'assistant', content: text },
-          { role: 'user', content: `Your draft used words that assume the person's gender: ${[...new Set(found.map((w) => w.trim()))].join(', ')}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person ` + rewriteExamples + `.` + rewriteGrammarNote + ` Write it in ${m.language} (${m.locale}), the same language as the draft. Reply with the reading only.` },
-        ], true);
-        // Language sanity check: the rewrite instruction once pushed an es-MX reading into Portuguese.
-        const wrongLanguage = m.locale === 'es-MX' ? PT_MARKERS.test(fixed) : m.locale === 'pt-BR' ? ES_MARKERS.test(fixed) : false;
-        if (wrongLanguage) {
-          console.error('reading: neutral rewrite looks like the wrong language for', m.locale, '- keeping draft');
-          return text;
+          { role: 'user', content: instruction(draftDefects) },
+        ], true, 1);
+        const fixedHits = consider(fixed, 'rewrite 1');
+        // Tie: the rewrite is no better than the draft. Retry the rewrite once (at most one extra AI call), telling it what is still there.
+        if (fixedHits !== null && fixedHits > 0 && fixedHits === draftDefects.length) {
+          const still = defectsIn(fixed);
+          console.error('reading: rewrite 1 tied the draft (' + fixedHits + ' defects each), retrying the rewrite once; still there:', words(still));
+          try {
+            const again = await callClaude([
+              { role: 'user', content: user },
+              { role: 'assistant', content: fixed },
+              { role: 'user', content: instruction(still) },
+            ], true, 2);
+            consider(again, 'rewrite 2');
+          } catch (e) {
+            console.error('reading: rewrite retry failed', e);
+          }
         }
-        // Always rescan the rewrite; if it still has gendered words, keep whichever text has fewer matches (the draft on a tie).
-        const draftHits = countGendered(text);
-        const fixedHits = countGendered(fixed);
-        if (fixedHits < draftHits) {
-          if (fixedHits) console.error('reading: neutral rewrite still has gendered words, but fewer than the draft (' + fixedHits + ' vs ' + draftHits + ') - keeping rewrite');
-          return fixed;
-        }
-        console.error('reading: neutral rewrite still has gendered words (' + fixedHits + ' vs ' + draftHits + ' in the draft) - keeping draft');
-        return text;
       } catch (e) {
         console.error('reading: neutral rewrite failed, keeping draft', e);
       }
+      // Keep the version with the fewest defects; on a tie, keep the draft (candidates[0]).
+      let best = candidates[0];
+      for (const c of candidates.slice(1)) if (c.hits < best.hits) best = c;
+      if (candidates.length > 1 || best.label !== 'draft') {
+        console.error('reading: neutral rewrite kept ' + best.label + ' (defects: ' + candidates.map((c) => c.label + '=' + c.hits).join(', ') + ')');
+      }
+      return best.text;
     }
   }
   return text;
