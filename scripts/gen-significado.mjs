@@ -190,8 +190,8 @@ function validate(order) {
       if (wordCount(f.q) < 4) errors.push(`${key} faq question too short`);
       if (wordCount(f.a) < 24) errors.push(`${key} faq answer thin (${wordCount(f.a)})`);
     }
-    const desc = (c.description || '').trim();
-    if (desc.length < 100 || desc.length > 175) errors.push(`${key} description length ${desc.length}`);
+    const desc = metaDescription(key);
+    if (desc.length < 90 || desc.length > 160) errors.push(`${key} description length ${desc.length}`);
     if (descriptions.has(desc)) errors.push(`duplicate description ${key} and ${descriptions.get(desc)}`);
     descriptions.set(desc, key);
     const blob = `${c.intro} ${c.geral} ${c.amor} ${c.trabalho} ${c.conselho} ${c.upright || ''} ${c.reversed || ''} ${desc}`.toLowerCase();
@@ -273,7 +273,7 @@ ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2
 }
 `.trim();
 
-function shell({ title, description, canonical, image, imageAlt, jsonLd, body }) {
+function shell({ title, description, canonical, image, imageAlt, jsonLd, body, ogType = 'article' }) {
   const img = image ? `${SITE}${image}` : `${SITE}/dona-cida.jpg`;
   const alt = imageAlt || 'Dona Cida';
   const ld = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
@@ -286,7 +286,7 @@ function shell({ title, description, canonical, image, imageAlt, jsonLd, body })
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(canonical)}">
 <meta name="theme-color" content="#F3EBDD">
-<meta property="og:type" content="article">
+<meta property="og:type" content="${ogType}">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Dona Cida">
 <meta property="og:title" content="${esc(title)}">
@@ -319,7 +319,7 @@ ${body}
   if (!c || !/^[a-z0-9_-]{2,30}$/i.test(c)) return;
   var q = '?c=' + encodeURIComponent(c.toLowerCase());
   document.querySelectorAll('[data-home]').forEach(function (a) { a.setAttribute('href', '/' + q); });
-  document.querySelectorAll('a[href^="/significado"]').forEach(function (a) {
+  document.querySelectorAll('a[href^="/significado"], a[href^="/tarot-gratis"]').forEach(function (a) {
     var href = a.getAttribute('href').split('?')[0];
     a.setAttribute('href', href + q);
   });
@@ -332,7 +332,7 @@ ${body}
 
 function footer() {
   return `<p class="note">As cartas são entretenimento e orientação espiritual. Não preveem o futuro e não substituem orientação médica, jurídica ou financeira.</p>
-<p class="meta"><a data-home href="/">Abrir o app</a> · <a href="/termos.html">Termos</a> · <a href="/privacidade.html">Privacidade</a></p>`;
+<p class="meta"><a data-home href="/">Abrir o app</a> · <a href="/tarot-gratis">Tarot grátis</a> · <a href="/termos.html">Termos</a> · <a href="/privacidade.html">Privacidade</a></p>`;
 }
 
 function cta() {
@@ -387,6 +387,7 @@ function renderCard(key, index, order) {
     ? `Carta ${numberOf(key)} — ${name} no Baralho Cigano: significado`
     : `${name} no Tarot: significado`;
   const title = `${h1} | Dona Cida`;
+  const description = metaDescription(key);
   const img = imagePath(key);
   const { w, h } = jpegSize(join(ROOT, 'public', img));
   const prev = index > 0 ? order[index - 1] : null;
@@ -441,14 +442,14 @@ ${footer()}`;
 
   const html = shell({
     title,
-    description: copy.description,
+    description,
     canonical,
     image: img,
     imageAlt: alt,
     jsonLd: {
       '@context': 'https://schema.org',
       '@graph': [
-        articleLd({ headline: h1, description: copy.description, canonical, image: img }),
+        articleLd({ headline: h1, description, canonical, image: img }),
         faqLd(copy.faqs),
       ],
     },
@@ -512,6 +513,109 @@ function orderOf(prefix) {
   return Object.keys(NAMES)
     .filter((k) => k.startsWith(prefix))
     .sort((a, b) => numberOf(a) - numberOf(b));
+}
+
+
+function lowerArticle(name) {
+  return name.replace(/^(Os|As|O|A)\s/u, (m) => m.toLowerCase());
+}
+
+// One plain template for every card page. The per-card text in scripts/significado/*.mjs
+// still feeds the page body, but its auto-written description is no longer used.
+function metaDescription(key) {
+  const label = key.startsWith('cigano_') ? 'no Baralho Cigano' : 'no tarot';
+  return `O que significa ${lowerArticle(NAMES[key])} ${label}: sentido geral, amor, trabalho e conselho… Tire sua carta do dia grátis.`;
+}
+
+function renderTarotGratis(cigano, tarot) {
+  const h1 = 'Tarot grátis online com a Dona Cida';
+  const title = 'Tarot grátis online: carta do dia e primeira pergunta | Dona Cida';
+  const description =
+    'Tarot grátis online com a Dona Cida: carta do dia sempre de graça e a primeira pergunta de 3 cartas, no Tarot ou no Baralho Cigano.';
+  if (description.length > 154) throw new Error(`tarot-gratis description is ${description.length}`);
+  if (title.length > 70) throw new Error(`tarot-gratis title is ${title.length}`);
+  const canonical = `${SITE}/tarot-gratis`;
+  const link = (key) => `<a href="${cardPath(key)}">${esc(NAMES[key])}</a>`;
+  const lead =
+    'Se você chegou aqui procurando tarot grátis online, senta que a conversa é boa, meu bem. Eu sou a Dona Cida, cartomante desde 1983. No app eu tiro uma carta do dia para você, todos os dias, sem cobrar nada. E a sua primeira pergunta também é de graça: uma leitura de três cartas, no Tarot ou no Baralho Cigano, do jeito que fizer mais sentido para você hoje. As cartas saem ao acaso e o texto é escrito por inteligência artificial, na minha voz. Serve para pensar e para se distrair. Não serve para sentenciar a sua vida.';
+  const free = [
+    'A carta do dia é a primeira parte. É uma carta só, tirada para você, que você vira na tela e lê com calma. Ela fica aberta o dia inteiro, vai para o seu caderno de cartas e amanhã tem outra. A carta do dia continua grátis, sempre, mesmo depois que você usar a sua pergunta.',
+    'A segunda parte é a primeira pergunta. Você escreve o que está pesando e escolhe o baralho. No Tarot, de 78 cartas, a leitura mostra Passado, Presente e Futuro. No Baralho Cigano, de 36 cartas, mostra Situação, Caminho e Resultado. Cada baralho conta de um jeito: o Tarot é mais simbólico e longo, o Cigano é curto e direto. Na pergunta grátis você usa um baralho só.',
+    'Quando a pergunta grátis acaba, o que vem depois é pago, e o preço aparece no app antes de você decidir qualquer coisa. Eu não escondo isso. Quem volta nos primeiros dias ainda pode ganhar presentes, como mais uma pergunta ou uma leitura especial, e convidar uma amiga também rende bônus. Mas a carta do dia, essa, eu não cobro.',
+  ];
+  const steps = [
+    'Toque no botão vermelho e abra a Dona Cida no navegador. Não precisa baixar nada em loja de aplicativos. Se quiser, dá para guardar na tela inicial do celular, como um app.',
+    'Responda as perguntinhas do começo: seu primeiro nome, seu aniversário, para eu saber o seu signo, e o que mais importa agora, amor, trabalho, família ou você mesma.',
+    'Vire a carta do dia e leia a mensagem com calma.',
+    'Faça a sua primeira pergunta e escolha entre Tarot e Baralho Cigano. Em poucos instantes saem as três cartas, com a leitura.',
+  ];
+  const ask = [
+    'Pergunta boa não pede sentença, pede imagem. “Ele vai me ligar na sexta?” fecha a porta. “O que eu preciso enxergar nessa relação?” deixa a porta aberta. “Vou ser promovida este mês?” pede uma data que eu não tenho. “O que está me atrapalhando nesse trabalho?” dá para olhar na mesa. Fale de você, não da cabeça dos outros. A carta não lê o pensamento de ninguém.',
+    'Escreva do jeito que você fala, com a palavra de todo dia. Uma frase clara basta. Se a pergunta só aceita sim ou não, abra: o que eu temo, o que eu quero entender, que decisão eu estou empurrando. E não peça para a carta tirar de você a responsabilidade. Leitura grátis é um espelho. O passo quem dá é você.',
+    'Eu não leio número de loteria, não digo se alguém vai adoecer, engravidar ou morrer, e não substituo médico, advogado nem quem cuida do seu dinheiro. Se a dor estiver grande demais, procure ajuda de verdade. No Brasil, o CVV atende de graça, 24 horas, pelo telefone 188.',
+  ];
+  const faqs = [
+    ['O tarot grátis prevê o futuro?', 'Não. As cartas saem ao acaso e o texto é para refletir, não é uma sentença. Se alguém lhe vende certeza, esse alguém não sou eu.'],
+    ['O que é grátis de verdade?', 'A carta do dia, todos os dias, e a sua primeira pergunta, com leitura de três cartas no Tarot ou no Baralho Cigano. O que vier depois é pago, e o preço aparece no app antes de você pagar.'],
+    ['Preciso pagar para ver a carta do dia?', 'Não. A carta do dia é grátis, sempre. Ela não acaba quando você usa a pergunta grátis.'],
+    ['Qual a diferença entre o Tarot e o Baralho Cigano?', 'O Tarot tem 78 cartas e é mais simbólico, com carta em pé e invertida. O Baralho Cigano tem 36 cartas e é mais direto e concreto, bom para perguntas do dia a dia. Os dois estão no app.'],
+    ['Quem pode usar?', 'Só maiores de 18 anos. A Dona Cida é uma personagem, os textos são escritos por inteligência artificial e servem de entretenimento e conversa, nunca no lugar de orientação médica, jurídica ou financeira.'],
+  ];
+  const prose = [lead, ...free, ...steps, ...ask, ...faqs.flat()].join(' ');
+  const words = prose
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean).length;
+  if (words < 550 || words > 950) throw new Error(`tarot-gratis body has ${words} words`);
+
+  const body = `<p class="crumb"><a data-home href="/">Início</a> · Tarot grátis</p>
+<h1>${esc(h1)}</h1>
+<p class="lead">${esc(lead)}</p>
+<a class="cta" data-home href="/">Tire sua carta do dia grátis</a>
+<h2>O que é grátis de verdade</h2>
+${free.map((p) => `<p>${esc(p)}</p>`).join('\n')}
+<h2>Como funciona, passo a passo</h2>
+<ol>
+${steps.map((p) => `<li>${esc(p)}</li>`).join('\n')}
+</ol>
+<h2>Como fazer uma boa pergunta</h2>
+${ask.map((p) => `<p>${esc(p)}</p>`).join('\n')}
+<h2>Leia as cartas antes de tirar</h2>
+<p>Antes de tirar, dá para aprender o idioma da mesa. Isso não substitui a sua leitura, mas ajuda a entender o que cada carta quer dizer. A Morte, por exemplo, não anuncia que alguém vai morrer. Fala de ciclo que se fecha. Abra o <a href="/significado/tarot">Tarot, com as 78 cartas</a>, o <a href="/significado/cigano">Baralho Cigano, com as 36 cartas</a> ou a lista completa de <a href="/significado">significado das cartas</a>.</p>
+<p>Para começar, veja ${link('major_00')}, ${link('major_06')}, ${link('major_13')}, ${link('major_19')}, ${link('cigano_01')}, ${link('cigano_24')} e ${link('cigano_33')}.</p>
+<h2>Perguntas frequentes</h2>
+${faqs.map(([q, a]) => `<h3>${esc(q)}</h3>\n<p>${esc(a)}</p>`).join('\n')}
+<a class="cta" data-home href="/">Tire sua carta do dia grátis com a Dona Cida</a>
+${footer()}`;
+
+  const html = shell({
+    title,
+    description,
+    canonical,
+    image: '/dona-cida.jpg',
+    imageAlt: 'Retrato da Dona Cida',
+    ogType: 'website',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          name: h1,
+          description,
+          inLanguage: 'pt-BR',
+          url: canonical,
+          isPartOf: { '@type': 'WebSite', name: 'Dona Cida', url: SITE },
+        },
+        faqLd(faqs.map(([q, a]) => ({ q, a }))),
+      ],
+    },
+    body,
+  });
+  writePage('../tarot-gratis', html);
+  console.log(`tarot-gratis words ${words}, description ${description.length} chars, title ${title.length}`);
 }
 
 function main() {
@@ -578,6 +682,7 @@ function main() {
     intro: 'Aqui estão as cartas que eu abro na mesa, uma página para cada uma. O Baralho Cigano é curto e concreto. O Tarot é mais longo, com carta em pé e carta invertida. Escolha o baralho ou desça a lista. Quando quiser que eu tire as cartas para a sua pergunta, o app está no botão vermelho.',
     crumbsHtml: `<p class="crumb"><a data-home href="/">Início</a> · Significados</p>`,
     extra: `<ul class="plain">
+<li><a href="/tarot-gratis">Tarot grátis: carta do dia e primeira pergunta</a></li>
 <li><a href="/significado/cigano">Baralho Cigano, 36 cartas</a></li>
 <li><a href="/significado/tarot">Tarot, 78 cartas</a></li>
 </ul>
@@ -588,12 +693,15 @@ function main() {
     ],
   });
 
+  renderTarotGratis(cigano, tarot);
+
   const urls = [
-    ['https://donacida.app/', '2026-12-09'],
+    ['https://donacida.app/', '2026-12-10'],
     ['https://donacida.app/termos.html', '2026-12-08'],
     ['https://donacida.app/privacidade.html', '2026-12-08'],
     ['https://donacida.app/criadores.html', '2026-12-09'],
     ['https://donacida.app/termos-criadores.html', '2026-12-10'],
+    [`${SITE}/tarot-gratis`, '2026-12-10'],
     [`${SITE}/significado`, CONTENT_DATE],
     [`${SITE}/significado/cigano`, CONTENT_DATE],
     [`${SITE}/significado/tarot`, CONTENT_DATE],

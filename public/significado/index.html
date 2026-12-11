@@ -74,6 +74,7 @@ ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2
 <h1>Significado das cartas</h1>
 <p class="lead">Aqui estão as cartas que eu abro na mesa, uma página para cada uma. O Baralho Cigano é curto e concreto. O Tarot é mais longo, com carta em pé e carta invertida. Escolha o baralho ou desça a lista. Quando quiser que eu tire as cartas para a sua pergunta, o app está no botão vermelho.</p>
 <ul class="plain">
+<li><a href="/tarot-gratis">Tarot grátis: carta do dia e primeira pergunta</a></li>
 <li><a href="/significado/cigano">Baralho Cigano, 36 cartas</a></li>
 <li><a href="/significado/tarot">Tarot, 78 cartas</a></li>
 </ul>
@@ -196,7 +197,7 @@ ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2
 </ul>
 <a class="cta" data-home href="/">Tire sua leitura grátis com a Dona Cida</a>
 <p class="note">As cartas são entretenimento e orientação espiritual. Não preveem o futuro e não substituem orientação médica, jurídica ou financeira.</p>
-<p class="meta"><a data-home href="/">Abrir o app</a> · <a href="/termos.html">Termos</a> · <a href="/privacidade.html">Privacidade</a></p>
+<p class="meta"><a data-home href="/">Abrir o app</a> · <a href="/tarot-gratis">Tarot grátis</a> · <a href="/termos.html">Termos</a> · <a href="/privacidade.html">Privacidade</a></p>
 </main>
 <script>
 (function () {
@@ -204,7 +205,7 @@ ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2
   if (!c || !/^[a-z0-9_-]{2,30}$/i.test(c)) return;
   var q = '?c=' + encodeURIComponent(c.toLowerCase());
   document.querySelectorAll('[data-home]').forEach(function (a) { a.setAttribute('href', '/' + q); });
-  document.querySelectorAll('a[href^="/significado"]').forEach(function (a) {
+  document.querySelectorAll('a[href^="/significado"], a[href^="/tarot-gratis"]').forEach(function (a) {
     var href = a.getAttribute('href').split('?')[0];
     a.setAttribute('href', href + q);
   });
