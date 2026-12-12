@@ -1,6 +1,7 @@
 import '@/lib/pwa';
 import { Redirect, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAppFonts } from '@/lib/fonts';
@@ -29,6 +30,9 @@ function CompBanner() {
 function Gate() {
   const { loading, profile } = useApp();
   const segments = useSegments();
+  // Once the navigator is up, keep it mounted. Swapping it for a Redirect when onboarding
+  // finishes (or when the segment flickers) used to throw away the reading and land on home.
+  const [stackHeld, setStackHeld] = useState(false);
 
   if (loading) {
     return (
@@ -40,9 +44,11 @@ function Gate() {
   const top = segments[0];
   const inOnboarding = top === 'onboarding' || top === 'paywall';
   const unmatched = top === '+not-found' || top === '*not-found';
-  const gate = !profile.onboarded && !inOnboarding && !unmatched ? (
-    <Redirect href="/onboarding" />
-  ) : (
+  const holdStack = profile.onboarded || inOnboarding || unmatched;
+  if (holdStack && !stackHeld) setStackHeld(true);
+  const sendToOnboarding = !profile.onboarded && !inOnboarding && !unmatched;
+
+  const stack = (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.paper },
@@ -58,8 +64,18 @@ function Gate() {
       <Stack.Screen name="special/[id]" options={{ title: '' }} />
       <Stack.Screen name="paywall" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: market.strings.settings.title }} />
+      <Stack.Screen name="diary" options={{ title: '' }} />
       <Stack.Screen name="+not-found" options={{ headerShown: false }} />
     </Stack>
+  );
+
+  const gate = !stackHeld ? (
+    <Redirect href="/onboarding" />
+  ) : (
+    <>
+      {stack}
+      {sendToOnboarding ? <Redirect href="/onboarding" /> : null}
+    </>
   );
 
   return (

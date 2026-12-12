@@ -489,17 +489,21 @@ Deno.serve(async (req) => {
       const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
         "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400,
         { userId: user.id, market: marketId, kind: 'daily' });
-      const { data: r } = await supabase.from('readings')
+      const { data: r, error: insErr } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
+      if (insErr || !r?.id) {
+        console.error('reading insert failed', insErr);
+        return json({ error: 'generic' }, 500);
+      }
       const streak = profile.daily_date === yesterday ? (profile.streak ?? 0) + 1 : 1;
       const gift = giftFor(streak);
       await supabase.from('profiles').update({
-        daily_date: today, daily_reading_id: r!.id, streak,
+        daily_date: today, daily_reading_id: r.id, streak,
         best_streak: Math.max(streak, profile.best_streak ?? 0),
         bonus_questions: (profile.bonus_questions ?? 0) + (gift === 'question' ? 1 : 0),
         gift_specials: (profile.gift_specials ?? 0) + (gift === 'special' ? 1 : 0),
       }).eq('user_id', user.id);
-      return json({ id: r!.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak) });
+      return json({ id: r.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak) });
     }
 
     const ent = await entitlements(user.id);
@@ -527,15 +531,19 @@ Deno.serve(async (req) => {
         `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer about the person's own situation and choices (never about what another person thinks or feels) and one piece of advice. ${words} words.`,
         ent.premium ? 900 : 700,
         { userId: user.id, market: marketId, kind: 'ask' });
-      const { data: r } = await supabase.from('readings')
+      const { data: r, error: insErr } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
+      if (insErr || !r?.id) {
+        console.error('reading insert failed', insErr);
+        return json({ error: 'generic' }, 500);
+      }
       if (!ent.premium) {
         const upd = useBonus ? { bonus_questions: bonus - 1 } : { free_questions_used: profile.free_questions_used + 1 };
         await supabase.from('profiles').update(upd).eq('user_id', user.id);
       }
       await rewardInviter(profile);
       return json({
-        id: r!.id, cards, positions, text,
+        id: r.id, cards, positions, text,
         freeLeft: ent.premium ? null : useBonus ? freeLeftOf(profile.free_questions_used, bonus - 1) : freeLeftOf(profile.free_questions_used + 1, bonus),
       });
     }

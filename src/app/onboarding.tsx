@@ -20,7 +20,7 @@ type Step = (typeof STEPS)[number];
 const MIN_SHUFFLE_MS = 3800;
 // Answers so far, so a reload (TikTok -> browser -> back) resumes instead of starting over.
 const DRAFT_KEY = 'onboarding_draft_v1';
-type Draft = { step: Step; name: string; birth: string; focus?: Focus; rel?: Relationship; question: string; deck: DeckId };
+type Draft = { step: Step; name: string; birth: string; focus?: Focus; rel?: Relationship; question: string; deck: DeckId; reading?: Reading };
 
 export default function Onboarding() {
   const s = market.strings.onboarding;
@@ -39,6 +39,9 @@ export default function Onboarding() {
   // Shuffle and the reading letter load with the draw, not with the welcome screen.
   const [ShuffleCard, setShuffleCard] = useState<typeof import('@/components/Shuffle').Shuffle | null>(null);
   const [ReadingCard, setReadingCard] = useState<typeof import('@/components/ReadingView').ReadingView | null>(null);
+  // Browser back and a remount must not leave the finished reading. Set when she taps Continuar.
+  const leaving = useRef(false);
+  const leftReading = useRef(false);
 
   const [invite, setInvite] = useState<InviteContext | null>(null);
   useEffect(() => {
@@ -52,7 +55,7 @@ export default function Onboarding() {
   const [hydrated, setHydrated] = useState(false);
   const resumeDraw = useRef(false);
   useEffect(() => {
-    AsyncStorage.getItem(DRAFT_KEY).then((raw) => {
+    AsyncStorage.getItem(DRAFT_KEY).then(async (raw) => {
       try {
         const d = raw ? (JSON.parse(raw) as Draft) : null;
         if (d && STEPS.includes(d.step)) {
@@ -62,9 +65,17 @@ export default function Onboarding() {
           setRel(d.rel);
           if (d.question) setQuestion(d.question);
           setDeck(d.deck ?? 'tarot');
-          const waiting = d.step === 'shuffle' || d.step === 'reading';
-          if (waiting && (d.question ?? '').trim().length >= 8) resumeDraw.current = true;
-          setStep(waiting ? 'question' : d.step === 'welcome' && profile.ageOk ? 'name' : d.step);
+          // The reading was already drawn. Show it again instead of spending another question.
+          if (d.step === 'reading' && d.reading?.text && Array.isArray(d.reading.cards)) {
+            const { ReadingView } = await import('@/components/ReadingView');
+            setReadingCard(() => ReadingView);
+            setReading(d.reading);
+            setStep('reading');
+          } else {
+            const waiting = d.step === 'shuffle' || d.step === 'reading';
+            if (waiting && (d.question ?? '').trim().length >= 8) resumeDraw.current = true;
+            setStep(waiting ? 'question' : d.step === 'welcome' && profile.ageOk ? 'name' : d.step);
+          }
         }
       } catch { /* corrupt draft: start fresh */ }
       setHydrated(true);
@@ -72,14 +83,16 @@ export default function Onboarding() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || leftReading.current) return;
     if (step === 'reading') {
-      AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
+      if (!reading) return;
+      const d: Draft = { step, name, birth, focus, rel, question, deck, reading };
+      AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(d)).catch(() => {});
       return;
     }
     const d: Draft = { step, name, birth, focus, rel, question, deck };
     AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(d)).catch(() => {});
-  }, [hydrated, step, name, birth, focus, rel, question, deck]);
+  }, [hydrated, step, name, birth, focus, rel, question, deck, reading]);
 
   const idx = STEPS.indexOf(step);
   useEffect(() => {
@@ -119,28 +132,30 @@ export default function Onboarding() {
         crisis ? Promise.resolve() : new Promise((res) => setTimeout(res, Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started)))),
       ]);
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
-      setReadingCard(() => ReadingView);
-      setReading(crisis && !r.crisis
+      const shown = crisis && !r.crisis
         ? { ...r, crisis: true, cards: [], positions: [], text: market.strings.reading.crisisNote }
-        : r);
+        : r;
+      // Write the reading down before anything that can remount this screen, and stay here until she leaves.
+      const saved: Draft = { step: 'reading', name, birth, focus, rel, question, deck, reading: shown };
+      await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(saved)).catch(() => {});
+      setReadingCard(() => ReadingView);
+      setReading(shown);
       if (!crisis) track('reading', { kind: 'ask', deck, onboarding: true });
-      await updateProfile({ onboarded: true });
       setStep('reading');
-      AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
     } catch (e) {
       if (isCrisis(question.trim())) {
         const { ReadingView } = await import('@/components/ReadingView');
         setReadingCard(() => ReadingView);
-        setReading({
+        const shown: Reading = {
           id: `crisis-local-${Date.now()}`,
           cards: [],
           positions: [],
           text: market.strings.reading.crisisNote,
           crisis: true,
-        });
-        await updateProfile({ onboarded: true });
+        };
+        await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 'reading', name, birth, focus, rel, question, deck, reading: shown } satisfies Draft)).catch(() => {});
+        setReading(shown);
         setStep('reading');
-        AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
         return;
       }
       setError(readingErrorText(e));
@@ -157,6 +172,35 @@ export default function Onboarding() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
+
+  // A finished reading stays on screen until she taps Continuar. Browser back must not dump her on home.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || step !== 'reading' || typeof window === 'undefined') return;
+    const trap = () => {
+      if (leaving.current) return;
+      window.history.pushState({ donaReading: 1 }, '', window.location.href);
+    };
+    trap();
+    window.addEventListener('popstate', trap);
+    return () => window.removeEventListener('popstate', trap);
+  }, [step]);
+
+  // Opening onboarding again after she already left the reading: home, not a second copy of the form.
+  useEffect(() => {
+    if (!hydrated || !profile.onboarded || leftReading.current) return;
+    if (step === 'reading' && reading) return;
+    router.replace('/');
+  }, [hydrated, profile.onboarded, step, reading]);
+
+  const leaveReading = async () => {
+    if (!reading) return;
+    leaving.current = true;
+    leftReading.current = true;
+    await AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
+    await updateProfile({ onboarded: true });
+    if (reading.crisis || isCrisis(question)) router.replace('/');
+    else router.replace({ pathname: '/paywall', params: { from: 'onboarding' } });
+  };
 
   // While restoring, show nothing rather than flash the first step.
   if (!hydrated) return <Screen edges={['top', 'bottom']} scroll={false} dismissBootScreen={false}><View /></Screen>;
@@ -206,8 +250,7 @@ export default function Onboarding() {
         {reading.crisis || isCrisis(question) ? null : <AddressCard />}
         <Button
           label={s.afterReading}
-          // Never follow a crisis note with a sales screen.
-          onPress={() => (reading.crisis || isCrisis(question) ? router.replace('/') : router.replace({ pathname: '/paywall', params: { from: 'onboarding' } }))}
+          onPress={leaveReading}
         />
       </Screen>
     );

@@ -11,7 +11,7 @@
 // Stripe keeps events for 30 days; the cursor lives in push_config.stripe_cursor.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { stripe } from '../_shared/web.ts';
-import { chargeCurrency, grantCheckout, isSubPlan, PASS_DAYS, SPECIAL_BUNDLE, type PaidSession, type Plan } from '../_shared/grant.ts';
+import { chargeCurrency, grantCheckout, isSubPlan, PASS_DAYS, QUESTION_CREDITS, SPECIAL_BUNDLE, type PaidSession, type Plan } from '../_shared/grant.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
@@ -53,9 +53,10 @@ async function revoke(userId: string, paymentIntent: string | null, customer: st
     await db.from('web_entitlements').update({ premium_until: new Date(until).toISOString(), updated_at: now }).eq('user_id', ent.user_id);
     return;
   }
-  if (plan === 'questions3') {
+  const credits = plan ? QUESTION_CREDITS[plan] : undefined;
+  if (credits) {
     const { data: p } = await db.from('profiles').select('bonus_questions').eq('user_id', userId).maybeSingle();
-    await db.from('profiles').update({ bonus_questions: Math.max(0, (p?.bonus_questions ?? 0) - 3) }).eq('user_id', userId);
+    await db.from('profiles').update({ bonus_questions: Math.max(0, (p?.bonus_questions ?? 0) - credits) }).eq('user_id', userId);
     return;
   }
   if (plan === 'specials3') {

@@ -18,7 +18,7 @@ export default function Diary() {
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
-    getDiary(90).then(setEntries);
+    getDiary(90, ['daily', 'ask']).then(setEntries);
   }, []);
 
   const fmt = new Intl.DateTimeFormat(market.locale, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -53,12 +53,16 @@ export default function Diary() {
                   />
                 ) : null}
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.date}>{fmt.format(new Date(e.created_at))}</Text>
+                  <Text style={styles.date}>
+                    {e.kind === 'ask' ? `${market.strings.home.askKicker} · ` : ''}
+                    {fmt.format(new Date(e.created_at))}
+                  </Text>
                   <Text style={styles.name}>
                     {c ? market.deckNames[c.key] : ''}
                     {c?.reversed ? <Text style={styles.rev}>{`  ${market.strings.reading.reversed}`}</Text> : null}
                   </Text>
-                  {!isOpen ? <Text style={styles.preview} numberOfLines={2}>{e.text}</Text> : null}
+                  {e.question ? <Text style={styles.preview} numberOfLines={isOpen ? undefined : 2}>{e.question}</Text> : null}
+                  {!isOpen && !e.question ? <Text style={styles.preview} numberOfLines={2}>{e.text}</Text> : null}
                 </View>
               </View>
               {isOpen ? (
@@ -73,7 +77,9 @@ export default function Diary() {
                         const isToday = when.getFullYear() === now.getFullYear()
                           && when.getMonth() === now.getMonth()
                           && when.getDate() === now.getDate();
-                        const kicker = isToday ? market.strings.home.dailyKicker : r.diaryShare(fmt.format(when));
+                        const kicker = e.kind === 'ask'
+                          ? (e.question || market.strings.ask.title)
+                          : isToday ? market.strings.home.dailyKicker : r.diaryShare(fmt.format(when));
                         shareWhatsApp(
                           `${market.deckNames[c.key]} · ${kicker}\n\n${market.strings.invite.shareText}`,
                           inviteUrl(ritual?.inviteCode, { name: profile.name }),

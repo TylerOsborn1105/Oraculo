@@ -1,5 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DeckToggle } from '@/components/DeckToggle';
 import { AddressCard } from '@/components/AddressCard';
@@ -15,10 +16,12 @@ import { confirmCheckout, formatMoney, getWebPlans, startCheckout, type WebPlans
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
+const ASK_KEY = 'ask_reading_v1';
+
 export default function Ask() {
   const { premium, freeLeft, setFreeLeft, refreshRitual } = useApp();
   const s = market.strings.ask;
-  const params = useLocalSearchParams<{ q?: string; deck?: string; checkout?: string; session_id?: string }>();
+  const params = useLocalSearchParams<{ q?: string; deck?: string; checkout?: string; session_id?: string; autorun?: string }>();
   const returning = params.checkout === 'success' && !!params.session_id;
   const [deck, setDeck] = useState<DeckId>(params.deck === 'cigano' ? 'cigano' : 'tarot');
   const [question, setQuestion] = useState(typeof params.q === 'string' ? params.q.slice(0, 300) : '');
@@ -28,10 +31,33 @@ export default function Ask() {
   const [out, setOut] = useState(false); // out of questions: show the inline offer, keep the question
   const [plans, setPlans] = useState<WebPlans | null>(null);
   const [paying, setPaying] = useState(false);
+  const autoran = useRef(false);
 
   useEffect(() => {
     if (Platform.OS === 'web') getWebPlans().then(setPlans);
   }, []);
+
+  // A remount (the navigator resetting, a reload) must put her back on the reading she just finished.
+  useEffect(() => {
+    if (returning || params.autorun === '1') return;
+    let cancel = false;
+    AsyncStorage.getItem(ASK_KEY).then((raw) => {
+      if (cancel || !raw) return;
+      try {
+        const saved = JSON.parse(raw) as { reading?: Reading; question?: string; deck?: DeckId; at?: number };
+        if (!saved.reading?.text || !saved.at || Date.now() - saved.at > 30 * 60 * 1000) return;
+        setReading(saved.reading);
+        if (saved.question) setQuestion(saved.question);
+        if (saved.deck === 'cigano' || saved.deck === 'tarot') setDeck(saved.deck);
+      } catch { /* ignore a bad cache */ }
+    });
+    return () => { cancel = true; };
+  }, [returning, params.autorun]);
+
+  useEffect(() => {
+    if (!reading?.text) return;
+    AsyncStorage.setItem(ASK_KEY, JSON.stringify({ reading, question, deck, at: Date.now() })).catch(() => {});
+  }, [reading, question, deck]);
 
   const run = useCallback(async (text: string, d: DeckId) => {
     setLoading(true);
@@ -70,6 +96,27 @@ export default function Ask() {
       setLoading(false);
     }
   }, [setFreeLeft, s.tooShort]);
+
+  // Came from a paywall consulta: the credit is already on the account. Draw once, then drop the flag
+  // so a refresh does not spend a second credit.
+  useEffect(() => {
+    if (params.autorun !== '1' || autoran.current) return;
+    if (!premium && freeLeft <= 0) return;
+    const text = (typeof params.q === 'string' ? params.q : question).trim();
+    if (text.length < 8) return;
+    const d = params.deck === 'cigano' ? 'cigano' : deck;
+    const timer = setTimeout(() => {
+      if (autoran.current) return;
+      autoran.current = true;
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        const u = new URL(window.location.href);
+        u.searchParams.delete('autorun');
+        window.history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+      }
+      run(text, d);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [params.autorun, params.q, params.deck, premium, freeLeft, question, deck, run]);
 
   // Back from paying for the question pack: record it, then read the question she already typed.
   useEffect(() => {
@@ -117,6 +164,7 @@ export default function Ask() {
           reading={reading}
           question={question.trim()}
           onAgain={() => {
+            AsyncStorage.removeItem(ASK_KEY).catch(() => {});
             setReading(null);
             setQuestion('');
           }}
