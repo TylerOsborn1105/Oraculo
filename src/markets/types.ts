@@ -261,6 +261,19 @@ export type Market = {
       /** Web fine print when the selected plan has no trial. */
       fairTermsPlain: string;
       pixPrefers: (price: string, span: 'month' | 'year') => string;
+      /** Short line under the Pix button: period and price, no auto-renew. */
+      pixDetail?: (price: string, span: 'month' | 'year') => string;
+      /** Shown under the Pix button when the card plan includes a trial. */
+      trialCardOnly?: string;
+      /** Card button label when Pix is the primary button. */
+      ctaCard?: string;
+      /** One-time consultas on the paywall. Omitted where that offer is not sold. */
+      oneTime?: {
+        title: string;
+        hint: string;
+        single: (price: string) => string;
+        bundle: (price: string) => string;
+      };
       /** Punchy yearly line, e.g. under R$5 a month. Omitted where it isn't true. */
       yearlyBadge?: string;
       softClose: string;

@@ -5,7 +5,7 @@ import { market } from '@/markets';
 import { ensureUser, supabase } from './supabase';
 import { track } from './track';
 
-export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'specials3' | 'questions3';
+export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'specials3' | 'questions3' | 'reading1' | 'readings3';
 export type WebPlans = { currency: string; locale: string; amounts: Record<WebPlan, number>; trialDays: number; pix: boolean };
 export type WebStatus = { premium: boolean; premiumUntil: string | null; specials: Record<string, number>; comp?: boolean };
 
@@ -79,7 +79,7 @@ export async function startCheckout(plan: WebPlan, path: string, specialId?: str
   return false;
 }
 
-export async function confirmCheckout(sessionId: string): Promise<WebStatus | null> {
+export async function confirmCheckout(sessionId: string): Promise<(WebStatus & { plan?: string }) | null> {
   try {
     const r = await call<WebStatus & { ok?: boolean; plan?: string }>({ action: 'confirm', sessionId });
     clearCheckoutParams();

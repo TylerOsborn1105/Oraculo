@@ -78,8 +78,16 @@ if (!interacted && typeof window !== 'undefined') {
   for (const e of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(e, mark, { capture: true, passive: true });
 }
 
+let cachedUser: string | null = null;
+
+/** Drop the in-memory user after the account is deleted, so the next visit signs in fresh. */
+export function clearCachedUser() {
+  cachedUser = null;
+}
+
 /** Signs in anonymously once; concurrent callers share the same attempt (no duplicate users). */
 export function ensureUser(): Promise<string> {
+  if (cachedUser) return Promise.resolve(cachedUser);
   if (!pending) {
     pending = (async () => {
       const { data } = await supabase.auth.getSession();
@@ -88,7 +96,10 @@ export function ensureUser(): Promise<string> {
       const { data: signed, error } = await supabase.auth.signInAnonymously();
       if (error || !signed.user) throw error ?? new Error('anon sign-in failed');
       return signed.user.id;
-    })().finally(() => {
+    })().then((id) => {
+      cachedUser = id;
+      return id;
+    }).finally(() => {
       pending = null;
     });
   }

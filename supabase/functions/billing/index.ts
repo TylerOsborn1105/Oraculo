@@ -9,7 +9,8 @@
 //   { action: 'portal', path }                                    → { url } of the Stripe customer portal
 // Plans: monthly | yearly (card subscription, yearly has a 3-day trial) · pass_month | pass_year (Pix or card,
 // one-time, no auto-renew) · yearly_offer | pass_year_offer (welcome price, once per account) ·
-// specials3 (3 special readings, any of them) · special (one reading).
+// specials3 (3 special readings, any of them) · special (one reading) ·
+// reading1 (1 consulta, Pix or card) · readings3 (3 consultas, Pix or card) · questions3 (ask-screen pack).
 // yearly_offer and pass_year_offer return 409 offer_used once this account has bought that offer
 // or already holds a Premium subscription or pass, current or past.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -26,7 +27,7 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
   'pt-BR': {
     currency: 'brl',
     locale: 'pt-BR',
-    amounts: { monthly: 990, yearly: 5990, yearly_offer: 3990, pass_month: 990, pass_year: 5990, pass_year_offer: 3990, special: 490, specials3: 990, questions3: 490 },
+    amounts: { monthly: 990, yearly: 5990, yearly_offer: 3990, pass_month: 990, pass_year: 5990, pass_year_offer: 3990, special: 490, specials3: 990, questions3: 490, reading1: 490, readings3: 990 },
     names: {
       monthly: 'Dona Cida Premium (mensal)',
       yearly: 'Dona Cida Premium (anual)',
@@ -37,12 +38,15 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
       special: 'Leitura especial',
       specials3: 'Dona Cida: 3 leituras especiais',
       questions3: '3 perguntas para a Dona Cida',
+      reading1: 'Dona Cida: 1 leitura',
+      readings3: 'Dona Cida: 3 leituras',
     },
   },
   'es-MX': {
     currency: 'mxn',
     locale: 'es-MX',
-    amounts: { monthly: 3900, yearly: 23900, yearly_offer: 15900, pass_month: 3900, pass_year: 23900, pass_year_offer: 15900, special: 1900, specials3: 3900, questions3: 1900 },
+    // reading1 / readings3 match the Brazil one-time consultas in shape. The Mexico paywall does not offer them.
+    amounts: { monthly: 3900, yearly: 23900, yearly_offer: 15900, pass_month: 3900, pass_year: 23900, pass_year_offer: 15900, special: 1900, specials3: 3900, questions3: 1900, reading1: 1900, readings3: 3900 },
     names: {
       monthly: 'Doña Lupe Premium (mensual)',
       yearly: 'Doña Lupe Premium (anual)',
@@ -53,6 +57,8 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
       special: 'Lectura especial',
       specials3: 'Doña Lupe: 3 lecturas especiales',
       questions3: '3 preguntas para Doña Lupe',
+      reading1: 'Doña Lupe: 1 lectura',
+      readings3: 'Doña Lupe: 3 lecturas',
     },
   },
 };

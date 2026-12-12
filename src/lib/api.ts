@@ -1,6 +1,6 @@
 import { market } from '@/markets';
 import type { DeckId, DrawnCard } from '@/decks';
-import { ensureUser, supabase } from './supabase';
+import { clearCachedUser, ensureUser, supabase } from './supabase';
 
 export type Reading = {
   id: string;
@@ -23,7 +23,14 @@ export type Ritual = {
   /** How they asked to be addressed, kept on the profile. */
   address?: 'f' | 'm' | 'n' | null;
 };
-export type DiaryEntry = { id: string; cards: DrawnCard[]; text: string; created_at: string };
+export type DiaryEntry = {
+  id: string;
+  cards: DrawnCard[];
+  text: string;
+  created_at: string;
+  question?: string | null;
+  kind?: 'daily' | 'ask' | 'special';
+};
 
 export type ApiErrorCode = 'limit' | 'not_purchased' | 'too_short' | 'fair_use' | 'network' | 'busy' | 'generic';
 
@@ -74,6 +81,7 @@ export async function deleteMyData(): Promise<boolean> {
   await ensureUser();
   const { error } = await supabase.functions.invoke('delete-me', { body: {} });
   if (error) return false;
+  clearCachedUser();
   await supabase.auth.signOut().catch(() => {});
   return true;
 }
@@ -123,12 +131,13 @@ export async function recoverAsk(question: string, deck: DeckId): Promise<Readin
   }
 }
 
-/** The person's own past daily cards (readable under RLS). */
-export async function getDiary(limit = 60): Promise<DiaryEntry[]> {
+/** The person's own past readings (readable under RLS). Home's week strip asks only for daily cards. */
+export async function getDiary(limit = 60, kinds: ('daily' | 'ask' | 'special')[] = ['daily']): Promise<DiaryEntry[]> {
   try {
     await ensureUser();
-    const { data } = await supabase.from('readings').select('id, cards, text, created_at')
-      .eq('kind', 'daily').order('created_at', { ascending: false }).limit(limit);
+    const { data, error } = await supabase.from('readings').select('id, cards, text, created_at, question, kind')
+      .in('kind', kinds).order('created_at', { ascending: false }).limit(limit);
+    if (error) return [];
     return (data ?? []) as DiaryEntry[];
   } catch {
     return [];
