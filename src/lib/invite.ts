@@ -3,6 +3,15 @@ import { market } from '@/markets';
 import { track } from './track';
 
 
+/** Link that pairs a shared streak. It is not an invite (`i`), so it does not grant a bonus question. */
+export function pairUrl(code: string | undefined, name?: string) {
+  const base = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : market.links.site;
+  if (!code) return base;
+  const q = new URLSearchParams({ par: code });
+  if (name) q.set('n', name.split(' ')[0]);
+  return `${base}/?${q.toString()}`;
+}
+
 export function inviteUrl(code: string | undefined, opts?: { casal?: boolean; name?: string }) {
   const base = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : market.links.site;
   if (!code) return base;
