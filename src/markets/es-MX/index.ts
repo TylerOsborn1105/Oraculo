@@ -304,6 +304,13 @@ const market: Market = {
       title: (n) => (n ? `¡Feliz cumpleaños, ${n}!` : '¡Feliz cumpleaños!'),
       body: 'Tu cumpleaños es como el año nuevo de tu vida. ¿Vemos qué te dicen las cartas para tus próximos 12 meses?',
     },
+    arcana: {
+      kicker: 'Jornada de los 22 Arcanos',
+      count: (n) => `${n}/22 arcanos descubiertos`,
+      title: 'Jornada de los 22 Arcanos',
+      body: 'Cada Arcano Mayor que sale en tus cartas queda descubierto aquí. Los demás siguen boca abajo.',
+      hidden: 'Todavía no sale',
+    },
     ritual: {
       weekKicker: 'Tu semana',
       giftNames: { question: 'una pregunta gratis', special: 'una lectura especial de regalo' },

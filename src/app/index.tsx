@@ -1,16 +1,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { InstallBanner, NotifyCard, SeasonBanner } from '@/components/Banners';
 import { FeedbackCard } from '@/components/FeedbackCard';
 import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
+import { ArcanaRing } from '@/components/ArcanaRing';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { hasFirstDrawBadge, markFirstDraw } from '@/lib/firstDraw';
 import { cardByKey } from '@/decks';
-import { getDiary, readingErrorText, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
+import { getDiary, getDiscoveredArcana, readingErrorText, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
+import { ARCANA_CACHE_KEY, isMajorKey, mergeMajors } from '@/lib/arcana';
 import { inviteUrl, shareOut, shareWhatsApp } from '@/lib/invite';
 import { clearTonight } from '@/lib/notifications';
 import { useApp } from '@/lib/state';
@@ -36,10 +38,33 @@ export default function Home() {
   const [note, setNote] = useState<string | null>(null);
   const [nudge, setNudge] = useState(false);
   const [badge, setBadge] = useState(false);
+  const [arcana, setArcana] = useState<string[] | null>(null);
   const inv = market.strings.invite;
+  const arcanaCopy = market.strings.arcana;
+
+  const arcanaGen = useRef(0);
+  const rememberArcana = useCallback((keys: string[], gen: number) => {
+    if (gen !== arcanaGen.current) return;
+    const clean = keys.filter(isMajorKey);
+    setArcana(clean);
+    AsyncStorage.setItem(ARCANA_CACHE_KEY, JSON.stringify(clean)).catch(() => {});
+  }, []);
+
+  const refreshArcana = useCallback(async () => {
+    const gen = ++arcanaGen.current;
+    const keys = await getDiscoveredArcana();
+    if (keys) rememberArcana(keys, gen);
+  }, [rememberArcana]);
 
   useEffect(() => {
     hasFirstDrawBadge().then(setBadge);
+    AsyncStorage.getItem(ARCANA_CACHE_KEY).then((raw) => {
+      if (!raw) return;
+      try {
+        const keys = JSON.parse(raw) as unknown;
+        if (Array.isArray(keys)) setArcana(keys.filter((k) => typeof k === 'string' && isMajorKey(k)));
+      } catch { /* stale cache */ }
+    });
   }, []);
 
   // After the card is flipped, a dismissible Premium card at most once every 3 days.
@@ -92,7 +117,8 @@ export default function Home() {
     useCallback(() => {
       refreshRitual();
       getDiary(14).then(setDiary);
-    }, [refreshRitual]),
+      refreshArcana();
+    }, [refreshRitual, refreshArcana]),
   );
 
   // Already drawn today? Show it open (served from cache, no new draw).
@@ -117,6 +143,9 @@ export default function Home() {
         await markFirstDraw();
         setBadge(true);
       }
+      const gen = ++arcanaGen.current;
+      rememberArcana(mergeMajors(arcana ?? [], d.cards), gen);
+      refreshArcana();
       track('daily_open', { streak: d.streak, gift: d.gift ?? undefined });
       if (d.gift) setGift({ kind: d.gift, streak: d.streak ?? 0 });
       const st = await refreshRitual();
@@ -160,6 +189,22 @@ export default function Home() {
           <WaxSeal size={32} glyph="I" />
           <Text style={styles.badgeText}>{s.firstBadge}</Text>
         </View>
+      ) : null}
+
+      {arcana !== null ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={arcanaCopy.count(arcana.length)}
+          onPress={() => router.push('/arcanos')}
+          style={({ pressed }) => [styles.arcanaRow, pressed && { opacity: 0.75 }]}
+        >
+          <ArcanaRing found={arcana.length} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Kicker>{arcanaCopy.kicker}</Kicker>
+            <Text style={styles.arcanaCount}>{arcanaCopy.count(arcana.length)}</Text>
+          </View>
+          <Text style={styles.chev}>›</Text>
+        </Pressable>
       ) : null}
 
       <InstallBanner />
@@ -308,6 +353,8 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.ink, borderRadius: 3, paddingVertical: space(1), paddingRight: space(4), paddingLeft: space(1),
   },
   badgeText: { fontFamily: fonts.caps, fontSize: 15, letterSpacing: 1.2, color: colors.oxblood },
+  arcanaRow: { flexDirection: 'row', alignItems: 'center', gap: space(4) },
+  arcanaCount: { fontFamily: fonts.bodyItalic, fontSize: 18, color: colors.ink },
   date: { fontFamily: fonts.bodyItalic, fontSize: 17, color: colors.inkSoft, textTransform: 'lowercase' },
   cardName: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, lineHeight: 34, textAlign: 'center' },
   rev: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },

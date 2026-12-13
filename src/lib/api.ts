@@ -1,5 +1,6 @@
 import { market } from '@/markets';
 import type { DeckId, DrawnCard } from '@/decks';
+import { ARCANA_COUNT, isMajorKey, majorsIn } from './arcana';
 import { noteFeedbackReading } from './feedback';
 import { clearCachedUser, ensureUser, supabase } from './supabase';
 
@@ -131,6 +132,33 @@ export async function recoverAsk(question: string, deck: DeckId): Promise<Readin
       .order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (!data) return null;
     return { id: data.id, cards: data.cards, positions: market.askPositions[deck], text: data.text, freeLeft: 0 };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Major Arcana this person has already drawn, from their own readings (RLS).
+ * History is the record, so older readings count without a separate table.
+ * Null when the read failed, so the caller can keep what it already showed.
+ */
+export async function getDiscoveredArcana(): Promise<string[] | null> {
+  try {
+    await ensureUser();
+    const found = new Set<string>();
+    const page = 400;
+    for (let from = 0; found.size < ARCANA_COUNT && from < 8000; from += page) {
+      const { data, error } = await supabase.from('readings').select('cards').order('created_at', { ascending: true }).range(from, from + page - 1);
+      if (error) return null;
+      const rows = (data ?? []) as { cards: { key: string }[] | null }[];
+      for (const row of rows) {
+        for (const key of majorsIn(row.cards ?? [])) {
+          if (isMajorKey(key)) found.add(key);
+        }
+      }
+      if (rows.length < page) break;
+    }
+    return [...found].sort();
   } catch {
     return null;
   }

@@ -43,7 +43,8 @@ function Gate() {
   }
   const top: string | undefined = segments[0];
   const inOnboarding = top === 'onboarding' || top === 'paywall';
-  const unmatched = top === '+not-found' || top === '*not-found';
+  // `*not-found` is the web form of the unmatched route. Typed routes only name `+not-found`.
+  const unmatched = top === '+not-found' || (top as string | undefined) === '*not-found';
   const holdStack = profile.onboarded || inOnboarding || unmatched;
   if (holdStack && !stackHeld) setStackHeld(true);
   const sendToOnboarding = !profile.onboarded && !inOnboarding && !unmatched;
@@ -65,6 +66,7 @@ function Gate() {
       <Stack.Screen name="paywall" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: market.strings.settings.title }} />
       <Stack.Screen name="diary" options={{ title: '' }} />
+      <Stack.Screen name="arcanos" options={{ title: '' }} />
       <Stack.Screen name="+not-found" options={{ headerShown: false }} />
     </Stack>
   );
