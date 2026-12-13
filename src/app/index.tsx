@@ -7,6 +7,7 @@ import { InstallBanner, NotifyCard, SeasonBanner } from '@/components/Banners';
 import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
+import { hasFirstDrawBadge, markFirstDraw } from '@/lib/firstDraw';
 import { cardByKey } from '@/decks';
 import { getDiary, readingErrorText, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
 import { inviteUrl, shareOut, shareWhatsApp } from '@/lib/invite';
@@ -33,7 +34,12 @@ export default function Home() {
   const [diary, setDiary] = useState<DiaryEntry[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [nudge, setNudge] = useState(false);
+  const [badge, setBadge] = useState(false);
   const inv = market.strings.invite;
+
+  useEffect(() => {
+    hasFirstDrawBadge().then(setBadge);
+  }, []);
 
   // After the card is flipped, a dismissible Premium card at most once every 3 days.
   // Return visits no longer open the full-screen paywall before the card of the day.
@@ -102,9 +108,14 @@ export default function Home() {
     setLoading(true);
     setError(null);
     try {
+      const firstEver = diary.length === 0 && (ritual?.best ?? 0) < 1 && (ritual?.streak ?? 0) < 1 && !ritual?.doneToday;
       const d = await requestReading({ kind: 'daily' });
       setDaily(d);
       clearTonight();
+      if (firstEver) {
+        await markFirstDraw();
+        setBadge(true);
+      }
       track('daily_open', { streak: d.streak, gift: d.gift ?? undefined });
       if (d.gift) setGift({ kind: d.gift, streak: d.streak ?? 0 });
       const st = await refreshRitual();
@@ -142,6 +153,13 @@ export default function Home() {
         <Heading size={36}>{s.greeting(partOfDay(), profile.name?.split(' ')[0])}</Heading>
         <Text style={styles.date}>{today}</Text>
       </View>
+
+      {badge ? (
+        <View style={styles.badge}>
+          <WaxSeal size={32} glyph="I" />
+          <Text style={styles.badgeText}>{s.firstBadge}</Text>
+        </View>
+      ) : null}
 
       <InstallBanner />
       <SeasonBanner name={profile.name} birthDate={profile.birthDate} />
@@ -282,6 +300,11 @@ export default function Home() {
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   topLink: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
+  badge: {
+    flexDirection: 'row', alignItems: 'center', gap: space(3), alignSelf: 'flex-start',
+    borderWidth: 1, borderColor: colors.ink, borderRadius: 3, paddingVertical: space(1), paddingRight: space(4), paddingLeft: space(1),
+  },
+  badgeText: { fontFamily: fonts.caps, fontSize: 15, letterSpacing: 1.2, color: colors.oxblood },
   date: { fontFamily: fonts.bodyItalic, fontSize: 17, color: colors.inkSoft, textTransform: 'lowercase' },
   cardName: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, lineHeight: 34, textAlign: 'center' },
   rev: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },

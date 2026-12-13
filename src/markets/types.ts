@@ -85,10 +85,18 @@ export type Market = {
       shuffling: string[];
       next: string;
       afterReading: string;
+      /** Pull the free daily card before the paywall, so home opens with progress already made. */
+      dailyTitle: string;
+      dailyBody: string;
+      dailyEarned: string;
+      dailyError: string;
+      dailySkip: string;
     };
     home: {
       greeting: (part: PartOfDay, name?: string) => string;
       streak: (days: number) => string;
+      /** Small earned mark after the first daily card. Same words in onboarding and on home. */
+      firstBadge: string;
       dailyKicker: string;
       dailyCta: string;
       dailyLoading: string;
