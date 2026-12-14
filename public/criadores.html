@@ -13,6 +13,9 @@
   a { color: #7E2A26; }
   .note { border: 1px solid #211B17; outline: 1px solid #211B17; outline-offset: 3px; padding: 14px 18px; margin-top: 2.5rem; font-style: italic; }
   .meta { font-style: italic; color: #5A4E44; }
+  .fund { border: 1px solid #7E2A26; outline: 1px solid #7E2A26; outline-offset: 3px; padding: 6px 18px 14px; margin-top: 2.2rem; }
+  .fund h2 { margin-top: .8rem; }
+  .vagas { font-family: 'IM Fell English', Georgia, serif; font-size: 1.25rem; color: #7E2A26; }
 </style>
 </head>
 <body>
@@ -26,6 +29,18 @@
   <li>Sem custo, sem exclusividade, sem número mínimo de posts.</li>
   <li>Pagamento mensal por Pix, com o relatório do que veio pelo seu link.</li>
 </ul>
+
+<div class="fund">
+<h2>Criadores Fundadores</h2>
+<p>As <strong>20 primeiras pessoas</strong> que entrarem no programa viram Criadores Fundadores. Cada vaga tem um número, de 1 a 20, e não volta: quando acabar, acabou.</p>
+<ul>
+  <li><strong>30% por 24 meses</strong> em vez de 12, sobre todo mundo que chegar pelo seu link.</li>
+  <li>O selo de Criador Fundador.</li>
+  <li>Acesso antes de todo mundo aos próximos apps da casa.</li>
+  <li>Linha direta com a gente: o que você sugerir chega em quem faz o app.</li>
+</ul>
+<p class="vagas" id="vagas">Só 20 vagas, no total.</p>
+</div>
 
 <h2>Como funciona o link</h2>
 <p>Você recebe um link só seu, por exemplo <strong>donacida.app/?c=seunome</strong>. Quem abre o app por ele fica marcado como indicação sua, e toda compra dessa pessoa conta para você: assinatura, passe via Pix ou leitura especial.</p>
@@ -43,5 +58,18 @@
 <p><strong>Posso testar antes?</strong> Pode. Pedimos um acesso Premium de cortesia pra você.</p>
 
 <p class="note">Quer entrar? Responda a mensagem que recebeu, ou escreva para donacida.app@gmail.com. Os termos completos da parceria estão em <a href="/termos-criadores.html">Termos para criadores</a>.</p>
+<script>
+  // Live count of founder slots left (public function founder_slots_left; returns only a number).
+  fetch('https://csmekqfbekigmgmmpsgw.supabase.co/rest/v1/rpc/founder_slots_left', {
+    method: 'POST',
+    headers: { apikey: 'sb_publishable_RPC7wrUx1K0gZxmKMVi_wQ_Pr6ZRGcz', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_app: 'donacida' })
+  }).then(function (r) { return r.ok ? r.json() : null; }).then(function (n) {
+    if (typeof n !== 'number') return;
+    var el = document.getElementById('vagas');
+    el.textContent = n <= 0 ? 'As 20 vagas de fundador já foram preenchidas.'
+      : n === 1 ? 'Resta 1 vaga de 20.' : 'Restam ' + n + ' vagas de 20.';
+  }).catch(function () {});
+</script>
 </body>
 </html>
