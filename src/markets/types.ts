@@ -104,6 +104,29 @@ export type Market = {
       premiumNudgeCta: string;
       premiumNudgeLater: string;
     };
+    feedback: {
+      kicker: string;
+      title: string;
+      body: string;
+      liked: string;
+      confusing: string;
+      /** What would bring them back, or make them choose Premium. */
+      comeBack: string;
+      placeholder: string;
+      rating: string;
+      emailLabel: string;
+      emailPlaceholder: string;
+      /** Shown beside the optional email. Consent is never required to send the note. */
+      consent: string;
+      submit: string;
+      dismiss: string;
+      thanksTitle: string;
+      thanksBody: string;
+      emailInvalid: string;
+      emailNeedsConsent: string;
+      empty: string;
+      error: string;
+    };
     ask: {
       title: string;
       chooseDeck: string;

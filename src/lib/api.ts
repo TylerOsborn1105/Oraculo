@@ -1,5 +1,6 @@
 import { market } from '@/markets';
 import type { DeckId, DrawnCard } from '@/decks';
+import { noteFeedbackReading } from './feedback';
 import { clearCachedUser, ensureUser, supabase } from './supabase';
 
 export type Reading = {
@@ -73,7 +74,11 @@ export async function requestReading(body: Body): Promise<Reading> {
     }
     throw new ApiError(code);
   }
-  return data as Reading;
+  const reading = data as Reading;
+  if ((body.kind === 'daily' || body.kind === 'ask' || body.kind === 'special') && reading?.id) {
+    void noteFeedbackReading(reading.id);
+  }
+  return reading;
 }
 
 /** Deletes the anonymous account server-side, then signs out so a fresh one is created next time. */
