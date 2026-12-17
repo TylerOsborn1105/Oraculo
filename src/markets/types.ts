@@ -250,6 +250,8 @@ export type Market = {
       cta: string;
       shareText: string;
       days: (n: number, name: string) => string;
+      /** Used when `days` wraps on a narrow phone. */
+      daysShort: (n: number, name: string) => string;
       nudge: (name: string) => string;
       waiting: (name: string) => string;
       both: string;
@@ -262,6 +264,8 @@ export type Market = {
       paired: (name: string) => string;
       /** Shown next to the flame when the partner has no saved name. */
       unnamed: string;
+      /** Same word when it starts a sentence. */
+      unnamedCap: string;
     };
     arcana: {
       kicker: string;

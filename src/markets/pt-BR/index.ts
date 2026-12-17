@@ -317,6 +317,7 @@ const market: Market = {
       cta: 'Chamar alguém',
       shareText: 'Vamos manter uma sequência na Dona Cida? O dia só conta se as duas pessoas virarem a carta:',
       days: (n, name) => (n === 1 ? `1 dia com ${name}` : `${n} dias com ${name}`),
+      daysShort: (n, name) => (n === 1 ? `1 dia com ${name}` : `${n} dias com ${name}`),
       nudge: (name) => `${name} já virou a carta de hoje. Falta a sua para a sequência continuar.`,
       waiting: (name) => `A sua carta já está virada. Falta ${name} virar a de hoje.`,
       both: 'As duas cartas de hoje já estão viradas.',
@@ -328,6 +329,7 @@ const market: Market = {
       self: 'Esse link é o seu.',
       paired: (name) => `Sequência com ${name}`,
       unnamed: 'sua dupla',
+      unnamedCap: 'Sua dupla',
     },
     arcana: {
       kicker: 'Jornada dos 22 Arcanos',

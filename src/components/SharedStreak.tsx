@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Button, Kicker } from '@/components/ui';
@@ -30,17 +31,19 @@ export function SharedStreak({
   onPairSuggested?: () => void;
 }) {
   const s = market.strings.shared;
-  const name = shared?.partnerName?.trim() || s.unnamed;
+  const given = shared?.partnerName?.trim();
+  const name = given || s.unnamed;
+  const nameStart = given || s.unnamedCap;
   const lit = !!shared && (shared.streak > 0 || shared.partnerToday || shared.meToday);
   const line = !shared
     ? s.body
-    : shared.nudge ? s.nudge(name)
+    : shared.nudge ? s.nudge(nameStart)
     : shared.waiting ? s.waiting(name)
     : shared.both ? s.both
     : shared.broken ? s.broken
     : shared.streak > 0 ? s.idle
     : s.body;
-  const count = shared && shared.streak > 0 ? s.days(shared.streak, name) : shared ? s.paired(name) : null;
+  const count = shared && shared.streak > 0 ? shared.streak : 0;
 
   return (
     <View style={styles.wrap}>
@@ -48,7 +51,7 @@ export function SharedStreak({
         <Flame lit={lit} />
         <View style={{ flex: 1, gap: 2 }}>
           <Kicker>{s.kicker}</Kicker>
-          {count ? <Text style={styles.count}>{count}</Text> : <Text style={styles.title}>{s.title}</Text>}
+          {count ? <DayCount n={count} name={name} /> : <Text style={styles.title}>{s.title}</Text>}
           <Text style={styles.line}>{line}</Text>
         </View>
       </View>
@@ -61,6 +64,23 @@ export function SharedStreak({
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** The long count stays unless it wraps on a narrow phone, then the short form is used. */
+function DayCount({ n, name }: { n: number; name: string }) {
+  const s = market.strings.shared;
+  const full = s.days(n, name);
+  const [compact, setCompact] = useState(false);
+  return (
+    <Text
+      style={styles.count}
+      onTextLayout={(e) => {
+        if (!compact && e.nativeEvent.lines.length > 1) setCompact(true);
+      }}
+    >
+      {compact ? s.daysShort(n, name) : full}
+    </Text>
   );
 }
 
