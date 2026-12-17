@@ -6,17 +6,18 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { InstallBanner, NotifyCard, SeasonBanner } from '@/components/Banners';
 import { FeedbackCard } from '@/components/FeedbackCard';
 import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
+import { SharedStreak } from '@/components/SharedStreak';
 import { ArcanaRing } from '@/components/ArcanaRing';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { hasFirstDrawBadge, markFirstDraw } from '@/lib/firstDraw';
 import { cardByKey } from '@/decks';
-import { getDiary, getDiscoveredArcana, readingErrorText, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
+import { getDiary, getDiscoveredArcana, pairStreak, readingErrorText, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
 import { ARCANA_CACHE_KEY, isMajorKey, mergeMajors } from '@/lib/arcana';
-import { inviteUrl, shareOut, shareWhatsApp } from '@/lib/invite';
+import { inviteUrl, pairUrl, shareOut, shareWhatsApp } from '@/lib/invite';
 import { clearTonight } from '@/lib/notifications';
 import { useApp } from '@/lib/state';
-import { track } from '@/lib/track';
+import { clearPair, getPair, track } from '@/lib/track';
 import { market, type PartOfDay } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 
@@ -102,6 +103,37 @@ export default function Home() {
     const { text, url } = invitePayload();
     shareWhatsApp(text, url, 'invite');
   };
+
+  const sharedCopy = market.strings.shared;
+  const sendPair = async () => {
+    const url = pairUrl(ritual?.inviteCode, profile.name);
+    const result = await shareOut(sharedCopy.shareText, url, 'pair');
+    if (result === 'copied') flash(inv.copied);
+  };
+  const pairReason = (reason?: string) =>
+    reason === 'taken' ? sharedCopy.taken : reason === 'self' ? sharedCopy.self : sharedCopy.unknown;
+  const claimPair = async (body: { code?: string; with?: 'inviter' }) => {
+    const res = await pairStreak(body);
+    if (res.ok) {
+      flash(sharedCopy.paired(res.partnerName?.trim() || sharedCopy.unnamed));
+      await refreshRitual();
+    } else {
+      flash(pairReason(res.reason));
+    }
+  };
+
+  // A ?par= link is claimed once the session exists. It does not touch the bonus-question invite.
+  useEffect(() => {
+    if (!ritual) return;
+    let cancel = false;
+    getPair().then(async (code) => {
+      if (cancel || !code) return;
+      await clearPair();
+      if (!cancel) await claimPair({ code });
+    });
+    return () => { cancel = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ritual?.inviteCode]);
 
   const shareDaily = async () => {
     if (!daily) return;
@@ -284,6 +316,12 @@ export default function Home() {
           <Body muted italic>{nextLine}</Body>
         ) : null}
         <Button label={r.diaryLink} variant="link" onPress={() => router.push('/diary')} />
+        <SharedStreak
+          shared={ritual?.shared}
+          suggestedName={ritual?.pairSuggested?.name}
+          onShare={sendPair}
+          onPairSuggested={ritual?.pairSuggested ? () => claimPair({ with: 'inviter' }) : undefined}
+        />
       </View>
 
       <Hairline />

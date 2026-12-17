@@ -7,6 +7,7 @@ import { ensureUser, supabase } from './supabase';
 const REF_KEY = 'ref_v1';
 const FIRST_KEY = 'first_open_v1';
 const INVITE_KEY = 'invite_v1';
+const PAIR_KEY = 'pair_v1';
 let ref: string | null = null;
 
 /** A friend's link: ?i=<their code>, optionally &p=casal (couple reading) and &n=<their first name>. */
@@ -21,6 +22,16 @@ export async function clearInvite() {
   await AsyncStorage.removeItem(INVITE_KEY).catch(() => {});
 }
 
+/** A shared-streak link (`?par=`), kept until it is claimed. Separate from the bonus-question invite. */
+export async function getPair(): Promise<string | null> {
+  const raw = await AsyncStorage.getItem(PAIR_KEY).catch(() => null);
+  return raw && /^[a-z0-9]{5,12}$/.test(raw) ? raw : null;
+}
+
+export async function clearPair() {
+  await AsyncStorage.removeItem(PAIR_KEY).catch(() => {});
+}
+
 /** Reads a creator code from the link (?c=maria) and keeps the first one ever seen. */
 export async function captureRef() {
   const stored = await AsyncStorage.getItem(REF_KEY).catch(() => null);
@@ -29,6 +40,11 @@ export async function captureRef() {
     const q = new URLSearchParams(window.location.search);
     const c = q.get('c');
     if (c && /^[a-z0-9_-]{2,30}$/i.test(c)) fromUrl = c.toLowerCase();
+    // Streak pairing. Stored even for someone who already opened the app. Never becomes the creator ref.
+    const par = q.get('par');
+    if (par && /^[a-z0-9]{5,12}$/i.test(par)) {
+      await AsyncStorage.setItem(PAIR_KEY, par.toLowerCase()).catch(() => {});
+    }
     const i = q.get('i');
     if (i && /^[a-z0-9]{5,12}$/i.test(i) && !(await AsyncStorage.getItem(FIRST_KEY).catch(() => null))) {
       const n = (q.get('n') ?? '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 24);

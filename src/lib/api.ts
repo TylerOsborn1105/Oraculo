@@ -19,11 +19,25 @@ export type Reading = {
 
 export type Gift = 'question' | 'special';
 export type NextGift = { in: number; kind: Gift };
+export type SharedView = {
+  partnerName: string | null;
+  streak: number;
+  meToday: boolean;
+  partnerToday: boolean;
+  nudge: boolean;
+  waiting: boolean;
+  both: boolean;
+  broken: boolean;
+};
 export type Ritual = {
   streak: number; best: number; doneToday: boolean; next: NextGift | null; freeLeft: number; giftSpecials: number;
   inviteCode?: string; invitesRewarded?: number;
   /** How they asked to be addressed, kept on the profile. */
   address?: 'f' | 'm' | 'n' | null;
+  /** Joint daily streak. Null when this person has no partner yet. */
+  shared?: SharedView | null;
+  /** The friend who invited them, if neither person has a streak partner yet. */
+  pairSuggested?: { name: string | null } | null;
 };
 export type DiaryEntry = {
   id: string;
@@ -174,6 +188,18 @@ export async function getDiary(limit = 60, kinds: ('daily' | 'ask' | 'special')[
     return (data ?? []) as DiaryEntry[];
   } catch {
     return [];
+  }
+}
+
+/** Pair a shared daily streak. Does not spend a question and does not claim the invite bonus. */
+export async function pairStreak(body: { code?: string; with?: 'inviter' }): Promise<{ ok: boolean; reason?: string; partnerName?: string | null }> {
+  try {
+    await ensureUser();
+    const { data, error } = await supabase.functions.invoke('reading', { body: { kind: 'pair', market: market.id, ...body } });
+    if (error || !data || typeof data !== 'object') return { ok: false, reason: 'unknown' };
+    return data as { ok: boolean; reason?: string; partnerName?: string | null };
+  } catch {
+    return { ok: false, reason: 'unknown' };
   }
 }
 

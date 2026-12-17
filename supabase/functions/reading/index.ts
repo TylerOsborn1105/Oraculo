@@ -5,6 +5,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CARD_NAMES } from '../_shared/cardNames.ts';
 import { DECKS } from '../_shared/decks.ts';
 import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
+import { nextShared, type SharedSnap } from '../_shared/sharedStreak.ts';
 import { secret, webStatus } from '../_shared/web.ts';
 
 const FREE_QUESTIONS = Number(Deno.env.get('FREE_QUESTIONS') ?? '1');
@@ -93,6 +94,91 @@ function nextGift(day: number): { in: number; kind: Gift } | null {
     if (g) return { in: d - day, kind: g };
   }
   return null;
+}
+
+function sharedPayload(name: string | null, snap: SharedSnap) {
+  return {
+    partnerName: name,
+    streak: snap.streak,
+    meToday: snap.meToday,
+    partnerToday: snap.partnerToday,
+    nudge: snap.nudge,
+    waiting: snap.waiting,
+    both: snap.both,
+    broken: snap.broken,
+  };
+}
+
+/** Reconcile the joint streak. Writes at most once per day, when both cards exist for today. */
+async function sharedFor(
+  userId: string,
+  partnerId: string | null | undefined,
+  today: string,
+  yesterday: string,
+  meToday: boolean,
+) {
+  if (!partnerId) return null;
+  const { data: partner, error } = await supabase.from('profiles')
+    .select('first_name, daily_date, shared_streak, shared_last, streak_partner')
+    .eq('user_id', partnerId).maybeSingle();
+  if (error || !partner || partner.streak_partner !== userId) return null;
+  const snap = nextShared({
+    meToday,
+    partnerToday: partner.daily_date === today,
+    storedStreak: partner.shared_streak ?? 0,
+    lastDate: partner.shared_last ?? null,
+    today,
+    yesterday,
+  });
+  if (snap.write && snap.lastDate) {
+    await supabase.from('profiles')
+      .update({ shared_streak: snap.streak, shared_last: snap.lastDate })
+      .in('user_id', [userId, partnerId]);
+  }
+  return sharedPayload(partner.first_name ?? null, snap);
+}
+
+/** Link two people who do not already have a streak partner. `rawCode` null means "whoever invited me". */
+async function pairUsers(
+  userId: string,
+  mine: { streak_partner?: string | null; invited_by?: string | null },
+  rawCode: string | null,
+) {
+  let otherId: string | null = null;
+  let otherName: string | null = null;
+  let otherPartner: string | null = null;
+  if (rawCode === null) {
+    if (!mine.invited_by || mine.invited_by === userId) return { ok: false, reason: 'unknown' };
+    const { data } = await supabase.from('profiles').select('user_id, first_name, streak_partner').eq('user_id', mine.invited_by).maybeSingle();
+    if (!data) return { ok: false, reason: 'unknown' };
+    otherId = data.user_id;
+    otherName = data.first_name ?? null;
+    otherPartner = data.streak_partner ?? null;
+  } else {
+    if (!/^[a-z0-9]{5,12}$/.test(rawCode)) return { ok: false, reason: 'unknown' };
+    const { data } = await supabase.from('profiles').select('user_id, first_name, streak_partner').eq('invite_code', rawCode).maybeSingle();
+    if (!data) return { ok: false, reason: 'unknown' };
+    if (data.user_id === userId) return { ok: false, reason: 'self' };
+    otherId = data.user_id;
+    otherName = data.first_name ?? null;
+    otherPartner = data.streak_partner ?? null;
+  }
+  if (!otherId) return { ok: false, reason: 'unknown' };
+  if (mine.streak_partner === otherId) return { ok: true, partnerName: otherName };
+  if (mine.streak_partner && mine.streak_partner !== otherId) return { ok: false, reason: 'taken' };
+  if (otherPartner && otherPartner !== userId) return { ok: false, reason: 'taken' };
+
+  const { data: mineRow, error: mineErr } = await supabase.from('profiles')
+    .update({ streak_partner: otherId }).eq('user_id', userId).is('streak_partner', null).select('user_id').maybeSingle();
+  if (mineErr || !mineRow) return { ok: false, reason: 'taken' };
+
+  const { data: otherRow, error: otherErr } = await supabase.from('profiles')
+    .update({ streak_partner: userId }).eq('user_id', otherId).is('streak_partner', null).select('user_id').maybeSingle();
+  if (otherErr || !otherRow) {
+    await supabase.from('profiles').update({ streak_partner: null }).eq('user_id', userId).eq('streak_partner', otherId);
+    return { ok: false, reason: 'taken' };
+  }
+  return { ok: true, partnerName: otherName };
 }
 
 type Entitlements = { premium: boolean; purchases: Record<string, number>; webSpecials: Record<string, number> };
@@ -396,7 +482,7 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'auth' }, 401);
 
-  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile; code?: string };
+  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile; code?: string; with?: string };
   try {
     body = await req.json();
   } catch {
@@ -445,6 +531,18 @@ Deno.serve(async (req) => {
     return json({ ok: true, inviterName: inviter.first_name ?? null });
   }
 
+  // ---------- Shared streak partner. Does not grant the invite's bonus question. ----------
+  if (body.kind === 'pair') {
+    try {
+      const viaInviter = body.with === 'inviter';
+      const code = viaInviter ? null : (typeof body.code === 'string' ? body.code.trim().toLowerCase() : '');
+      return json(await pairUsers(user.id, profile, code));
+    } catch (e) {
+      console.error('pair', e);
+      return json({ ok: false, reason: 'unknown' });
+    }
+  }
+
   const who = personal(profile, marketId);
   const yesterday = todayIn(m.timeZone, -1);
   const liveStreak = profile.daily_date === today || profile.daily_date === yesterday ? profile.streak ?? 0 : 0;
@@ -455,6 +553,17 @@ Deno.serve(async (req) => {
     const inviteCode = await ensureInviteCode(user.id, profile.invite_code);
     const { count: invited } = await supabase.from('profiles').select('user_id', { count: 'exact', head: true })
       .eq('invited_by', user.id).not('invite_rewarded_at', 'is', null);
+    let shared = null;
+    let pairSuggested: { name: string | null } | null = null;
+    try {
+      shared = await sharedFor(user.id, profile.streak_partner, today, yesterday, profile.daily_date === today);
+      if (!profile.streak_partner && profile.invited_by) {
+        const { data: inviter } = await supabase.from('profiles').select('first_name, streak_partner').eq('user_id', profile.invited_by).maybeSingle();
+        if (inviter && !inviter.streak_partner) pairSuggested = { name: inviter.first_name ?? null };
+      }
+    } catch (e) {
+      console.error('shared streak', e);
+    }
     return json({
       inviteCode,
       invitesRewarded: invited ?? 0,
@@ -465,6 +574,8 @@ Deno.serve(async (req) => {
       freeLeft: freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
       giftSpecials: profile.gift_specials ?? 0,
       address: profile.address_pref ?? null,
+      shared,
+      pairSuggested,
     });
   }
 
@@ -483,7 +594,10 @@ Deno.serve(async (req) => {
     if (body.kind === 'daily') {
       if (profile.daily_date === today && profile.daily_reading_id) {
         const { data: r } = await supabase.from('readings').select('*').eq('id', profile.daily_reading_id).single();
-        if (r) return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: liveStreak, gift: null, next: nextGift(liveStreak) });
+        if (r) {
+          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true); } catch { /* the card still opens */ }
+          return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: liveStreak, gift: null, next: nextGift(liveStreak) });
+        }
       }
       const cards = draw('tarot', 1);
       const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
@@ -503,6 +617,7 @@ Deno.serve(async (req) => {
         bonus_questions: (profile.bonus_questions ?? 0) + (gift === 'question' ? 1 : 0),
         gift_specials: (profile.gift_specials ?? 0) + (gift === 'special' ? 1 : 0),
       }).eq('user_id', user.id);
+      try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true); } catch { /* the card still opens */ }
       return json({ id: r.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak) });
     }
 

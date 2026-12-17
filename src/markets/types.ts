@@ -243,6 +243,30 @@ export type Market = {
       values: Record<'f' | 'm' | 'n', string>;
     };
     push: { askTitle: string; askBody: string; yes: string; later: string; iosFirst: string; denied: string; enabled: string };
+    shared: {
+      kicker: string;
+      title: string;
+      body: string;
+      cta: string;
+      shareText: string;
+      days: (n: number, name: string) => string;
+      /** Used when `days` wraps on a narrow phone. */
+      daysShort: (n: number, name: string) => string;
+      nudge: (name: string) => string;
+      waiting: (name: string) => string;
+      both: string;
+      broken: string;
+      idle: string;
+      start: (name: string) => string;
+      taken: string;
+      unknown: string;
+      self: string;
+      paired: (name: string) => string;
+      /** Shown next to the flame when the partner has no saved name. */
+      unnamed: string;
+      /** Same word when it starts a sentence. */
+      unnamedCap: string;
+    };
     arcana: {
       kicker: string;
       /** e.g. "7/22 arcanos descobertos". */
