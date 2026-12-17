@@ -29,6 +29,7 @@ const es = readFileSync('src/markets/es-MX/index.ts', 'utf8');
 if (!pt.includes("kicker: 'Jornada dos 22 Arcanos'")) fail('pt-BR journey title');
 if (!pt.includes('/22 arcanos descobertos')) fail('pt-BR count phrase');
 if (!es.includes("kicker: 'Jornada de los 22 Arcanos'")) fail('es-MX journey title');
-if (!es.includes('/22 arcanos descubiertos')) fail('es-MX count phrase');
+if (!es.includes('/22 Arcanos descubiertos')) fail('es-MX count phrase');
+if (!es.includes('Arcanos Mayores')) fail('es-MX should name the Arcanos Mayores');
 
 console.log('arcana ok');
