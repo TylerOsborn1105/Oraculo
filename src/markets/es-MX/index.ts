@@ -306,10 +306,10 @@ const market: Market = {
     },
     arcana: {
       kicker: 'Jornada de los 22 Arcanos',
-      count: (n) => `${n}/22 Arcanos descubiertos`,
+      count: (n) => `${n}/22 Arcanos Mayores descubiertos`,
       title: 'Jornada de los 22 Arcanos',
       body: 'Cada uno de los Arcanos Mayores que sale en tus cartas queda descubierto. Los demás siguen boca abajo.',
-      hidden: 'Todavía no lo descubres',
+      hidden: 'Arcano sin descubrir',
     },
     ritual: {
       weekKicker: 'Tu semana',
