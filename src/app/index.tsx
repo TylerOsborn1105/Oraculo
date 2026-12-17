@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { InstallBanner, NotifyCard, SeasonBanner } from '@/components/Banners';
+import { FeedbackCard } from '@/components/FeedbackCard';
 import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
@@ -200,6 +201,8 @@ export default function Home() {
           </View>
         </Frame>
       ) : null}
+
+      <FeedbackCard onboarded={profile.onboarded} />
 
       {gift ? <GiftCard gift={gift.kind} streak={gift.streak} onUse={useGift} onShare={sendInvite} onWhatsApp={() => shareWhatsApp(inv.shareText, inviteUrl(ritual?.inviteCode, { name: profile.name }), 'gift')} /> : null}
 

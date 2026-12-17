@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { scheduleDaily } from './notifications';
 import { loadProfile, storeProfile, type LocalProfile } from './profile';
 import { initPurchases, isPremium } from './purchases';
+import { noteFeedbackSession } from './feedback';
 import { ensureUser } from './supabase';
 import { getRitual, type Ritual } from './api';
 import { capturePremiumParam, clearCompNotice, redeemStoredPremium } from './premiumComp';
@@ -75,6 +76,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         const [p, free] = await Promise.all([loadProfile(), AsyncStorage.getItem(FREE_KEY), capturePremiumParam()]);
         latest.current = p;
         setProfile(p);
+        await noteFeedbackSession(p.onboarded);
         if (free != null) setFree(Number(free));
         await captureRef();
         await captureTransferParam();

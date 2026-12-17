@@ -41,7 +41,7 @@ function Gate() {
       </View>
     );
   }
-  const top = segments[0];
+  const top: string | undefined = segments[0];
   const inOnboarding = top === 'onboarding' || top === 'paywall';
   const unmatched = top === '+not-found' || top === '*not-found';
   const holdStack = profile.onboarded || inOnboarding || unmatched;
