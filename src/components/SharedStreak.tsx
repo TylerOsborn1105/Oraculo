@@ -51,7 +51,9 @@ export function SharedStreak({
         <Flame lit={lit} />
         <View style={{ flex: 1, gap: 2 }}>
           <Kicker>{s.kicker}</Kicker>
-          {count ? <DayCount n={count} name={name} /> : <Text style={styles.title}>{s.title}</Text>}
+          {count ? <DayCount n={count} name={name} /> : (
+            <Text style={styles.title}>{shared ? s.paired(name) : s.title}</Text>
+          )}
           <Text style={styles.line}>{line}</Text>
         </View>
       </View>
