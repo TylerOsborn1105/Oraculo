@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { readFeedbackGate, snoozeFeedback, submitFeedback, subscribeFeedback } from '@/lib/feedback';
 import { feedbackEligible, feedbackIssue, feedbackPayload, type FeedbackDraft } from '@/lib/feedbackGate';
 import { track } from '@/lib/track';
@@ -104,8 +104,8 @@ export function FeedbackCard({ onboarded }: { onboarded: boolean }) {
 
   return (
     <View testID="feedback-card">
-      <Frame padding={space(4)}>
-      <View style={{ gap: space(3) }}>
+        <Frame padding={space(4)}>
+      <View style={styles.form}>
         <View style={styles.head}>
           <Kicker style={{ flex: 1 }}>{s.kicker}</Kicker>
           <Close label={s.dismiss} onPress={dismiss} />
@@ -145,18 +145,24 @@ export function FeedbackCard({ onboarded }: { onboarded: boolean }) {
           onChangeText={(email) => patch({ email })}
           email
         />
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: draft.consent }}
-          accessibilityLabel={s.consent}
-          onPress={() => patch({ consent: !draft.consent })}
-          style={styles.consentRow}
-        >
-          <View style={[styles.tickBox, draft.consent ? styles.tickBoxOn : null]}>
-            {draft.consent ? <Text style={styles.tick}>✓</Text> : null}
-          </View>
-          <Text style={styles.consent}>{s.consent}</Text>
-        </Pressable>
+        <View style={styles.consentRow}>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: draft.consent }}
+            accessibilityLabel={`${s.consentBefore}${s.consentLink}${s.consentAfter}`}
+            onPress={() => patch({ consent: !draft.consent })}
+            hitSlop={8}
+          >
+            <View style={[styles.tickBox, draft.consent ? styles.tickBoxOn : null]}>
+              {draft.consent ? <Text style={styles.tick}>✓</Text> : null}
+            </View>
+          </Pressable>
+          <Text style={styles.consent}>
+            <Text onPress={() => patch({ consent: !draft.consent })}>{s.consentBefore}</Text>
+            <ConsentLink href={s.consentHref}>{s.consentLink}</ConsentLink>
+            <Text onPress={() => patch({ consent: !draft.consent })}>{s.consentAfter}</Text>
+          </Text>
+        </View>
 
         {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
         <Button label={s.submit} onPress={() => { void send(); }} loading={sending} />
@@ -164,6 +170,25 @@ export function FeedbackCard({ onboarded }: { onboarded: boolean }) {
       </View>
       </Frame>
     </View>
+  );
+}
+
+/** Same-origin privacy page. On the web the anchor stays in this window, including an installed PWA. */
+function ConsentLink({ href, children }: { href: string; children: string }) {
+  const native = () => {
+    const site = market.links.site.replace(/\/$/, '');
+    Linking.openURL(`${site}${href}`).catch(() => {});
+  };
+  return (
+    <Text
+      accessibilityRole="link"
+      style={styles.consentLink}
+      {...(Platform.OS === 'web'
+        ? { href }
+        : { onPress: native })}
+    >
+      {children}
+    </Text>
   );
 }
 
@@ -210,6 +235,7 @@ function Field({
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(2) },
+  form: { gap: space(3), paddingBottom: space(5) },
   closeHit: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   close: { fontFamily: fonts.body, fontSize: 28, lineHeight: 30, color: colors.inkSoft },
   label: { fontFamily: fonts.body, fontSize: 17, lineHeight: 22, color: colors.ink },
@@ -235,5 +261,6 @@ const styles = StyleSheet.create({
   tickBoxOn: { backgroundColor: colors.oxblood, borderColor: colors.oxblood },
   tick: { color: colors.paper, fontSize: 14, lineHeight: 16 },
   consent: { flex: 1, fontFamily: fonts.bodyItalic, fontSize: 16, lineHeight: 22, color: colors.inkSoft },
+  consentLink: { fontFamily: fonts.bodyItalic, fontSize: 16, lineHeight: 22, color: colors.oxblood, textDecorationLine: 'underline' },
   error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 16, lineHeight: 22 },
 });

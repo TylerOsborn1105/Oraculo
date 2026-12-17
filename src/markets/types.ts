@@ -117,7 +117,12 @@ export type Market = {
       emailLabel: string;
       emailPlaceholder: string;
       /** Shown beside the optional email. Consent is never required to send the note. */
-      consent: string;
+      consentBefore: string;
+      /** Privacy-policy words inside the consent line. Rendered as a same-window link. */
+      consentLink: string;
+      consentAfter: string;
+      /** Same-origin path, so the installed app stays in its own window. */
+      consentHref: string;
       submit: string;
       dismiss: string;
       thanksTitle: string;
