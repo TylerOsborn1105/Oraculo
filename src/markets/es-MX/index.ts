@@ -132,7 +132,7 @@ const market: Market = {
       next: 'Continuar',
       afterReading: 'Continuar',
       dailyTitle: 'Tu carta del día',
-      dailyBody: 'Voltea tu carta del día. Se queda en el cuaderno, sin usar ninguna pregunta, y llegas a la pantalla de inicio con un logro.',
+      dailyBody: 'Voltea tu carta del día. Se queda en tu cuaderno, sin usar ninguna pregunta, y llegas a la pantalla de inicio con tu insignia de Primera tirada.',
       dailyEarned: 'Esta es tu primera tirada, mija. La carta del día ya está en el cuaderno.',
       dailyError: 'No pude sacar la carta del día. Intenta de nuevo, o sigue y sácala en la pantalla de inicio.',
       dailySkip: 'Seguir sin la carta',
