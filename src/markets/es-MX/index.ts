@@ -131,6 +131,11 @@ const market: Market = {
       shuffling: ['Barajando las cartas…', 'Cortando la baraja en tres…', 'Sacando tus cartas…'],
       next: 'Continuar',
       afterReading: 'Continuar',
+      dailyTitle: 'Tu carta del día',
+      dailyBody: 'Voltea tu carta del día. Se queda en tu cuaderno, sin usar ninguna pregunta, y llegas a la pantalla de inicio con tu insignia de Primera tirada.',
+      dailyEarned: 'Esta es tu primera tirada, mija. La carta del día ya está en el cuaderno.',
+      dailyError: 'No pude sacar la carta del día. Intenta de nuevo, o sigue y sácala en la pantalla de inicio.',
+      dailySkip: 'Seguir sin la carta',
     },
     home: {
       greeting: (p, name) => {
@@ -138,6 +143,7 @@ const market: Market = {
         return { morning: `Buenos días${n}.`, afternoon: `Buenas tardes${n}.`, night: `Buenas noches${n}.` }[p];
       },
       streak: (d) => (d === 1 ? '1 día seguido' : `${d} días seguidos`),
+      firstBadge: 'Primera tirada',
       dailyKicker: 'La carta del día',
       dailyCta: 'Voltear la carta de hoy',
       dailyLoading: 'Doña Lupe está sacando tu carta…',

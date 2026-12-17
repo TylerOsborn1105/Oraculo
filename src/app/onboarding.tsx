@@ -3,10 +3,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DeckToggle } from '@/components/DeckToggle';
-import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen } from '@/components/ui';
+import { TarotCard } from '@/components/TarotCard';
+import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen, WaxSeal } from '@/components/ui';
 import type { DeckId } from '@/decks';
 import { AddressCard } from '@/components/AddressCard';
 import { ApiError, claimInvite, readingErrorText, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
+import { markFirstDraw } from '@/lib/firstDraw';
 import { isCrisis } from '@/lib/safety';
 import { askPermission, scheduleDaily } from '@/lib/notifications';
 import { maskDate, parseBirthDate } from '@/lib/profile';
@@ -15,12 +17,12 @@ import { clearInvite, getInvite, track, type InviteContext } from '@/lib/track';
 import { market, type Focus, type Relationship } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
-const STEPS = ['welcome', 'age', 'name', 'birth', 'focus', 'rel', 'question', 'notif', 'shuffle', 'reading'] as const;
+const STEPS = ['welcome', 'age', 'name', 'birth', 'focus', 'rel', 'question', 'notif', 'shuffle', 'reading', 'daily'] as const;
 type Step = (typeof STEPS)[number];
 const MIN_SHUFFLE_MS = 3800;
 // Answers so far, so a reload (TikTok -> browser -> back) resumes instead of starting over.
 const DRAFT_KEY = 'onboarding_draft_v1';
-type Draft = { step: Step; name: string; birth: string; focus?: Focus; rel?: Relationship; question: string; deck: DeckId; reading?: Reading };
+type Draft = { step: Step; name: string; birth: string; focus?: Focus; rel?: Relationship; question: string; deck: DeckId; reading?: Reading; dailyDone?: boolean };
 
 export default function Onboarding() {
   const s = market.strings.onboarding;
@@ -36,6 +38,11 @@ export default function Onboarding() {
   const [deck, setDeck] = useState<DeckId>('tarot');
   const [reading, setReading] = useState<Reading | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The free daily card, pulled after the question so the invite is already claimed and no paid credit is used.
+  const [dailyCard, setDailyCard] = useState<Reading | null>(null);
+  const [dailyError, setDailyError] = useState(false);
+  const [dailyBusy, setDailyBusy] = useState(false);
+  const [dailyFresh, setDailyFresh] = useState(false);
   // Shuffle and the reading letter load with the draw, not with the welcome screen.
   const [ShuffleCard, setShuffleCard] = useState<typeof import('@/components/Shuffle').Shuffle | null>(null);
   const [ReadingCard, setReadingCard] = useState<typeof import('@/components/ReadingView').ReadingView | null>(null);
@@ -54,6 +61,7 @@ export default function Onboarding() {
   // back the reading it already wrote for the same question, so nothing is lost or charged twice.
   const [hydrated, setHydrated] = useState(false);
   const resumeDraw = useRef(false);
+  const resumeDaily = useRef(false);
   useEffect(() => {
     AsyncStorage.getItem(DRAFT_KEY).then(async (raw) => {
       try {
@@ -66,7 +74,11 @@ export default function Onboarding() {
           if (d.question) setQuestion(d.question);
           setDeck(d.deck ?? 'tarot');
           // The reading was already drawn. Show it again instead of spending another question.
-          if (d.step === 'reading' && d.reading?.text && Array.isArray(d.reading.cards)) {
+          if (d.step === 'daily') {
+            if (d.reading?.text && Array.isArray(d.reading.cards)) setReading(d.reading);
+            setStep('daily');
+            if (d.dailyDone) resumeDaily.current = true;
+          } else if (d.step === 'reading' && d.reading?.text && Array.isArray(d.reading.cards)) {
             const { ReadingView } = await import('@/components/ReadingView');
             setReadingCard(() => ReadingView);
             setReading(d.reading);
@@ -84,22 +96,22 @@ export default function Onboarding() {
   }, []);
   useEffect(() => {
     if (!hydrated || leftReading.current) return;
-    if (step === 'reading') {
-      if (!reading) return;
-      const d: Draft = { step, name, birth, focus, rel, question, deck, reading };
+    if (step === 'reading' || step === 'daily') {
+      if (step === 'reading' && !reading) return;
+      const d: Draft = { step, name, birth, focus, rel, question, deck, reading: reading ?? undefined, dailyDone: !!dailyCard };
       AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(d)).catch(() => {});
       return;
     }
     const d: Draft = { step, name, birth, focus, rel, question, deck };
     AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(d)).catch(() => {});
-  }, [hydrated, step, name, birth, focus, rel, question, deck, reading]);
+  }, [hydrated, step, name, birth, focus, rel, question, deck, reading, dailyCard]);
 
   const idx = STEPS.indexOf(step);
   useEffect(() => {
     if (hydrated) track('onboarding_step', { step });
   }, [step, hydrated]);
   const go = (to: Step) => setStep(to);
-  const back = () => idx > 0 && !['shuffle', 'reading'].includes(step) && setStep(STEPS[idx - 1]);
+  const back = () => idx > 0 && !['shuffle', 'reading', 'daily'].includes(step) && setStep(STEPS[idx - 1]);
 
   const drawFirstReading = async () => {
     setError(null);
@@ -173,9 +185,35 @@ export default function Onboarding() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
 
+  // Carta do dia is free and cached: a reload after the pull returns the same card and does not spend a question.
+  const drawDailyCard = async (fresh: boolean) => {
+    if (dailyBusy) return;
+    setDailyBusy(true);
+    setDailyError(false);
+    try {
+      const d = await requestReading({ kind: 'daily' });
+      if (!d.cards?.[0]) throw new Error('empty');
+      await markFirstDraw();
+      if (fresh) track('daily_open', { onboarding: true, streak: d.streak });
+      setDailyFresh(fresh);
+      setDailyCard(d);
+    } catch {
+      setDailyError(true);
+    } finally {
+      setDailyBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!hydrated || !resumeDaily.current) return;
+    resumeDaily.current = false;
+    drawDailyCard(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
+
   // A finished reading stays on screen until she taps Continuar. Browser back must not dump her on home.
   useEffect(() => {
-    if (Platform.OS !== 'web' || step !== 'reading' || typeof window === 'undefined') return;
+    if (Platform.OS !== 'web' || (step !== 'reading' && step !== 'daily') || typeof window === 'undefined') return;
     const trap = () => {
       if (leaving.current) return;
       window.history.pushState({ donaReading: 1 }, '', window.location.href);
@@ -189,16 +227,18 @@ export default function Onboarding() {
   useEffect(() => {
     if (!hydrated || !profile.onboarded || leftReading.current) return;
     if (step === 'reading' && reading) return;
+    if (step === 'daily') return;
     router.replace('/');
   }, [hydrated, profile.onboarded, step, reading]);
 
-  const leaveReading = async () => {
-    if (!reading) return;
+  const finishOnboarding = async () => {
+    if (leaving.current) return;
     leaving.current = true;
     leftReading.current = true;
     await AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
     await updateProfile({ onboarded: true });
-    if (reading.crisis || isCrisis(question)) router.replace('/');
+    // The daily card never replaces the paywall. A crisis reply still goes straight home.
+    if (reading?.crisis || isCrisis(question)) router.replace('/');
     else router.replace({ pathname: '/paywall', params: { from: 'onboarding' } });
   };
 
@@ -250,8 +290,52 @@ export default function Onboarding() {
         {reading.crisis || isCrisis(question) ? null : <AddressCard />}
         <Button
           label={s.afterReading}
-          onPress={leaveReading}
+          onPress={() => (reading.crisis || isCrisis(question) ? finishOnboarding() : setStep('daily'))}
         />
+      </Screen>
+    );
+  }
+
+  if (step === 'daily') {
+    const card = dailyCard?.cards[0];
+    return (
+      <Screen edges={['top', 'bottom']}>
+        <Kicker>{market.persona.name}</Kicker>
+        <Heading size={36}>{s.dailyTitle}</Heading>
+        {dailyCard ? null : <Body>{s.dailyBody}</Body>}
+        <View style={{ alignItems: 'center', gap: space(4) }}>
+          {card ? (
+            <TarotCard
+              key={dailyCard?.id}
+              card={card}
+              width={150}
+              faceDown={dailyFresh}
+              autoRevealMs={dailyFresh ? 250 : undefined}
+              showName={false}
+            />
+          ) : (
+            <TarotCard key="daily-pending" width={150} faceDown onPress={dailyBusy ? undefined : () => drawDailyCard(true)} />
+          )}
+          {card ? (
+            <View style={{ alignItems: 'center', gap: space(3) }}>
+              <Text style={styles.cardName}>{market.deckNames[card.key]}</Text>
+              {card.reversed ? <Text style={styles.reversed}>{market.strings.reading.reversed}</Text> : null}
+              <WaxSeal size={48} glyph="I" />
+              <Kicker>{market.strings.home.firstBadge}</Kicker>
+              <Body muted italic style={{ textAlign: 'center' }}>{s.dailyEarned}</Body>
+            </View>
+          ) : null}
+        </View>
+        {dailyError && !dailyCard ? <Text style={styles.error}>{s.dailyError}</Text> : null}
+        {dailyBusy && !dailyCard ? <Text style={styles.loading}>{market.strings.home.dailyLoading}</Text> : null}
+        {dailyCard ? (
+          <Button label={s.next} onPress={finishOnboarding} />
+        ) : (
+          <>
+            <Button label={market.strings.home.dailyCta} onPress={() => drawDailyCard(true)} loading={dailyBusy} />
+            {dailyError ? <Button label={s.dailySkip} variant="link" onPress={finishOnboarding} /> : null}
+          </>
+        )}
       </Screen>
     );
   }
@@ -262,7 +346,7 @@ export default function Onboarding() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen edges={['top', 'bottom']}>
-        <Progress index={idx} total={STEPS.length - 2} onBack={idx > 1 ? back : undefined} />
+        <Progress index={idx} total={STEPS.length - 3} onBack={idx > 1 ? back : undefined} />
 
         {step === 'age' && (
           <>
@@ -429,6 +513,9 @@ const styles = StyleSheet.create({
   },
   suggestion: { fontFamily: fonts.bodyItalic, fontSize: 18, color: colors.oxblood },
   error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 16 },
+  loading: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 16, textAlign: 'center' },
+  cardName: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, lineHeight: 34, textAlign: 'center' },
+  reversed: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: space(3), marginBottom: space(4) },
   progressTrack: { flex: 1, height: 2, backgroundColor: colors.paperEdge },
   progressFill: { height: 2, backgroundColor: colors.oxblood },
