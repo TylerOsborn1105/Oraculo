@@ -243,6 +243,15 @@ export type Market = {
       values: Record<'f' | 'm' | 'n', string>;
     };
     push: { askTitle: string; askBody: string; yes: string; later: string; iosFirst: string; denied: string; enabled: string };
+    arcana: {
+      kicker: string;
+      /** e.g. "7/22 arcanos descobertos". */
+      count: (n: number) => string;
+      title: string;
+      body: string;
+      /** Name stand-in for a card that has not been drawn yet. Used for accessibility. */
+      hidden: string;
+    };
     ritual: {
       weekKicker: string;
       giftNames: { question: string; special: string };
