@@ -54,6 +54,9 @@ const pt = sharedBlock('src/markets/pt-BR/index.ts');
 const es = sharedBlock('src/markets/es-MX/index.ts');
 if (!pt.includes('Falta a sua para a sequência continuar')) fail('pt-BR nudge');
 if (!es.includes('Falta la tuya para que la racha siga')) fail('es-MX nudge');
+if (!es.includes('Comparte tu racha') || !es.includes('Invita a alguien')) fail('es-MX invite wording');
+if (!es.includes('Racha de ${n} días con')) fail('es-MX day count');
+if (/\busted\b|\bvos\b|seguidilla|móvil|\bvale\b|\bguay\b/.test(es)) fail('es-MX shared copy has a banned word');
 if (/vocês (duas|dois)|juntas\b|juntos\b/.test(pt)) fail('pt-BR shared copy should not guess gender');
 if (/ustedes dos|vosotros|juntas\b|juntos\b/.test(es)) fail('es-MX shared copy should not guess gender');
 
