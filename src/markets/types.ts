@@ -377,7 +377,7 @@ export type Market = {
       noSubscription: string;
       seePremium: string;
     };
-    errors: { network: string; generic: string; busy: string; limit: string };
+    errors: { network: string; generic: string; busy: string; limit: string; rate: string };
     notFound: { title: string; body: string; home: string };
   };
 };

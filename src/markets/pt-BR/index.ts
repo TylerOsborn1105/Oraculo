@@ -449,6 +449,7 @@ const market: Market = {
       network: 'Sem conexão. Confere sua internet e tenta de novo.',
       generic: 'As cartas se embaralharam aqui. Tenta de novo em instantes.',
       busy: 'A Dona Cida está ocupada agora, meu bem. Tenta de novo em instantes.',
+      rate: 'Muitas leituras seguidas por aqui, meu bem. Espera um pouquinho e tenta de novo.',
       limit: 'Sua pergunta grátis já foi. Com o Premium você pergunta à vontade.',
     },
     notFound: {
