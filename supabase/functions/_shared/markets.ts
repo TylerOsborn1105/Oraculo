@@ -17,6 +17,8 @@ export type ServerMarket = {
   genderCheck?: string;
   /** Shown when the AI provider is rate limited or overloaded and two retries did not help. */
   busy: string;
+  /** Shown when this IP has asked for too many free readings in a short window. */
+  rateLimit: string;
   positions: Record<Deck, string[]>;
   dailyPosition: string;
   specials: Record<string, ServerSpecial>;
@@ -40,6 +42,7 @@ Se você sentir que pode se machucar agora, ligue 192 (SAMU) ou vá ao pronto-so
 
 Eu vou estar aqui amanhã, minha flor. Cuida de você primeiro.`,
     busy: 'A Dona Cida está ocupada agora, meu bem. Tenta de novo em instantes.',
+    rateLimit: 'Muitas leituras seguidas por aqui, meu bem. Espera um pouquinho e tenta de novo.',
     positions: {
       tarot: ['Passado', 'Presente', 'Futuro'],
       cigano: ['A situação', 'O caminho', 'O desfecho'],
@@ -100,6 +103,7 @@ Llama ahora a la Línea de la Vida: 800 911 2000. Es gratis y contestan las 24 h
 Si sientes que puedes hacerte daño en este momento, llama al 911 o ve a urgencias, y pídele a alguien de confianza que se quede contigo.`,
     genderCheck: 'Antes de responder, revisa cada frase sobre la persona: ninguna palabra en -o/-a que cambie por género (sola/solo, lista/listo, cansada/o, perdida/o, cerrada/o, escuchada/o, cómoda/o, "ti misma/o", "contigo misma/o"), aunque su pregunta la use o diga si es hombre o mujer. Reescribe con sustantivos y verbos ("sientes soledad", "ya puedes", "contigo").',
     busy: 'Doña Lupe está ocupada en este momento, corazón. Inténtalo de nuevo en unos instantes.',
+    rateLimit: 'Van muchas lecturas seguidas por aquí, corazón. Espera un ratito e inténtalo de nuevo.',
     positions: {
       tarot: ['Pasado', 'Presente', 'Futuro'],
       cigano: ['La situación', 'El camino', 'El desenlace'],

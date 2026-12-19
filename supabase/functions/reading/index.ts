@@ -4,6 +4,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CARD_NAMES } from '../_shared/cardNames.ts';
 import { DECKS } from '../_shared/decks.ts';
+import {
+  checkReadingIpRate,
+  paidUserBypassesIpRateLimit,
+  questionPackCredits,
+  RATE_LIMIT_ERROR,
+  readingIpRateRpc,
+  specialsPackCredits,
+} from '../_shared/ipRateLimit.ts';
 import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
 import { nextShared, type SharedSnap } from '../_shared/sharedStreak.ts';
 import { secret, webStatus } from '../_shared/web.ts';
@@ -56,8 +64,69 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+function json(body: unknown, status = 200, extra?: Record<string, string>) {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', ...extra } });
+}
+
+function rateLimited(m: ServerMarket, retryAfter: number) {
+  return json({ error: RATE_LIMIT_ERROR, message: m.rateLimit }, 429, { 'Retry-After': String(retryAfter) });
+}
+
+/** Unused single-special purchases (Play + web). Pack credits live on gift_specials / bonus_questions. */
+async function unusedPurchasedSpecials(userId: string, ent: Entitlements, market: ServerMarket): Promise<number> {
+  const { data: paid } = await supabase.from('readings').select('special_id')
+    .eq('user_id', userId).eq('kind', 'special').eq('paid', true);
+  const used: Record<string, number> = {};
+  for (const row of paid ?? []) {
+    if (row.special_id) used[row.special_id] = (used[row.special_id] ?? 0) + 1;
+  }
+  let unused = 0;
+  for (const [id, sp] of Object.entries(market.specials)) {
+    const owned = (ent.purchases[sp.productId] ?? 0) + (ent.webSpecials[id] ?? 0);
+    unused += Math.max(0, owned - (used[id] ?? 0));
+  }
+  return unused;
+}
+
+/**
+ * Free/anonymous AI readings only. Paid users skip the cap. Lookup or RPC failures fail open
+ * so a glitch never blocks a real person.
+ */
+async function enforceFreeIpRate(
+  req: Request,
+  userId: string,
+  profile: { bonus_questions?: number | null; gift_specials?: number | null },
+  market: ServerMarket,
+  ent?: Entitlements,
+): Promise<Response | null> {
+  try {
+    const accessEnt = ent ?? await entitlements(userId);
+    if (!accessEnt.premium) {
+      const { data: packs, error: packErr } = await supabase.from('web_purchases').select('plan')
+        .eq('user_id', userId).in('plan', ['reading1', 'readings3', 'questions3', 'specials3']);
+      if (packErr) {
+        console.warn('reading ip rate: purchase lookup failed, allowing', packErr.message);
+        return null;
+      }
+      const plans = (packs ?? []).map((row) => row.plan as string);
+      const paid = paidUserBypassesIpRateLimit({
+        premium: accessEnt.premium,
+        bonusQuestions: profile.bonus_questions ?? 0,
+        giftSpecials: profile.gift_specials ?? 0,
+        unusedPurchasedSpecials: await unusedPurchasedSpecials(userId, accessEnt, market),
+        boughtQuestionPack: questionPackCredits(plans) > 0,
+        boughtSpecialsPack: specialsPackCredits(plans) > 0,
+      });
+      if (paid) return null;
+    } else {
+      return null;
+    }
+    const limited = await checkReadingIpRate(req, readingIpRateRpc(supabase));
+    return limited ? rateLimited(market, limited.retryAfter) : null;
+  } catch (e) {
+    console.warn('reading ip rate: access check failed, allowing', e);
+    return null;
+  }
 }
 
 type Drawn = { key: string; en: string; reversed: boolean };
@@ -599,6 +668,8 @@ Deno.serve(async (req) => {
           return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: liveStreak, gift: null, next: nextGift(liveStreak) });
         }
       }
+      const limited = await enforceFreeIpRate(req, user.id, profile, m);
+      if (limited) return limited;
       const cards = draw('tarot', 1);
       const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
         "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400,
@@ -638,6 +709,9 @@ Deno.serve(async (req) => {
       const bonus = profile.bonus_questions ?? 0;
       const useBonus = !ent.premium && profile.free_questions_used >= FREE_QUESTIONS;
       if (useBonus && bonus <= 0) return json({ error: 'limit' }, 402);
+
+      const limited = await enforceFreeIpRate(req, user.id, profile, m, ent);
+      if (limited) return limited;
 
       const positions = m.positions[deck];
       const cards = draw(deck, 3);
@@ -679,6 +753,8 @@ Deno.serve(async (req) => {
           gifted = true;
         }
       }
+      const limited = await enforceFreeIpRate(req, user.id, profile, m, ent);
+      if (limited) return limited;
       const question = (body.question ?? '').trim().slice(0, 300);
       const cards = draw(sp.deck, sp.positions.length);
       const month = new Intl.DateTimeFormat('en', { timeZone: m.timeZone, month: 'long', year: 'numeric' }).format(new Date());

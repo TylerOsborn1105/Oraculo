@@ -42,6 +42,7 @@ export default function Onboarding() {
   // The free daily card, pulled after the question so the invite is already claimed and no paid credit is used.
   const [dailyCard, setDailyCard] = useState<Reading | null>(null);
   const [dailyError, setDailyError] = useState(false);
+  const [dailyRate, setDailyRate] = useState<string | null>(null);
   const [dailyBusy, setDailyBusy] = useState(false);
   const [dailyFresh, setDailyFresh] = useState(false);
   // Shuffle and the reading letter load with the draw, not with the welcome screen.
@@ -191,6 +192,7 @@ export default function Onboarding() {
     if (dailyBusy) return;
     setDailyBusy(true);
     setDailyError(false);
+    setDailyRate(null);
     try {
       const d = await requestReading({ kind: 'daily' });
       if (!d.cards?.[0]) throw new Error('empty');
@@ -198,8 +200,9 @@ export default function Onboarding() {
       if (fresh) track('daily_open', { onboarding: true, streak: d.streak });
       setDailyFresh(fresh);
       setDailyCard(d);
-    } catch {
+    } catch (e) {
       setDailyError(true);
+      setDailyRate(e instanceof ApiError && e.code === 'rate' ? readingErrorText(e) : null);
     } finally {
       setDailyBusy(false);
     }
@@ -333,7 +336,7 @@ export default function Onboarding() {
             </View>
           ) : null}
         </View>
-        {dailyError && !dailyCard ? <Text style={styles.error}>{s.dailyError}</Text> : null}
+        {dailyError && !dailyCard ? <Text style={styles.error}>{dailyRate ?? s.dailyError}</Text> : null}
         {dailyBusy && !dailyCard ? <Text style={styles.loading}>{market.strings.home.dailyLoading}</Text> : null}
         {dailyCard ? (
           <Button label={s.next} onPress={finishOnboarding} />

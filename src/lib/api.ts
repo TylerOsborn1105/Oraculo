@@ -48,13 +48,21 @@ export type DiaryEntry = {
   kind?: 'daily' | 'ask' | 'special';
 };
 
-export type ApiErrorCode = 'limit' | 'not_purchased' | 'too_short' | 'fair_use' | 'network' | 'busy' | 'generic';
+export type ApiErrorCode = 'limit' | 'not_purchased' | 'too_short' | 'fair_use' | 'rate' | 'network' | 'busy' | 'generic';
 
-/** What to tell the person when a reading did not arrive: no connection, the AI is busy, or something else. */
+const API_ERRORS: ApiErrorCode[] = ['limit', 'not_purchased', 'too_short', 'fair_use', 'rate', 'network', 'busy', 'generic'];
+
+function asApiError(code: unknown, status?: number): ApiErrorCode {
+  if (typeof code === 'string' && (API_ERRORS as string[]).includes(code)) return code as ApiErrorCode;
+  if (status === 429) return 'rate';
+  return 'generic';
+}
+
+/** What to tell the person when a reading did not arrive: no connection, the AI is busy, a short pause, or something else. */
 export function readingErrorText(e: unknown): string {
   const code = e instanceof ApiError ? e.code : 'generic';
   const er = market.strings.errors;
-  return code === 'network' ? er.network : code === 'busy' ? er.busy : er.generic;
+  return code === 'network' ? er.network : code === 'busy' ? er.busy : code === 'rate' ? er.rate : er.generic;
 }
 
 export class ApiError extends Error {
@@ -80,9 +88,9 @@ export async function requestReading(body: Body): Promise<Reading> {
     if (ctx && typeof ctx.json === 'function') {
       try {
         const payload = await ctx.json();
-        if (payload?.error) code = payload.error;
+        code = asApiError(payload?.error, ctx.status);
       } catch {
-        /* not JSON */
+        code = asApiError(undefined, ctx.status);
       }
     } else {
       code = 'network';
