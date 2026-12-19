@@ -70,8 +70,10 @@ export default function Home() {
 
   // After the card is flipped, a dismissible Premium card at most once every 3 days.
   // Return visits no longer open the full-screen paywall before the card of the day.
+  // A leftover free or bonus question comes first: no Premium nudge on top of it.
+  const questionsLeft = ritual?.freeLeft ?? 0;
   useEffect(() => {
-    if (booting || premium || !revealed) return;
+    if (booting || premium || !revealed || questionsLeft > 0) return;
     let cancel = false;
     AsyncStorage.getItem('premium_nudge_at').then((v) => {
       if (cancel) return;
@@ -81,7 +83,7 @@ export default function Home() {
       AsyncStorage.setItem('premium_nudge_at', String(Date.now())).catch(() => {});
     });
     return () => { cancel = true; };
-  }, [booting, premium, revealed]);
+  }, [booting, premium, revealed, questionsLeft]);
 
   const flash = (msg: string) => {
     setNote(msg);
@@ -216,6 +218,21 @@ export default function Home() {
         <Text style={styles.date}>{today}</Text>
       </View>
 
+      {!premium && questionsLeft > 0 && !gift ? (
+        <Frame padding={space(4)}>
+          <View style={{ alignItems: 'center', gap: space(3) }}>
+            <WaxSeal size={44} glyph="✦" />
+            <Kicker>{s.bonusKicker}</Kicker>
+            <Heading size={26} style={{ textAlign: 'center' }}>{s.bonusTitle}</Heading>
+            <Body style={{ textAlign: 'center' }}>{s.bonusBody(questionsLeft)}</Body>
+            <View style={{ alignSelf: 'stretch', gap: space(1) }}>
+              <Button label={s.bonusCta} onPress={() => { track('bonus_ask', { freeLeft: questionsLeft }); router.push('/ask'); }} />
+              <Button label={s.premiumCta} variant="link" onPress={() => router.push('/paywall')} />
+            </View>
+          </View>
+        </Frame>
+      ) : null}
+
       {badge ? (
         <View style={styles.badge}>
           <WaxSeal size={32} glyph="I" />
@@ -287,7 +304,7 @@ export default function Home() {
         ) : null}
       </Frame>
 
-      {nudge && !premium ? (
+      {nudge && !premium && questionsLeft <= 0 ? (
         <Frame>
           <View style={{ gap: space(3) }}>
             <Body style={{ textAlign: 'center' }}>{s.premiumNudge}</Body>

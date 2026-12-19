@@ -85,10 +85,11 @@ export function Ornament({ width = 220, color = colors.ink }: { width?: number; 
 }
 
 export function Button({
-  label, onPress, variant = 'primary', loading, disabled,
-}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'link'; loading?: boolean; disabled?: boolean }) {
+  label, onPress, variant = 'primary', loading, disabled, mark,
+}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'link'; loading?: boolean; disabled?: boolean; mark?: string }) {
   const isPrimary = variant === 'primary';
   const isLink = variant === 'link';
+  const showMark = !!mark && !isLink;
   return (
     <Pressable
       accessibilityRole="button"
@@ -101,6 +102,13 @@ export function Button({
     >
       {loading ? (
         <ActivityIndicator color={isPrimary ? colors.paper : colors.ink} />
+      ) : showMark ? (
+        <View style={styles.markRow}>
+          <View style={[styles.mark, isPrimary ? styles.markOn : styles.markOff]}>
+            <Text style={[styles.markText, isPrimary ? styles.markTextOn : styles.markTextOff]}>{mark}</Text>
+          </View>
+          <Text style={[styles.btnText, !isPrimary && { color: colors.ink }, styles.markLabel]}>{label}</Text>
+        </View>
       ) : (
         <Text style={[isLink ? styles.linkText : styles.btnText, !isPrimary && !isLink && { color: colors.ink }]}>{label}</Text>
       )}
@@ -213,6 +221,14 @@ const styles = StyleSheet.create({
   btnPrimary: { backgroundColor: colors.oxblood },
   btnSecondary: { borderWidth: 1, borderColor: colors.ink },
   btnText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 18, letterSpacing: 1.2, textAlign: 'center' },
+  markRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) },
+  mark: { borderRadius: 2, paddingHorizontal: space(2), paddingVertical: 2 },
+  markOn: { backgroundColor: colors.paper },
+  markOff: { backgroundColor: colors.oxblood },
+  markText: { fontFamily: fonts.caps, fontSize: 13, letterSpacing: 0.8 },
+  markTextOn: { color: colors.oxblood },
+  markTextOff: { color: colors.paper },
+  markLabel: { flexShrink: 1 },
   link: { paddingVertical: space(3), alignItems: 'center' },
   linkText: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 17, textDecorationLine: 'underline' },
   corner: { position: 'absolute' },

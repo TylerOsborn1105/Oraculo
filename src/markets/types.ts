@@ -111,6 +111,11 @@ export type Market = {
       premiumNudge: string;
       premiumNudgeCta: string;
       premiumNudgeLater: string;
+      /** Warm home card while a free or bonus question is still unused. */
+      bonusKicker: string;
+      bonusTitle: string;
+      bonusBody: (n: number) => string;
+      bonusCta: string;
     };
     feedback: {
       kicker: string;
@@ -315,6 +320,8 @@ export type Market = {
       legal: string;
       legalWeb: string;
       close: string;
+      /** Shown while prices are still loading. Never the unavailable line. */
+      loading: string;
       unavailable: string;
       payPix: string;
       pixNote: string;
@@ -340,6 +347,8 @@ export type Market = {
       oneTime?: {
         title: string;
         hint: string;
+        /** Short payment mark on the one-time buttons, e.g. Pix. */
+        mark?: string;
         single: (price: string) => string;
         bundle: (price: string) => string;
       };
