@@ -157,6 +157,12 @@ const market: Market = {
       premiumNudge: '¿Te gustó tu carta? Con Premium preguntas a tu ritmo (hasta 40 preguntas al día).',
       premiumNudgeCta: 'Ver Premium',
       premiumNudgeLater: 'Ahora no',
+      bonusKicker: 'Tu pregunta extra',
+      bonusTitle: 'Está lista para usarla.',
+      bonusBody: (n) => (n === 1
+        ? 'Puedes preguntar ahora, corazón. Esta va por la casa.'
+        : `Puedes preguntar ahora, corazón. Son ${n} preguntas, por la casa.`),
+      bonusCta: 'Hacer mi pregunta',
     },
     feedback: {
       kicker: 'Un recadito',
@@ -382,6 +388,7 @@ const market: Market = {
       legalWeb:
         'Con tarjeta, la suscripción se renueva automáticamente hasta que la canceles en Ajustes → Administrar suscripción. Cancela antes de que termine la prueba y no se cobra nada. Lecturas de entretenimiento.',
       close: 'Ahora no',
+      loading: 'Buscando los precios…',
       unavailable: 'Las suscripciones todavía no están disponibles. Inténtalo más tarde.',
       // Dormant in Mexico while no one-time method is offered (Pix is Brazil only). Reworded without "Pix".
       payPix: 'Pagar una sola vez',

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
@@ -24,12 +24,18 @@ function money(cents: number, plans: WebPlans) {
   return formatMoney(cents, plans).replace(/\u00a0/g, ' ');
 }
 
+function plansFromWeb(p: WebPlans): Plan[] {
+  return [
+    { id: 'yearly', price: formatMoney(p.amounts.yearly, p), monthlyEquivalent: formatMoney(Math.round(p.amounts.yearly / 12), p), trialDays: p.trialDays, pkg: null },
+    { id: 'monthly', price: formatMoney(p.amounts.monthly, p), pkg: null },
+  ];
+}
+
 export default function Paywall() {
   const s = market.strings.paywall;
   const { height: windowH } = useWindowDimensions();
-  // Short phones were clipping the es-MX bullets. Tighten only that market so the
-  // price and the trial button stay on screen at 360x640 through 390x844.
-  const compact = market.id === 'es-MX' && windowH < 800;
+  // Short phones keep the type a step smaller so the price and the first button stay easy to see.
+  const compact = windowH < 800;
   const { from, q, checkout, session_id: sessionId } = useLocalSearchParams<{ from?: string; q?: string; checkout?: string; session_id?: string }>();
   // Where to come back to after paying, keeping a question she already typed.
   const back = `/paywall?${new URLSearchParams({ ...(from ? { from } : {}), ...(q ? { q } : {}) }).toString()}`;
@@ -40,6 +46,7 @@ export default function Paywall() {
   const [confirming, setConfirming] = useState(checkout === 'success' && !!sessionId);
   const { refreshPremium, refreshRitual } = useApp();
   const [plans, setPlans] = useState<Plan[] | null>(null);
+  const [pricing, setPricing] = useState<'loading' | 'ready' | 'empty'>('loading');
   const [selected, setSelected] = useState<Plan['id']>('yearly');
   const [busy, setBusy] = useState<null | 'card' | 'pix' | 'reading1' | 'readings3' | 'restore'>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -69,14 +76,39 @@ export default function Paywall() {
   }, [from]);
 
   useEffect(() => {
-    if (Platform.OS === 'web') getWebPlans().then((p) => {
-      setPix(!!p?.pix);
-      setWebPlans(p);
-    });
-    getPlans().then((p) => {
-      setPlans(p);
-      if (p.length && !p.find((x) => x.id === 'yearly')) setSelected(p[0].id);
-    });
+    let cancel = false;
+    const load = async (): Promise<boolean> => {
+      if (Platform.OS === 'web') {
+        const p = await getWebPlans();
+        if (cancel) return false;
+        setPix(!!p?.pix);
+        setWebPlans(p);
+        if (!p) return false;
+        const next = plansFromWeb(p);
+        setPlans(next);
+        if (!next.find((x) => x.id === 'yearly')) setSelected(next[0].id);
+        return true;
+      }
+      const native = await getPlans();
+      if (cancel) return false;
+      setPlans(native);
+      if (native.length && !native.find((x) => x.id === 'yearly')) setSelected(native[0].id);
+      return native.length > 0;
+    };
+    // A slow first auth used to resolve as "no plans" and flash the unavailable line. Keep the
+    // loading state up through a couple of tries, and only then say prices are unavailable.
+    (async () => {
+      for (let i = 0; i < 3 && !cancel; i++) {
+        if (i) await new Promise((r) => setTimeout(r, 700));
+        if (cancel) return;
+        if (await load()) {
+          if (!cancel) setPricing('ready');
+          return;
+        }
+      }
+      if (!cancel) setPricing('empty');
+    })();
+    return () => { cancel = true; };
   }, []);
 
   const exit = () => (from === 'onboarding' || !router.canGoBack() ? router.replace('/') : router.back());
@@ -112,6 +144,9 @@ export default function Paywall() {
   const priced = Platform.OS === 'web' ? webPlans : null;
   const saveRatio = priced ? 1 - priced.amounts.yearly / (priced.amounts.monthly * 12) : 0;
   const yearlyTitle = saveRatio >= 0.45 && saveRatio < 0.55 ? s.yearlySave : s.yearly;
+  // Brazil's one-time consultas are the low-friction path. Mexico has no Pix product, so this stays off.
+  const showOneTime = !!(pix && priced && s.oneTime && priced.amounts.reading1 && priced.amounts.readings3);
+  const leadWithOneTime = Platform.OS === 'web' && !!s.oneTime;
 
   const purchase = async (target: Plan, opts?: { pix?: boolean }) => {
     setBusy(opts?.pix ? 'pix' : 'card');
@@ -160,142 +195,165 @@ export default function Paywall() {
     );
   }
 
+  const bullets = (
+    <View style={{ gap: compact ? space(1) : space(2) }}>
+      {s.bullets.map((b) => (
+        <View key={b} style={{ flexDirection: 'row', gap: space(2) }}>
+          <Lozenge />
+          <Body style={{ flex: 1, fontSize: compact ? 14 : 16, lineHeight: compact ? 18 : 21 }}>{b}</Body>
+        </View>
+      ))}
+    </View>
+  );
+
+  const loadingPrices = (
+    <View style={styles.loadingBox}>
+      <ActivityIndicator color={colors.oxblood} />
+      <Body italic muted>{s.loading}</Body>
+    </View>
+  );
+
+  const oneTime = showOneTime && s.oneTime && priced ? (
+    <View style={{ gap: compact ? space(2) : space(3) }}>
+      <View style={{ alignItems: 'center', gap: space(1) }}>
+        <Kicker>{s.oneTime.title}</Kicker>
+        <Text style={[styles.fine, compact && styles.fineCompact]}>{s.oneTime.hint}</Text>
+      </View>
+      <Button
+        label={s.oneTime.single(money(priced.amounts.reading1, priced))}
+        mark={s.oneTime.mark}
+        onPress={() => buyCredits('reading1')}
+        loading={busy === 'reading1'}
+        disabled={!!busy}
+      />
+      <Button
+        label={s.oneTime.bundle(money(priced.amounts.readings3, priced))}
+        mark={s.oneTime.mark}
+        variant="secondary"
+        onPress={() => buyCredits('readings3')}
+        loading={busy === 'readings3'}
+        disabled={!!busy}
+      />
+    </View>
+  ) : null;
+
+  const span = plan?.id === 'monthly' ? 'month' as const : 'year' as const;
+  const passPrice = priced && plan
+    ? money(plan.id === 'monthly' ? priced.amounts.pass_month : priced.amounts.pass_year, priced)
+    : '';
+
   return (
-    <Screen edges={['top', 'bottom']} scroll={false} contentStyle={styles.screen}>
-      <View style={styles.column}>
-        <ScrollView style={[styles.top, pix && priced && styles.topPix]} contentContainerStyle={{ gap: space(2) }} bounces={false}>
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-            <Pressable onPress={leave} hitSlop={16} accessibilityLabel={s.close}>
-              <Text style={styles.close}>×</Text>
-            </Pressable>
+    <Screen edges={['top', 'bottom']} contentStyle={styles.screen}>
+      <View style={styles.closeRow}>
+        <Pressable onPress={leave} accessibilityRole="button" accessibilityLabel={s.close} hitSlop={8} style={styles.closeHit}>
+          <Text style={styles.close}>×</Text>
+        </Pressable>
+      </View>
+
+      <View style={[styles.hero, compact && { gap: space(2) }]}>
+        <View>
+          <Portrait size={compact ? 40 : 52} />
+          <View style={{ position: 'absolute', right: -10, bottom: -4 }}>
+            <WaxSeal size={28} glyph={market.persona.name.split(' ').pop()!.charAt(0)} />
           </View>
-
-          <View style={[styles.hero, compact && { gap: space(2) }]}>
-            <View>
-              <Portrait size={compact ? 40 : 52} />
-              <View style={{ position: 'absolute', right: -10, bottom: -4 }}>
-                <WaxSeal size={28} glyph={market.persona.name.split(' ').pop()!.charAt(0)} />
-              </View>
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Kicker>{s.kicker}</Kicker>
-              <Heading size={compact ? 22 : 26}>{s.title}</Heading>
-            </View>
-          </View>
-
-          <View style={{ gap: compact ? space(1) : space(2) }}>
-            {s.bullets.map((b) => (
-              <View key={b} style={{ flexDirection: 'row', gap: space(2) }}>
-                <Lozenge />
-                <Body style={{ flex: 1, fontSize: compact ? 14 : 16, lineHeight: compact ? 18 : 21 }}>{b}</Body>
-              </View>
-            ))}
-          </View>
-        </ScrollView>
-
-        <View style={[styles.bottom, pix && priced && styles.bottomPix, compact && { gap: space(1), paddingTop: space(1) }]}>
-          {(() => {
-            const span = plan?.id === 'monthly' ? 'month' as const : 'year' as const;
-            const passPrice = priced && plan
-              ? money(plan.id === 'monthly' ? priced.amounts.pass_month : priced.amounts.pass_year, priced)
-              : '';
-            const showOneTime = !!(pix && priced && s.oneTime && priced.amounts.reading1 && priced.amounts.readings3);
-            const offers = (
-              <View style={{ gap: compact ? space(1) : space(2) }}>
-                {plans === null ? null : plans.length === 0 ? (
-                  <Body muted style={{ textAlign: 'center' }}>{s.unavailable}</Body>
-                ) : (
-                  <View style={{ gap: space(2) }}>
-                    {plans.map((p) => {
-                      const on = selected === p.id;
-                      const title = priced
-                        ? (p.id === 'yearly' ? yearlyTitle : s.monthlyLine(money(priced.amounts.monthly, priced)))
-                        : (p.id === 'yearly' ? s.yearly : s.monthly);
-                      const detail = priced
-                        ? (p.id === 'yearly'
-                          ? s.yearlyDetail(money(Math.round(priced.amounts.yearly / 12), priced), money(priced.amounts.yearly, priced))
-                          : s.monthlyYearTotal(money(priced.amounts.monthly * 12, priced)))
-                        : (p.id === 'yearly' && p.monthlyEquivalent ? s.perMonth(p.monthlyEquivalent) : null);
-                      return (
-                        <Pressable key={p.id} onPress={() => setSelected(p.id)} style={[styles.plan, compact && styles.planCompact, on && styles.planOn]}>
-                          <View style={{ flex: 1, gap: 1 }}>
-                            <Text style={[styles.planName, on && { color: colors.paper }]}>
-                              {title}
-                              {!priced && p.id === 'yearly' ? <Text style={[styles.best, on && { color: colors.paper }]}>{`   ${s.bestValue}`}</Text> : null}
-                            </Text>
-                            {p.id === 'yearly' && s.yearlyBadge ? (
-                              <View style={[styles.badge, on && styles.badgeOn]}>
-                                <Text style={[styles.badgeText, on && styles.badgeTextOn]}>{s.yearlyBadge}</Text>
-                              </View>
-                            ) : null}
-                            {detail ? <Text style={[styles.planSub, on && { color: colors.paperDeep }]}>{detail}</Text> : null}
-                          </View>
-                          {priced ? null : <Text style={[styles.planPrice, on && { color: colors.paper }]}>{p.price}</Text>}
-                        </Pressable>
-                      );
-                    })}
-                    {pix && priced && plan ? (
-                      <>
-                        <Button label={s.payPix} onPress={() => purchase(plan, { pix: true })} loading={busy === 'pix'} disabled={!!busy || !plan} />
-                        <Text style={[styles.pixDetail, compact && styles.fineCompact]}>
-                          {s.pixDetail ? s.pixDetail(passPrice, span) : s.pixPrefers(passPrice, span)}
-                        </Text>
-                        {hasTrial && s.trialCardOnly ? <Text style={[styles.fine, compact && styles.fineCompact]}>{s.trialCardOnly}</Text> : null}
-                      </>
-                    ) : null}
-                    <Button
-                      label={hasTrial ? s.ctaTrial : (pix && priced && s.ctaCard ? s.ctaCard : s.cta)}
-                      variant={pix && priced ? 'secondary' : 'primary'}
-                      onPress={() => plan && purchase(plan)}
-                      loading={busy === 'card'}
-                      disabled={!!busy || !plan}
-                    />
-                    {priced && hasTrial ? (
-                      <Text style={[styles.fine, compact && styles.fineCompact]}>{s.afterTrial(money(priced.amounts.yearly, priced), money(Math.round(priced.amounts.yearly / 12), priced))}</Text>
-                    ) : null}
-                    {priced ? (
-                      <Text style={[styles.fine, compact && styles.fineCompact]}>{hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain}</Text>
-                    ) : (
-                      <Text style={[styles.fine, compact && styles.fineCompact]}>{s.legal}</Text>
-                    )}
-                    {showOneTime && s.oneTime && priced ? (
-                      <View style={{ gap: space(2), marginTop: space(1) }}>
-                        <Text style={styles.oneTimeTitle}>{s.oneTime.title}</Text>
-                        <Text style={[styles.fine, compact && styles.fineCompact]}>{s.oneTime.hint}</Text>
-                        <Button label={s.oneTime.single(money(priced.amounts.reading1, priced))} variant="secondary" onPress={() => buyCredits('reading1')} loading={busy === 'reading1'} disabled={!!busy} />
-                        <Button label={s.oneTime.bundle(money(priced.amounts.readings3, priced))} variant="secondary" onPress={() => buyCredits('readings3')} loading={busy === 'readings3'} disabled={!!busy} />
-                      </View>
-                    ) : null}
-                  </View>
-                )}
-
-                {msg ? <Body muted style={{ textAlign: 'center' }}>{msg}</Body> : null}
-                <Pressable onPress={leave} accessibilityRole="button">
-                  <Text style={styles.softClose}>{s.softClose}</Text>
-                </Pressable>
-                {/* Web purchases are tied to this browser; "restore" only means something on Google Play. */}
-                {Platform.OS !== 'web' ? <Button label={s.restore} variant="link" onPress={doRestore} disabled={!!busy} /> : (
-                  // Paid in Instagram's browser, now in Safari or the home-screen app: restore by email in Settings.
-                  <Pressable onPress={() => router.push('/settings')} accessibilityRole="button">
-                    <Text style={styles.fine}>{market.id === 'es-MX' ? 'Ya pagué en otro navegador' : 'Já paguei em outro navegador'}</Text>
-                  </Pressable>
-                )}
-                <Text style={styles.fine}>
-                  <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.terms)}>{market.strings.settings.terms}</Text>
-                  {'  ·  '}
-                  <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.privacy)}>{market.strings.settings.privacy}</Text>
-                </Text>
-              </View>
-            );
-            // Brazil adds Pix and the one-time consultas, so this block scrolls instead of clipping.
-            return pix && priced ? (
-              <ScrollView style={styles.bottomScroll} contentContainerStyle={{ gap: compact ? space(1) : space(2), paddingBottom: space(2) }} bounces={false}>
-                {offers}
-              </ScrollView>
-            ) : offers;
-          })()}
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Kicker>{s.kicker}</Kicker>
+          <Heading size={compact ? 22 : 26}>{s.title}</Heading>
         </View>
       </View>
+
+      {leadWithOneTime ? (
+        pricing === 'empty' ? <Body muted style={{ textAlign: 'center' }}>{s.unavailable}</Body>
+          : oneTime ?? (pricing === 'loading' ? loadingPrices : null)
+      ) : bullets}
+
+      {pricing === 'loading' ? (
+        leadWithOneTime ? null : loadingPrices
+      ) : pricing === 'empty' ? (
+        leadWithOneTime ? null : <Body muted style={{ textAlign: 'center' }}>{s.unavailable}</Body>
+      ) : (
+        <View style={{ gap: compact ? space(2) : space(3) }}>
+          {!plans?.length ? (
+            <Body muted style={{ textAlign: 'center' }}>{s.unavailable}</Body>
+          ) : (
+            <View style={{ gap: space(2) }}>
+              {plans.map((p) => {
+                const on = selected === p.id;
+                const title = priced
+                  ? (p.id === 'yearly' ? yearlyTitle : s.monthlyLine(money(priced.amounts.monthly, priced)))
+                  : (p.id === 'yearly' ? s.yearly : s.monthly);
+                const detail = priced
+                  ? (p.id === 'yearly'
+                    ? s.yearlyDetail(money(Math.round(priced.amounts.yearly / 12), priced), money(priced.amounts.yearly, priced))
+                    : s.monthlyYearTotal(money(priced.amounts.monthly * 12, priced)))
+                  : (p.id === 'yearly' && p.monthlyEquivalent ? s.perMonth(p.monthlyEquivalent) : null);
+                return (
+                  <Pressable key={p.id} onPress={() => setSelected(p.id)} style={[styles.plan, compact && styles.planCompact, on && styles.planOn]}>
+                    <View style={{ flex: 1, gap: 1 }}>
+                      <Text style={[styles.planName, on && { color: colors.paper }]}>
+                        {title}
+                        {!priced && p.id === 'yearly' ? <Text style={[styles.best, on && { color: colors.paper }]}>{`   ${s.bestValue}`}</Text> : null}
+                      </Text>
+                      {p.id === 'yearly' && s.yearlyBadge ? (
+                        <View style={[styles.badge, on && styles.badgeOn]}>
+                          <Text style={[styles.badgeText, on && styles.badgeTextOn]}>{s.yearlyBadge}</Text>
+                        </View>
+                      ) : null}
+                      {detail ? <Text style={[styles.planSub, on && { color: colors.paperDeep }]}>{detail}</Text> : null}
+                    </View>
+                    {priced ? null : <Text style={[styles.planPrice, on && { color: colors.paper }]}>{p.price}</Text>}
+                  </Pressable>
+                );
+              })}
+              {pix && priced && plan ? (
+                <>
+                  <Button label={s.payPix} onPress={() => purchase(plan, { pix: true })} loading={busy === 'pix'} disabled={!!busy || !plan} />
+                  <Text style={[styles.pixDetail, compact && styles.fineCompact]}>
+                    {s.pixDetail ? s.pixDetail(passPrice, span) : s.pixPrefers(passPrice, span)}
+                  </Text>
+                  {hasTrial && s.trialCardOnly ? <Text style={[styles.fine, compact && styles.fineCompact]}>{s.trialCardOnly}</Text> : null}
+                </>
+              ) : null}
+              <Button
+                label={hasTrial ? s.ctaTrial : (pix && priced && s.ctaCard ? s.ctaCard : s.cta)}
+                variant={pix && priced ? 'secondary' : 'primary'}
+                onPress={() => plan && purchase(plan)}
+                loading={busy === 'card'}
+                disabled={!!busy || !plan}
+              />
+              {priced && hasTrial ? (
+                <Text style={[styles.fine, compact && styles.fineCompact]}>{s.afterTrial(money(priced.amounts.yearly, priced), money(Math.round(priced.amounts.yearly / 12), priced))}</Text>
+              ) : null}
+              {priced ? (
+                <Text style={[styles.fine, compact && styles.fineCompact]}>{hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain}</Text>
+              ) : (
+                <Text style={[styles.fine, compact && styles.fineCompact]}>{s.legal}</Text>
+              )}
+            </View>
+          )}
+        </View>
+      )}
+
+      {leadWithOneTime && pricing === 'ready' ? bullets : null}
+
+      {msg ? <Body muted style={{ textAlign: 'center' }}>{msg}</Body> : null}
+      <Pressable onPress={leave} accessibilityRole="button" style={styles.softCloseHit}>
+        <Text style={styles.softClose}>{s.softClose}</Text>
+      </Pressable>
+      {/* Web purchases are tied to this browser; "restore" only means something on Google Play. */}
+      {Platform.OS !== 'web' ? <Button label={s.restore} variant="link" onPress={doRestore} disabled={!!busy} /> : (
+        // Paid in Instagram's browser, now in Safari or the home-screen app: restore by email in Settings.
+        <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" style={styles.softCloseHit}>
+          <Text style={styles.fine}>{market.id === 'es-MX' ? 'Ya pagué en otro navegador' : 'Já paguei em outro navegador'}</Text>
+        </Pressable>
+      )}
+      <Text style={styles.fine}>
+        <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.terms)}>{market.strings.settings.terms}</Text>
+        {'  ·  '}
+        <Text style={styles.legalLink} onPress={() => Linking.openURL(market.links.privacy)}>{market.strings.settings.privacy}</Text>
+      </Text>
+
       <Modal visible={offer} transparent animationType="fade" onRequestClose={exit}>
         <View style={styles.offerBackdrop}>
           <View style={styles.offerSheet}>
@@ -323,16 +381,12 @@ export default function Paywall() {
 }
 
 const styles = StyleSheet.create({
-  screen: { paddingTop: space(2), paddingBottom: space(2), gap: 0 },
-  column: { flex: 1, minHeight: 0 },
-  top: { flexGrow: 0, flexShrink: 1 },
-  // Brazil's offer block scrolls on its own. Don't let that steal the bullets above it.
-  topPix: { flexShrink: 0 },
-  bottom: { gap: space(2), paddingTop: space(2) },
-  bottomPix: { flexGrow: 1, flexShrink: 1, minHeight: 0, gap: 0 },
-  bottomScroll: { flex: 1 },
+  screen: { paddingTop: space(1), paddingBottom: space(6), gap: space(3) },
+  closeRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -space(2) },
+  closeHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  close: { fontSize: 28, color: colors.inkSoft, fontFamily: fonts.body, lineHeight: 32 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: space(3) },
-  close: { fontSize: 28, color: colors.inkSoft, fontFamily: fonts.body, lineHeight: 30 },
+  loadingBox: { alignItems: 'center', justifyContent: 'center', gap: space(3), paddingVertical: space(5), minHeight: 96 },
   plan: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: space(3), paddingHorizontal: space(3),
     borderWidth: 1, borderColor: colors.ink, borderRadius: radius,
@@ -350,7 +404,7 @@ const styles = StyleSheet.create({
   fine: { fontFamily: fonts.body, color: colors.inkSoft, fontSize: 14, textAlign: 'center', lineHeight: 20 },
   fineCompact: { fontSize: 12, lineHeight: 16 },
   pixDetail: { fontFamily: fonts.body, color: colors.ink, fontSize: 15, textAlign: 'center', lineHeight: 21 },
-  oneTimeTitle: { fontFamily: fonts.caps, color: colors.oxblood, fontSize: 16, letterSpacing: 0.6, textAlign: 'center', marginTop: space(2) },
+  softCloseHit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2) },
   softClose: { fontFamily: fonts.body, color: colors.ink, fontSize: 16, textAlign: 'center', lineHeight: 22, textDecorationLine: 'underline' },
   offerBackdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.6)', justifyContent: 'center', padding: space(5) },
   offerSheet: { backgroundColor: colors.paper, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6), gap: space(3), width: '100%', maxWidth: 480, alignSelf: 'center' },

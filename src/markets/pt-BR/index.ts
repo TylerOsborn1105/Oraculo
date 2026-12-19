@@ -164,6 +164,12 @@ const market: Market = {
       premiumNudge: 'Gostou da sua carta? Com o Premium você pergunta à vontade.',
       premiumNudgeCta: 'Conhecer o Premium',
       premiumNudgeLater: 'Agora não',
+      bonusKicker: 'Sua pergunta extra',
+      bonusTitle: 'Está pronta pra usar.',
+      bonusBody: (n) => (n === 1
+        ? 'Pode perguntar agora, meu bem. Essa fica por minha conta.'
+        : `Pode perguntar agora, meu bem. São ${n} perguntas, por minha conta.`),
+      bonusCta: 'Fazer minha pergunta',
     },
     feedback: {
       kicker: 'Um recadinho',
@@ -387,6 +393,7 @@ const market: Market = {
       legalWeb:
         'No cartão, a assinatura renova automaticamente até você cancelar em Ajustes → Gerenciar assinatura. Cancele antes do fim do teste e nada será cobrado. Leituras para entretenimento.',
       close: 'Agora não',
+      loading: 'Buscando os valores…',
       unavailable: 'As assinaturas ainda não estão disponíveis. Tente mais tarde.',
       payPix: 'Pagar com Pix',
       pixNote: 'No Pix o pagamento é único: vale pelo período escolhido e não renova sozinho.',
@@ -396,8 +403,9 @@ const market: Market = {
       trialCardOnly: 'O teste grátis é só no cartão.',
       ctaCard: 'Assinar no cartão',
       oneTime: {
-        title: 'Quer só uma consulta?',
-        hint: 'No Pix ou no cartão. Você paga uma vez e usa quando quiser.',
+        title: 'Pagar com Pix',
+        hint: 'Pagamento único, no Pix ou no cartão. A leitura fica sua, sem renovação.',
+        mark: 'Pix',
         single: (price) => `1 leitura por ${price}`,
         bundle: (price) => `3 leituras por ${price}`,
       },

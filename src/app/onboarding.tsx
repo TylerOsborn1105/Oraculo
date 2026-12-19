@@ -11,6 +11,7 @@ import { ApiError, claimInvite, readingErrorText, recoverAsk, requestReading, sa
 import { markFirstDraw } from '@/lib/firstDraw';
 import { isCrisis } from '@/lib/safety';
 import { askPermission, scheduleDaily } from '@/lib/notifications';
+import { shouldShowPaywallAfterOnboarding } from '@/lib/onboardingGate';
 import { maskDate, parseBirthDate } from '@/lib/profile';
 import { useApp } from '@/lib/state';
 import { clearInvite, getInvite, track, type InviteContext } from '@/lib/track';
@@ -26,7 +27,7 @@ type Draft = { step: Step; name: string; birth: string; focus?: Focus; rel?: Rel
 
 export default function Onboarding() {
   const s = market.strings.onboarding;
-  const { profile, updateProfile, setFreeLeft } = useApp();
+  const { profile, updateProfile, setFreeLeft, refreshRitual, freeLeft } = useApp();
   const [step, setStep] = useState<Step>(profile.ageOk ? 'name' : 'welcome');
   const [denied, setDenied] = useState(false);
   const [name, setName] = useState(profile.name ?? '');
@@ -237,9 +238,15 @@ export default function Onboarding() {
     leftReading.current = true;
     await AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
     await updateProfile({ onboarded: true });
-    // The daily card never replaces the paywall. A crisis reply still goes straight home.
-    if (reading?.crisis || isCrisis(question)) router.replace('/');
-    else router.replace({ pathname: '/paywall', params: { from: 'onboarding' } });
+    // The daily card is already done. A crisis reply goes home. So does anyone who still
+    // has a free or bonus question — the paywall waits until that question is actually used.
+    const crisis = !!(reading?.crisis || isCrisis(question));
+    const ritual = crisis ? null : await refreshRitual();
+    const left = typeof ritual?.freeLeft === 'number' ? ritual.freeLeft : freeLeft;
+    const toPaywall = shouldShowPaywallAfterOnboarding(crisis, left);
+    track('onboarding_exit', { to: toPaywall ? 'paywall' : 'home', freeLeft: left });
+    if (toPaywall) router.replace({ pathname: '/paywall', params: { from: 'onboarding' } });
+    else router.replace('/');
   };
 
   // While restoring, show nothing rather than flash the first step.
