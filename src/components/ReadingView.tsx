@@ -15,10 +15,13 @@ import { CardTitle, TarotCard } from './TarotCard';
 import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
 
 /** Cards (face-down, revealed one by one) followed by the persona's letter. */
-export function ReadingView({ reading, question, onAgain, label, after, hideWhatsApp }: {
+export function ReadingView({ reading, question, onAgain, label, after, hideWhatsApp, hideShare, onAllRevealed }: {
   reading: Reading; question?: string; onAgain?: () => void; label?: string; after?: ReactNode;
   /** Casal already renders its own WhatsApp button (with the couple invite). */
   hideWhatsApp?: boolean;
+  /** The 2027 reading shares its own Carta de 2027 card instead of the generic story. */
+  hideShare?: boolean;
+  onAllRevealed?: () => void;
 }) {
   const { ritual } = useApp();
   const { width } = useWindowDimensions();
@@ -99,7 +102,7 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
             faceDown
             autoRevealMs={500 + i * 500}
             label={n > 1 ? `${roman(i + 1)} · ${reading.positions[i]}` : reading.positions[i]}
-            onRevealed={i === n - 1 ? () => setAllRevealed(true) : undefined}
+            onRevealed={i === n - 1 ? () => { setAllRevealed(true); onAllRevealed?.(); } : undefined}
           />
         ))}
       </View>
@@ -113,7 +116,7 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
       </View>
 
       {after}
-      {hideWhatsApp ? null : (
+      {hideShare || hideWhatsApp ? null : (
         <Button
           label={market.strings.invite.whatsapp}
           onPress={() => {
@@ -122,7 +125,7 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
           }}
         />
       )}
-      <Button label={market.strings.reading.share} onPress={share} variant="secondary" loading={sharing} />
+      {hideShare ? null : <Button label={market.strings.reading.share} onPress={share} variant="secondary" loading={sharing} />}
       {copied ? <Body muted italic style={{ textAlign: 'center' }}>{market.strings.invite.copied}</Body> : null}
       {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
 

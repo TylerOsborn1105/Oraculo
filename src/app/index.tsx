@@ -4,6 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { InstallBanner, NotifyCard, SeasonBanner } from '@/components/Banners';
+import { YearForecastBanner } from '@/components/YearForecastBanner';
 import { FeedbackCard } from '@/components/FeedbackCard';
 import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
 import { SharedStreak } from '@/components/SharedStreak';
@@ -257,6 +258,7 @@ export default function Home() {
       ) : null}
 
       <InstallBanner />
+      <YearForecastBanner />
       <SeasonBanner name={profile.name} birthDate={profile.birthDate} />
 
       {/* The ritual: today's card, framed, centre stage. */}

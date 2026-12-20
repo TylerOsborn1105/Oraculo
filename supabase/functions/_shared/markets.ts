@@ -21,6 +21,8 @@ export type ServerMarket = {
   rateLimit: string;
   positions: Record<Deck, string[]>;
   dailyPosition: string;
+  /** New Year 2027: love, money and work, energy / card of the year. */
+  yearPositions: [string, string, string];
   specials: Record<string, ServerSpecial>;
 };
 
@@ -48,6 +50,7 @@ Eu vou estar aqui amanhã, minha flor. Cuida de você primeiro.`,
       cigano: ['A situação', 'O caminho', 'O desfecho'],
     },
     dailyPosition: 'Carta do dia',
+    yearPositions: ['Amor em 2027', 'Dinheiro e Trabalho em 2027', 'Energia de 2027'],
     specials: {
       amor: {
         productId: 'special_amor',
@@ -109,6 +112,7 @@ Si sientes que puedes hacerte daño en este momento, llama al 911 o ve a urgenci
       cigano: ['La situación', 'El camino', 'El desenlace'],
     },
     dailyPosition: 'Carta del día',
+    yearPositions: ['Amor en 2027', 'Dinero y Trabajo en 2027', 'Energía de 2027'],
     specials: {
       amor: {
         productId: 'special_amor',

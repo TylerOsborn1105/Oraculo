@@ -281,6 +281,25 @@ export type Market = {
       /** Name stand-in for a card that has not been drawn yet. Used for accessibility. */
       hidden: string;
     };
+    /** Seasonal 3-card New Year reading and the shareable Card of the Year. */
+    year2027: {
+      kicker: string;
+      title: string;
+      body: string;
+      cta: string;
+      intro: string;
+      positions: [string, string, string];
+      draw: string;
+      loading: string;
+      reopen: string;
+      cardKicker: string;
+      cardTitle: string;
+      blessingFallback: string;
+      share: string;
+      download: string;
+      downloaded: string;
+      shareText: string;
+    };
     ritual: {
       weekKicker: string;
       giftNames: { question: string; special: string };

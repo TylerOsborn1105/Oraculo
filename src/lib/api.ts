@@ -76,7 +76,8 @@ type Body =
   | { kind: 'status' }
   | { kind: 'invited'; code: string }
   | { kind: 'ask'; deck: DeckId; question: string }
-  | { kind: 'special'; specialId: string; question?: string };
+  | { kind: 'special'; specialId: string; question?: string }
+  | { kind: 'year' };
 
 export async function requestReading(body: Body): Promise<Reading> {
   await ensureUser();
@@ -98,7 +99,7 @@ export async function requestReading(body: Body): Promise<Reading> {
     throw new ApiError(code);
   }
   const reading = data as Reading;
-  if ((body.kind === 'daily' || body.kind === 'ask' || body.kind === 'special') && reading?.id) {
+  if ((body.kind === 'daily' || body.kind === 'ask' || body.kind === 'special' || body.kind === 'year') && reading?.id) {
     void noteFeedbackReading(reading.id);
   }
   return reading;
@@ -196,6 +197,20 @@ export async function getDiary(limit = 60, kinds: ('daily' | 'ask' | 'special')[
     return (data ?? []) as DiaryEntry[];
   } catch {
     return [];
+  }
+}
+
+/** The person's saved 2027 reading, if the server already wrote one. Does not draw a new spread. */
+export async function getYearForecast(): Promise<Reading | null> {
+  try {
+    await ensureUser();
+    const { data } = await supabase.from('readings').select('id, cards, text')
+      .eq('kind', 'special').eq('special_id', 'previsao2027')
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!data?.cards || !data.text) return null;
+    return { id: data.id, cards: data.cards, positions: [...market.strings.year2027.positions], text: data.text };
+  } catch {
+    return null;
   }
 }
 

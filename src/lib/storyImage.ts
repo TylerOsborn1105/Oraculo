@@ -321,7 +321,137 @@ export async function makeStoryImage(opts: { cards: DrawnCard[]; text: string; q
   }
 }
 
+/** 1080x1920 share card for the New Year: the Card of 2027, a short blessing, and the site name. */
+export async function makeYearCardImage(opts: {
+  card: DrawnCard;
+  blessing: string;
+  url: string;
+}): Promise<Blob | null> {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
+  try {
+    await Promise.all([
+      document.fonts.load(`60px ${fonts.display}`),
+      document.fonts.load(`40px ${fonts.caps}`),
+      document.fonts.load(`italic 40px ${fonts.bodyItalic}`),
+      document.fonts.load(`italic 40px ${fonts.displayItalic}`),
+      document.fonts.load(`40px ${fonts.body}`),
+    ]).catch(() => {});
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = NIGHT;
+    ctx.fillRect(0, 0, W, H);
+    const M = 58;
+    ctx.fillStyle = colors.paper;
+    ctx.fillRect(M, M, W - 2 * M, H - 2 * M);
+    const paper = await loadImage('/paper.png');
+    if (paper) {
+      ctx.globalAlpha = 0.9;
+      ctx.drawImage(paper, M, M, W - 2 * M, H - 2 * M);
+      ctx.globalAlpha = 1;
+    }
+    const vignette = ctx.createRadialGradient(W / 2, H * 0.45, W * 0.35, W / 2, H * 0.45, H * 0.72);
+    vignette.addColorStop(0, 'rgba(138,106,62,0)');
+    vignette.addColorStop(1, 'rgba(110,80,40,0.42)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(M, M, W - 2 * M, H - 2 * M);
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(M - 18, M - 18, W - 2 * M + 36, H - 2 * M + 36);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(M - 28, M - 28, W - 2 * M + 56, H - 2 * M + 56);
+    ctx.strokeStyle = colors.ink;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(M + 16, M + 16, W - 2 * M - 32, H - 2 * M - 32);
+    for (const [cx, cy] of [[M - 23, M - 23], [W - M + 23, M - 23], [M - 23, H - M + 23], [W - M + 23, H - M + 23]]) diamond(ctx, cx, cy, 12, GOLD);
+
+    const year = market.strings.year2027;
+    const img = await loadImage(cardSrc(opts.card.key));
+    const host = (() => {
+      try { return new URL(opts.url).host.replace(/^www\./, ''); } catch { return market.links.site.replace(/^https?:\/\//, ''); }
+    })();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = colors.oxblood;
+    ctx.font = `44px ${fonts.caps}`;
+    ctx.fillText(market.persona.name.toUpperCase(), W / 2, 168);
+    ctx.fillStyle = colors.inkSoft;
+    ctx.font = `italic 40px ${fonts.bodyItalic}`;
+    ctx.fillText(year.cardKicker, W / 2, 222);
+    ctx.fillStyle = colors.ink;
+    ctx.font = `64px ${fonts.display}`;
+    ctx.fillText(year.cardTitle, W / 2, 292);
+
+    const cw = 520;
+    const ch = cw * 1.68;
+    const cx = (W - cw) / 2;
+    const cy = 330;
+    drawCard(ctx, img, opts.card, cx, cy, cw, ch);
+
+    let y = cy + ch + 78;
+    ctx.fillStyle = colors.ink;
+    ctx.font = `58px ${fonts.display}`;
+    ctx.fillText(market.deckNames[opts.card.key] ?? '', W / 2, y);
+    if (opts.card.reversed) {
+      y += 48;
+      ctx.fillStyle = colors.inkSoft;
+      ctx.font = `italic 36px ${fonts.bodyItalic}`;
+      ctx.fillText(market.strings.reading.reversed, W / 2, y);
+    }
+
+    y += 56;
+    ctx.strokeStyle = colors.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 200, y);
+    ctx.lineTo(W / 2 - 30, y);
+    ctx.moveTo(W / 2 + 30, y);
+    ctx.lineTo(W / 2 + 200, y);
+    ctx.stroke();
+    diamond(ctx, W / 2, y, 13);
+
+    y += 78;
+    const quote = `“${opts.blessing}”`;
+    let size = 46;
+    let lines: string[] = [];
+    const footerTop = H - 250;
+    for (; size >= 30; size -= 2) {
+      ctx.font = `italic ${size}px ${fonts.displayItalic}`;
+      lines = wrap(ctx, quote, W - 250, 4);
+      if (lines.length * size * 1.28 <= footerTop - y - 90) break;
+    }
+    ctx.fillStyle = colors.ink;
+    for (const l of lines) {
+      ctx.fillText(l, W / 2, y);
+      y += size * 1.28;
+    }
+    ctx.fillStyle = colors.oxblood;
+    ctx.font = `italic 40px ${fonts.displayItalic}`;
+    ctx.fillText(market.strings.reading.signature, W / 2, Math.min(y + 28, footerTop - 28));
+
+    ctx.fillStyle = colors.oxblood;
+    ctx.fillRect(M + 16, footerTop, W - 2 * M - 32, 176);
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(M + 26, footerTop + 10, W - 2 * M - 52, 156);
+    ctx.fillStyle = colors.paper;
+    ctx.font = `46px ${fonts.caps}`;
+    ctx.fillText(year.cardKicker.toUpperCase(), W / 2, footerTop + 80);
+    ctx.font = `44px ${fonts.body}`;
+    ctx.fillStyle = '#E9D9B4';
+    ctx.fillText(host, W / 2, footerTop + 138);
+
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.9));
+  } catch {
+    return null;
+  }
+}
+
 // QA hook: /?debugstory exposes the generator so the image can be checked in a browser.
 if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.search.includes('debugstory')) {
-  (window as unknown as { __makeStory: typeof makeStoryImage }).__makeStory = makeStoryImage;
+  (window as unknown as { __makeStory: typeof makeStoryImage; __makeYearCard: typeof makeYearCardImage }).__makeStory = makeStoryImage;
+  (window as unknown as { __makeYearCard: typeof makeYearCardImage }).__makeYearCard = makeYearCardImage;
 }
