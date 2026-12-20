@@ -69,7 +69,8 @@ export function SeasonBanner({ name, birthDate }: { name?: string; birthDate?: s
     item = { id: 'birthday', specialId: 'ano', kicker: b.kicker, title: b.title(name?.split(' ')[0]), body: b.body };
   } else {
     const s = market.seasons.find((x) => (x.rule ? inRule(x.rule, now) : x.from && x.to && inWindow(mmdd(now), x.from, x.to)));
-    if (s) item = { ...s, title: s.title.replace('{year}', String(year)) };
+    // The dedicated 2027 forecast card covers the New Year window, so the older virada banner stays off.
+    if (s && s.id !== 'virada') item = { ...s, title: s.title.replace('{year}', String(year)) };
   }
   if (!item) return null;
   const sp = item.specialId ? market.specials.find((x) => x.id === item.specialId) : undefined;

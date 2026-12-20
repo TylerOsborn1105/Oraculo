@@ -73,3 +73,22 @@ export async function shareOut(text: string, url: string, what: string, image?: 
     return 'none';
   }
 }
+
+/** Save a JPEG on the phone when the share sheet cannot take a file (common on mobile Safari). */
+export function downloadImage(image: Blob, filename: string) {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return false;
+  try {
+    const href = URL.createObjectURL(image);
+    const a = document.createElement('a');
+    a.href = href;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1500);
+    return true;
+  } catch {
+    return false;
+  }
+}

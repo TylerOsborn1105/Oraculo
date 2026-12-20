@@ -1,5 +1,5 @@
 // POST /functions/v1/reading
-// Body: { kind: 'daily' | 'ask' | 'special', market: 'pt-BR', deck?: 'tarot' | 'cigano', question?: string, specialId?: string }
+// Body: { kind: 'daily' | 'ask' | 'special' | 'year', market: 'pt-BR', deck?: 'tarot' | 'cigano', question?: string, specialId?: string }
 // Draws cards server-side, enforces free/premium limits, and asks Claude for the reading.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CARD_NAMES } from '../_shared/cardNames.ts';
@@ -692,6 +692,14 @@ Deno.serve(async (req) => {
       return json({ id: r.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak) });
     }
 
+    // Cached 2027 reading: return it even if Premium has hit today's cap.
+    if (body.kind === 'year') {
+      const { data: cached } = await supabase.from('readings').select('id, cards, text')
+        .eq('user_id', user.id).eq('kind', 'special').eq('special_id', 'previsao2027')
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (cached) return json({ id: cached.id, cards: cached.cards, positions: m.yearPositions, text: cached.text });
+    }
+
     const ent = await entitlements(user.id);
 
     if (ent.premium) {
@@ -699,6 +707,28 @@ Deno.serve(async (req) => {
       const { count } = await supabase.from('readings').select('id', { count: 'exact', head: true })
         .eq('user_id', user.id).neq('kind', 'daily').gte('created_at', since);
       if ((count ?? 0) >= PREMIUM_DAILY_CAP) return json({ error: 'fair_use' }, 429);
+    }
+
+    // ---------- New Year 2027: one free 3-card reading, then the same cards on return ----------
+    // Does not spend the free question, a gift special, or a purchase. Pix and special checkout stay untouched.
+    if (body.kind === 'year') {
+      const specialId = 'previsao2027';
+      const positions = m.yearPositions;
+      const limited = await enforceFreeIpRate(req, user.id, profile, m, ent);
+      if (limited) return limited;
+      const cards = draw('tarot', 3);
+      const text = await askClaude(m, who, DECK_LABEL.tarot, positions, cards,
+        'This is a New Year 2027 reading with three positions: love in 2027, money and work in 2027, and the energy / card of the year. Read every position in order. Close with one or two short warm sentences of blessing for 2027 that the person can share. 220-300 words.',
+        900,
+        { userId: user.id, market: marketId, kind: 'year' });
+      const { data: r, error: insErr } = await supabase.from('readings')
+        .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: specialId, paid: false, deck: 'tarot', cards, text })
+        .select('id').single();
+      if (insErr || !r?.id) {
+        console.error('reading insert failed', insErr);
+        return json({ error: 'generic' }, 500);
+      }
+      return json({ id: r.id, cards, positions, text });
     }
 
     // ---------- Ask a question: 3-card spread ----------

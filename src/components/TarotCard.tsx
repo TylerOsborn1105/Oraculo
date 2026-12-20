@@ -71,8 +71,8 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
     <View style={{ width, alignItems: 'center', gap: 6 }}>
       {label ? (
         <Text
-          style={[styles.label, market.id === 'es-MX' && { width: '100%', fontSize: 12, lineHeight: 15, letterSpacing: 0.3 }]}
-          numberOfLines={market.id === 'es-MX' ? 2 : 1}
+          style={[styles.label, { width: '100%', fontSize: 12, lineHeight: 15, letterSpacing: 0.3 }]}
+          numberOfLines={2}
         >
           {label}
         </Text>
@@ -176,7 +176,7 @@ export function CardBack({ width, height }: { width: number; height: number }) {
 const styles = StyleSheet.create({
   face: { position: 'absolute', top: 0, left: 0, borderRadius: 4, overflow: 'hidden', backfaceVisibility: 'hidden', backgroundColor: colors.paperDeep },
   shadow: { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3, borderRadius: 4 },
-  label: { fontFamily: fonts.caps, color: colors.oxblood, fontSize: 13, letterSpacing: 1 },
+  label: { fontFamily: fonts.caps, color: colors.oxblood, fontSize: 13, letterSpacing: 1, textAlign: 'center' },
   name: { fontFamily: fonts.bodyMedium, color: colors.ink, fontSize: 15, textAlign: 'center', lineHeight: 19 },
   backdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.88)', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
   zoomLabel: { fontFamily: fonts.caps, color: colors.paperEdge, fontSize: 15, letterSpacing: 1.4 },
