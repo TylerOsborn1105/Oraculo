@@ -91,6 +91,7 @@ export type Market = {
       dailyEarned: string;
       dailyError: string;
       dailySkip: string;
+      dailyBridge: string;
     };
     home: {
       greeting: (part: PartOfDay, name?: string) => string;
@@ -247,7 +248,20 @@ export type Market = {
       settings: string;
       values: Record<'f' | 'm' | 'n', string>;
     };
-    push: { askTitle: string; askBody: string; yes: string; later: string; iosFirst: string; denied: string; enabled: string };
+    push: {
+      askTitle: string;
+      askBody: string;
+      yes: string;
+      later: string;
+      iosFirst: string;
+      denied: string;
+      enabled: string;
+      /** Warm opt-in right after the first daily card. */
+      afterDailyTitle: string;
+      afterDailyBody: string;
+      iosGuideTitle: string;
+      iosGuideBody: string;
+    };
     shared: {
       kicker: string;
       title: string;
@@ -271,6 +285,10 @@ export type Market = {
       unnamed: string;
       /** Same word when it starts a sentence. */
       unnamedCap: string;
+      saved: string;
+      savedBody: string;
+      saveReady: string;
+      saveUsed: string;
     };
     arcana: {
       kicker: string;
@@ -309,6 +327,13 @@ export type Market = {
       giftUseQuestion: string;
       giftUseSpecial: string;
       tomorrow: (hours: number) => string;
+      teaser: string;
+      giftProgress: (streak: number, daysLeft: number, gift: string) => string;
+      day3Soon: string;
+      savedTitle: string;
+      savedBody: string;
+      saveReady: string;
+      saveUsed: string;
       broken: (best: number) => string;
       best: (n: number) => string;
       diaryTitle: string;

@@ -13,6 +13,8 @@ export type Reading = {
   streak?: number;
   gift?: Gift | null;
   next?: NextGift | null;
+  saved?: boolean;
+  saveAvailable?: boolean;
   /** The question signalled self-harm: no cards, just the persona's caring note with the support line. */
   crisis?: boolean;
 };
@@ -28,9 +30,14 @@ export type SharedView = {
   waiting: boolean;
   both: boolean;
   broken: boolean;
+  saved?: boolean;
+  saveAvailable?: boolean;
+  savePending?: boolean;
 };
 export type Ritual = {
   streak: number; best: number; doneToday: boolean; next: NextGift | null; freeLeft: number; giftSpecials: number;
+  saveAvailable?: boolean;
+  savePending?: boolean;
   inviteCode?: string; invitesRewarded?: number;
   /** How they asked to be addressed, kept on the profile. */
   address?: 'f' | 'm' | 'n' | null;

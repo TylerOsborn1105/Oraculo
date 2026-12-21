@@ -21,7 +21,9 @@ if (!steps) fail('STEPS not found');
 const order = steps[1];
 const readingAt = order.indexOf("'reading'");
 const dailyAt = order.indexOf("'daily'");
+const notifAt = order.indexOf("'notif'");
 if (readingAt < 0 || dailyAt < 0 || readingAt > dailyAt) fail('daily step must come after the question reading');
+if (notifAt >= 0 && notifAt < dailyAt) fail('the reminder prompt must not sit before the daily card');
 
 const askFn = onboarding.slice(onboarding.indexOf('const drawFirstReading'), onboarding.indexOf('const drawDailyCard'));
 if (!askFn.includes('claimInvite') || !askFn.includes("kind: 'ask'")) fail('the question reading must still claim the invite');
@@ -31,6 +33,9 @@ const dailyFn = onboarding.slice(onboarding.indexOf('const drawDailyCard'), onbo
 if (!dailyFn.includes("kind: 'daily'")) fail('onboarding must pull the daily card');
 if (dailyFn.includes("kind: 'ask'") || dailyFn.includes('setFreeLeft')) fail('the daily card must not spend a question');
 if (!dailyFn.includes('markFirstDraw')) fail('the daily pull must earn the badge');
+if (!onboarding.includes('drawDailyCard(true)') || !onboarding.includes("step !== 'daily'")) fail('the daily card must start on its own after the reading');
+if (!onboarding.includes('ReminderPrompt')) fail('the reminder prompt must sit on the daily card');
+if (!onboarding.includes('s.afterReading')) fail('the reading must offer the daily card');
 
 if (!home.includes('firstBadge') || !home.includes('hasFirstDrawBadge')) fail('home must show the earned badge');
 

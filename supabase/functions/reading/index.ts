@@ -15,6 +15,7 @@ import {
 } from '../_shared/ipRateLimit.ts';
 import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
 import { nextShared, type SharedSnap } from '../_shared/sharedStreak.ts';
+import { applyPersonalDraw, giftForDay, livePersonalStreak, nextGiftAfter, saveAvailable, shiftDate } from '../_shared/streakSave.ts';
 import { secret, webStatus } from '../_shared/web.ts';
 
 const FREE_QUESTIONS = Number(Deno.env.get('FREE_QUESTIONS') ?? '1');
@@ -152,16 +153,10 @@ function todayIn(tz: string, offsetDays = 0) {
 /** What a streak day unlocks. Kept generous early (habit forming), sparse later. */
 type Gift = 'question' | 'special';
 function giftFor(day: number): Gift | null {
-  if (day === 3 || day === 14 || day === 21) return 'question';
-  if (day === 7 || (day >= 30 && day % 30 === 0)) return 'special';
-  return null;
+  return giftForDay(day);
 }
 function nextGift(day: number): { in: number; kind: Gift } | null {
-  for (let d = day + 1; d <= day + 31; d++) {
-    const g = giftFor(d);
-    if (g) return { in: d - day, kind: g };
-  }
-  return null;
+  return nextGiftAfter(day);
 }
 
 function sharedPayload(name: string | null, snap: SharedSnap) {
@@ -174,6 +169,27 @@ function sharedPayload(name: string | null, snap: SharedSnap) {
     waiting: snap.waiting,
     both: snap.both,
     broken: snap.broken,
+    saved: snap.saved,
+    saveAvailable: snap.saveAvailable,
+    savePending: snap.savePending,
+  };
+}
+
+function asSharedPayload(raw: unknown) {
+  if (!raw || typeof raw !== 'object') return null;
+  const row = raw as Record<string, unknown>;
+  return {
+    partnerName: (row.partnerName as string | null) ?? null,
+    streak: Number(row.streak ?? 0),
+    meToday: !!row.meToday,
+    partnerToday: !!row.partnerToday,
+    nudge: !!row.nudge,
+    waiting: !!row.waiting,
+    both: !!row.both,
+    broken: !!row.broken,
+    saved: !!row.saved,
+    saveAvailable: row.saveAvailable !== false,
+    savePending: !!row.savePending,
   };
 }
 
@@ -184,10 +200,16 @@ async function sharedFor(
   today: string,
   yesterday: string,
   meToday: boolean,
+  dayBefore: string,
 ) {
   if (!partnerId) return null;
+  const { data: locked, error: rpcErr } = await supabase.rpc('reconcile_shared_streak', {
+    p_user_id: userId, p_today: today, p_yesterday: yesterday, p_day_before: dayBefore,
+  });
+  if (!rpcErr && locked) return asSharedPayload(locked);
+
   const { data: partner, error } = await supabase.from('profiles')
-    .select('first_name, daily_date, shared_streak, shared_last, streak_partner')
+    .select('first_name, daily_date, shared_streak, shared_last, shared_save_on, streak_partner')
     .eq('user_id', partnerId).maybeSingle();
   if (error || !partner || partner.streak_partner !== userId) return null;
   const snap = nextShared({
@@ -197,10 +219,16 @@ async function sharedFor(
     lastDate: partner.shared_last ?? null,
     today,
     yesterday,
+    dayBefore,
+    lastSave: partner.shared_save_on ?? null,
   });
   if (snap.write && snap.lastDate) {
     await supabase.from('profiles')
-      .update({ shared_streak: snap.streak, shared_last: snap.lastDate })
+      .update({
+        shared_streak: snap.streak,
+        shared_last: snap.lastDate,
+        ...(snap.saved ? { shared_save_on: today } : {}),
+      })
       .in('user_id', [userId, partnerId]);
   }
   return sharedPayload(partner.first_name ?? null, snap);
@@ -617,8 +645,15 @@ Deno.serve(async (req) => {
   }
 
   const who = personal(profile, marketId);
-  const yesterday = todayIn(m.timeZone, -1);
-  const liveStreak = profile.daily_date === today || profile.daily_date === yesterday ? profile.streak ?? 0 : 0;
+  const yesterday = shiftDate(today, -1);
+  const dayBefore = shiftDate(today, -2);
+  const live = livePersonalStreak({
+    dailyDate: profile.daily_date,
+    streak: profile.streak ?? 0,
+    today,
+    lastSave: profile.streak_save_on ?? null,
+  });
+  const liveStreak = live.streak;
   const freeLeftOf = (used: number, bonus: number) => Math.max(0, FREE_QUESTIONS - used) + bonus;
 
   // ---------- Ritual status (home screen) ----------
@@ -629,7 +664,7 @@ Deno.serve(async (req) => {
     let shared = null;
     let pairSuggested: { name: string | null } | null = null;
     try {
-      shared = await sharedFor(user.id, profile.streak_partner, today, yesterday, profile.daily_date === today);
+      shared = await sharedFor(user.id, profile.streak_partner, today, yesterday, profile.daily_date === today, dayBefore);
       if (!profile.streak_partner && profile.invited_by) {
         const { data: inviter } = await supabase.from('profiles').select('first_name, streak_partner').eq('user_id', profile.invited_by).maybeSingle();
         if (inviter && !inviter.streak_partner) pairSuggested = { name: inviter.first_name ?? null };
@@ -644,6 +679,8 @@ Deno.serve(async (req) => {
       best: profile.best_streak ?? 0,
       doneToday: profile.daily_date === today,
       next: nextGift(liveStreak),
+      saveAvailable: live.saveAvailable,
+      savePending: live.savePending,
       freeLeft: freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
       giftSpecials: profile.gift_specials ?? 0,
       address: profile.address_pref ?? null,
@@ -691,8 +728,8 @@ Deno.serve(async (req) => {
       if (profile.daily_date === today && profile.daily_reading_id) {
         const { data: r } = await supabase.from('readings').select('*').eq('id', profile.daily_reading_id).single();
         if (r) {
-          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true); } catch { /* the card still opens */ }
-          return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: liveStreak, gift: null, next: nextGift(liveStreak) });
+          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true, dayBefore); } catch { /* the card still opens */ }
+          return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: liveStreak, gift: null, next: nextGift(liveStreak), saved: false, saveAvailable: live.saveAvailable });
         }
       }
       const { data: claim } = await supabase.rpc('claim_daily_draw', { p_user_id: user.id, p_today: today });
@@ -700,8 +737,8 @@ Deno.serve(async (req) => {
       if (claimRow?.status === 'cached' && claimRow.reading_id) {
         const { data: r } = await supabase.from('readings').select('*').eq('id', claimRow.reading_id).single();
         if (r) {
-          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true); } catch { /* the card still opens */ }
-          return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: claimRow.streak ?? liveStreak, gift: null, next: nextGift(claimRow.streak ?? liveStreak) });
+          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true, dayBefore); } catch { /* the card still opens */ }
+          return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: claimRow.streak ?? liveStreak, gift: null, next: nextGift(claimRow.streak ?? liveStreak), saved: false, saveAvailable: live.saveAvailable });
         }
       }
       if (claimRow?.status === 'busy') {
@@ -710,7 +747,7 @@ Deno.serve(async (req) => {
           const { data: again } = await supabase.from('profiles').select('daily_date, daily_reading_id, streak').eq('user_id', user.id).maybeSingle();
           if (again?.daily_date === today && again.daily_reading_id) {
             const { data: r } = await supabase.from('readings').select('*').eq('id', again.daily_reading_id).single();
-            if (r) return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: again.streak ?? liveStreak, gift: null, next: nextGift(again.streak ?? liveStreak) });
+            if (r) return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: again.streak ?? liveStreak, gift: null, next: nextGift(again.streak ?? liveStreak), saved: false, saveAvailable: live.saveAvailable });
           }
         }
         return json({ error: 'busy', message: m.busy }, 503);
@@ -735,23 +772,46 @@ Deno.serve(async (req) => {
         return json({ error: 'generic' }, 500);
       }
       const prevDate = claimRow.prev_daily_date ?? profile.daily_date;
-      const streak = prevDate === yesterday ? (claimRow.streak ?? profile.streak ?? 0) + 1 : 1;
-      const gift = giftFor(streak);
-      const { data: fin } = await supabase.rpc('finalize_daily_draw', {
-        p_user_id: user.id, p_today: today, p_reading_id: r.id, p_streak: streak, p_gift: gift,
+      const drawn = applyPersonalDraw({
+        prevDate,
+        prevStreak: claimRow.streak ?? profile.streak ?? 0,
+        today,
+        lastSave: profile.streak_save_on ?? null,
       });
+      const { data: done } = await supabase.rpc('complete_daily_draw', {
+        p_user_id: user.id, p_today: today, p_yesterday: yesterday, p_day_before: dayBefore, p_reading_id: r.id,
+      });
+      const fin = (done && typeof done === 'object' ? done : null) as {
+        kept?: string; streak?: number; gift?: Gift | null; saved?: boolean; save_available?: boolean;
+      } | null;
+      let streak = fin?.streak ?? drawn.streak;
+      let gift = (fin?.gift ?? giftFor(streak)) as Gift | null;
+      let saved = fin?.saved ?? drawn.usedSave;
+      let saveAvail = fin?.save_available ?? saveAvailable(drawn.saveOn, today);
+      if (!fin?.kept) {
+        const { data: legacy } = await supabase.rpc('finalize_daily_draw', {
+          p_user_id: user.id, p_today: today, p_reading_id: r.id, p_streak: drawn.streak, p_gift: giftFor(drawn.streak),
+        });
+        streak = (legacy as { streak?: number } | null)?.streak ?? drawn.streak;
+        gift = giftFor(streak);
+        saved = drawn.usedSave;
+        saveAvail = saveAvailable(drawn.saveOn, today);
+        if (drawn.usedSave) {
+          await supabase.from('profiles').update({ streak_save_on: today }).eq('user_id', user.id);
+        }
+      }
       dailyClaimed = false;
       ipCounted = false;
-      const keptId = (fin as { kept?: string } | null)?.kept ?? r.id;
+      const keptId = fin?.kept ?? r.id;
       if (keptId !== r.id) {
         const { data: kept } = await supabase.from('readings').select('*').eq('id', keptId).single();
         if (kept) {
-          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true); } catch { /* the card still opens */ }
-          return json({ id: kept.id, cards: kept.cards, positions: [m.dailyPosition], text: kept.text, streak: (fin as { streak?: number }).streak ?? streak, gift: null, next: nextGift((fin as { streak?: number }).streak ?? streak) });
+          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true, dayBefore); } catch { /* the card still opens */ }
+          return json({ id: kept.id, cards: kept.cards, positions: [m.dailyPosition], text: kept.text, streak, gift: null, next: nextGift(streak), saved: false, saveAvailable: saveAvail });
         }
       }
-      try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true); } catch { /* the card still opens */ }
-      return json({ id: r.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak) });
+      try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true, dayBefore); } catch { /* the card still opens */ }
+      return json({ id: r.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak), saved, saveAvailable: saveAvail });
     }
 
     // Cached 2027 reading: return it even if Premium has hit today's cap.

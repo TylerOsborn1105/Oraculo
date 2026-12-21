@@ -10,15 +10,15 @@ import { AddressCard } from '@/components/AddressCard';
 import { ApiError, claimInvite, readingErrorText, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
 import { markFirstDraw } from '@/lib/firstDraw';
 import { isCrisis } from '@/lib/safety';
-import { askPermission, scheduleDaily } from '@/lib/notifications';
 import { shouldShowPaywallAfterOnboarding } from '@/lib/onboardingGate';
+import { ReminderPrompt } from '@/components/Banners';
 import { maskDate, parseBirthDate } from '@/lib/profile';
 import { useApp } from '@/lib/state';
 import { clearInvite, getInvite, track, type InviteContext } from '@/lib/track';
 import { market, type Focus, type Relationship } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
-const STEPS = ['welcome', 'age', 'name', 'birth', 'focus', 'rel', 'question', 'notif', 'shuffle', 'reading', 'daily'] as const;
+const STEPS = ['welcome', 'age', 'name', 'birth', 'focus', 'rel', 'question', 'shuffle', 'reading', 'daily'] as const;
 type Step = (typeof STEPS)[number];
 const MIN_SHUFFLE_MS = 3800;
 // Answers so far, so a reload (TikTok -> browser -> back) resumes instead of starting over.
@@ -45,6 +45,7 @@ export default function Onboarding() {
   const [dailyRate, setDailyRate] = useState<string | null>(null);
   const [dailyBusy, setDailyBusy] = useState(false);
   const [dailyFresh, setDailyFresh] = useState(false);
+  const [dailyRevealed, setDailyRevealed] = useState(false);
   // Shuffle and the reading letter load with the draw, not with the welcome screen.
   const [ShuffleCard, setShuffleCard] = useState<typeof import('@/components/Shuffle').Shuffle | null>(null);
   const [ReadingCard, setReadingCard] = useState<typeof import('@/components/ReadingView').ReadingView | null>(null);
@@ -64,11 +65,13 @@ export default function Onboarding() {
   const [hydrated, setHydrated] = useState(false);
   const resumeDraw = useRef(false);
   const resumeDaily = useRef(false);
+  const dailyStarted = useRef(false);
   useEffect(() => {
     AsyncStorage.getItem(DRAFT_KEY).then(async (raw) => {
       try {
-        const d = raw ? (JSON.parse(raw) as Draft) : null;
-        if (d && STEPS.includes(d.step)) {
+        const d = raw ? (JSON.parse(raw) as Omit<Draft, 'step'> & { step: string }) : null;
+        if (d && ((STEPS as readonly string[]).includes(d.step) || d.step === 'notif')) {
+          const step = (d.step === 'notif' ? 'question' : d.step) as Step;
           setName(d.name ?? '');
           setBirth(d.birth ?? '');
           setFocus(d.focus);
@@ -76,19 +79,19 @@ export default function Onboarding() {
           if (d.question) setQuestion(d.question);
           setDeck(d.deck ?? 'tarot');
           // The reading was already drawn. Show it again instead of spending another question.
-          if (d.step === 'daily') {
+          if (step === 'daily') {
             if (d.reading?.text && Array.isArray(d.reading.cards)) setReading(d.reading);
             setStep('daily');
             if (d.dailyDone) resumeDaily.current = true;
-          } else if (d.step === 'reading' && d.reading?.text && Array.isArray(d.reading.cards)) {
+          } else if (step === 'reading' && d.reading?.text && Array.isArray(d.reading.cards)) {
             const { ReadingView } = await import('@/components/ReadingView');
             setReadingCard(() => ReadingView);
             setReading(d.reading);
             setStep('reading');
           } else {
-            const waiting = d.step === 'shuffle' || d.step === 'reading';
+            const waiting = step === 'shuffle' || step === 'reading';
             if (waiting && (d.question ?? '').trim().length >= 8) resumeDraw.current = true;
-            setStep(waiting ? 'question' : d.step === 'welcome' && profile.ageOk ? 'name' : d.step);
+            setStep(waiting ? 'question' : step === 'welcome' && profile.ageOk ? 'name' : step);
           }
         }
       } catch { /* corrupt draft: start fresh */ }
@@ -189,7 +192,8 @@ export default function Onboarding() {
 
   // Carta do dia is free and cached: a reload after the pull returns the same card and does not spend a question.
   const drawDailyCard = async (fresh: boolean) => {
-    if (dailyBusy) return;
+    if (dailyBusy || dailyStarted.current) return;
+    dailyStarted.current = true;
     setDailyBusy(true);
     setDailyError(false);
     setDailyRate(null);
@@ -199,8 +203,10 @@ export default function Onboarding() {
       await markFirstDraw();
       if (fresh) track('daily_open', { onboarding: true, streak: d.streak });
       setDailyFresh(fresh);
+      setDailyRevealed(!fresh);
       setDailyCard(d);
     } catch (e) {
+      dailyStarted.current = false;
       setDailyError(true);
       setDailyRate(e instanceof ApiError && e.code === 'rate' ? readingErrorText(e) : null);
     } finally {
@@ -214,6 +220,13 @@ export default function Onboarding() {
     drawDailyCard(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated]);
+
+  // The daily card follows the first reading on its own, so the person does not have to hunt for a second tap.
+  useEffect(() => {
+    if (!hydrated || step !== 'daily' || dailyCard || dailyBusy || resumeDaily.current) return;
+    drawDailyCard(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, step]);
 
   // A finished reading stays on screen until she taps Continuar. Browser back must not dump her on home.
   useEffect(() => {
@@ -298,8 +311,9 @@ export default function Onboarding() {
         <Kicker>{market.persona.name}</Kicker>
         <ReadingCard reading={reading} question={question.trim()} />
         {reading.crisis || isCrisis(question) ? null : <AddressCard />}
+        {reading.crisis || isCrisis(question) ? null : <Body muted italic style={{ textAlign: 'center' }}>{s.dailyBridge}</Body>}
         <Button
-          label={s.afterReading}
+          label={reading.crisis || isCrisis(question) ? s.next : s.afterReading}
           onPress={() => (reading.crisis || isCrisis(question) ? finishOnboarding() : setStep('daily'))}
         />
       </Screen>
@@ -319,8 +333,9 @@ export default function Onboarding() {
               key={dailyCard?.id}
               card={card}
               width={150}
-              faceDown={dailyFresh}
-              autoRevealMs={dailyFresh ? 250 : undefined}
+              faceDown={dailyFresh && !dailyRevealed}
+              autoRevealMs={dailyFresh && !dailyRevealed ? 250 : undefined}
+              onRevealed={() => setDailyRevealed(true)}
               showName={false}
             />
           ) : (
@@ -339,7 +354,10 @@ export default function Onboarding() {
         {dailyError && !dailyCard ? <Text style={styles.error}>{dailyRate ?? s.dailyError}</Text> : null}
         {dailyBusy && !dailyCard ? <Text style={styles.loading}>{market.strings.home.dailyLoading}</Text> : null}
         {dailyCard ? (
-          <Button label={s.next} onPress={finishOnboarding} />
+          <>
+            {dailyRevealed ? <ReminderPrompt /> : null}
+            <Button label={s.next} onPress={finishOnboarding} />
+          </>
         ) : (
           <>
             <Button label={market.strings.home.dailyCta} onPress={() => drawDailyCard(true)} loading={dailyBusy} />
@@ -467,28 +485,9 @@ export default function Onboarding() {
             </View>
             <Button
               label={s.next}
-              onPress={() => (Platform.OS === 'web' ? drawFirstReading() : go('notif'))}
+              onPress={drawFirstReading}
               disabled={question.trim().length < 8}
             />
-          </>
-        )}
-
-        {step === 'notif' && (
-          <>
-            <Heading>{s.notifTitle}</Heading>
-            <Body>{s.notifBody}</Body>
-            <View style={styles.choices}>
-              <Button
-                label={s.notifYes}
-                onPress={async () => {
-                  const ok = await askPermission();
-                  await updateProfile({ notifications: ok });
-                  if (ok) await scheduleDaily(name.trim());
-                  drawFirstReading();
-                }}
-              />
-              <Button label={s.notifNo} variant="link" onPress={drawFirstReading} />
-            </View>
           </>
         )}
       </Screen>

@@ -2,11 +2,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { InstallBanner, NotifyCard, SeasonBanner } from '@/components/Banners';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { InstallBanner, ReminderPrompt, SeasonBanner } from '@/components/Banners';
 import { YearForecastBanner } from '@/components/YearForecastBanner';
 import { FeedbackCard } from '@/components/FeedbackCard';
-import { GiftCard, hoursToMidnight, WeekStrip } from '@/components/Ritual';
+import { DailyReturn, GiftCard, StreakSaveNote, WeekStrip } from '@/components/Ritual';
 import { SharedStreak } from '@/components/SharedStreak';
 import { ArcanaRing } from '@/components/ArcanaRing';
 import { TarotCard } from '@/components/TarotCard';
@@ -36,6 +36,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [gift, setGift] = useState<{ kind: Gift; streak: number } | null>(null);
+  const [savedStreak, setSavedStreak] = useState(false);
   const [diary, setDiary] = useState<DiaryEntry[]>([]);
   const [note, setNote] = useState<string | null>(null);
   const [nudge, setNudge] = useState(false);
@@ -183,6 +184,7 @@ export default function Home() {
       refreshArcana();
       track('daily_open', { streak: d.streak, gift: d.gift ?? undefined });
       if (d.gift) setGift({ kind: d.gift, streak: d.streak ?? 0 });
+      setSavedStreak(!!d.saved);
       const st = await refreshRitual();
       if (st) setFreeLeft(st.freeLeft);
       getDiary(14).then(setDiary);
@@ -291,7 +293,8 @@ export default function Home() {
             <Ornament width={160} />
             <Body>{daily.text}</Body>
             <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text>
-            <Text style={styles.tomorrow}>{r.tomorrow(hoursToMidnight())}</Text>
+            {savedStreak ? <StreakSaveNote saved streak={daily.streak ?? streak} /> : null}
+            <DailyReturn streak={daily.streak ?? streak} nextIn={daily.next?.in ?? ritual?.next?.in} nextKind={daily.next?.kind ?? ritual?.next?.kind} />
             <Button
               label={inv.whatsapp}
               onPress={() => {
@@ -301,7 +304,7 @@ export default function Home() {
               }}
             />
             <Button label={inv.shareDaily} variant="secondary" onPress={shareDaily} />
-            {Platform.OS === 'web' ? <NotifyCard /> : null}
+            <ReminderPrompt />
           </View>
         ) : null}
       </Frame>
@@ -329,11 +332,12 @@ export default function Home() {
           </Text>
         </View>
         <WeekStrip entries={diary} doneToday={doneToday} />
-        {streak === 0 && ritual && ritual.best > 1 && !doneToday ? (
+        {streak === 0 && ritual && ritual.best > 1 && !doneToday && !ritual.savePending ? (
           <Body muted italic>{r.broken(ritual.best)}</Body>
         ) : nextLine ? (
           <Body muted italic>{nextLine}</Body>
         ) : null}
+        <StreakSaveNote saved={savedStreak} saveAvailable={ritual?.saveAvailable} savePending={ritual?.savePending} streak={streak} />
         <Button label={r.diaryLink} variant="link" onPress={() => router.push('/diary')} />
         <SharedStreak
           shared={ritual?.shared}
@@ -415,7 +419,6 @@ const styles = StyleSheet.create({
   date: { fontFamily: fonts.bodyItalic, fontSize: 17, color: colors.inkSoft, textTransform: 'lowercase' },
   cardName: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, lineHeight: 34, textAlign: 'center' },
   rev: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
-  tomorrow: { fontFamily: fonts.caps, fontSize: 14, letterSpacing: 1.2, color: colors.oxblood, textAlign: 'center', marginTop: space(1) },
   aiNote: { fontFamily: fonts.bodyItalic, fontSize: 15, lineHeight: 21, color: colors.inkSoft, textAlign: 'center' },
   hint: { fontFamily: fonts.bodyItalic, fontSize: 15, color: colors.inkSoft, textAlign: 'center' },
   error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 15, textAlign: 'center' },

@@ -7,6 +7,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { PUSH, seasonFor, type PushCopy } from '../_shared/push.ts';
+import { eveningReminderTarget, shouldSendPairWait } from '../_shared/pushTarget.ts';
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
@@ -60,7 +61,7 @@ function pick(lines: string[], name: string | null, seed: string) {
 type Sub = { endpoint: string; user_id: string; p256dh: string; auth: string; market: string; time_zone: string; failures: number };
 type Prof = {
   user_id: string; first_name: string | null; birth_date: string | null; daily_date: string | null; streak: number | null;
-  gift_specials: number | null; created_at: string;
+  gift_specials: number | null; created_at: string; streak_save_on: string | null; streak_partner: string | null;
 };
 type Msg = { kind: string; body: string; url: string };
 
@@ -110,7 +111,7 @@ async function run() {
   const profiles = new Map<string, Prof>();
   for (let i = 0; i < users.length; i += 300) {
     const { data } = await supabase.from('profiles')
-      .select('user_id, first_name, birth_date, daily_date, streak, gift_specials, created_at').in('user_id', users.slice(i, i + 300));
+      .select('user_id, first_name, birth_date, daily_date, streak, gift_specials, created_at, streak_save_on, streak_partner').in('user_id', users.slice(i, i + 300));
     for (const p of (data ?? []) as Prof[]) profiles.set(p.user_id, p);
   }
 
@@ -127,11 +128,19 @@ async function run() {
 
   // Recent sends, for the "not too often" rules.
   const { data: recent } = await supabase.from('push_log').select('user_id, kind, local_date')
-    .in('kind', ['gift', 'winback']).gte('sent_at', new Date(now.getTime() - 14 * 86400000).toISOString());
+    .in('kind', ['gift', 'winback', 'pair_wait']).gte('sent_at', new Date(now.getTime() - 14 * 86400000).toISOString());
   const lastSent = new Map<string, string>();
   for (const r of recent ?? []) {
     const k = `${r.user_id}:${r.kind}`;
     if (!lastSent.has(k) || lastSent.get(k)! < r.local_date) lastSent.set(k, r.local_date);
+  }
+
+  const partnerIds = [...new Set([...profiles.values()].map((p) => p.streak_partner).filter((id): id is string => !!id))];
+  const partners = new Map<string, { daily_date: string | null; first_name: string | null }>();
+  for (let i = 0; i < partnerIds.length; i += 300) {
+    const { data } = await supabase.from('profiles')
+      .select('user_id, daily_date, first_name').in('user_id', partnerIds.slice(i, i + 300));
+    for (const row of data ?? []) partners.set(row.user_id, { daily_date: row.daily_date, first_name: row.first_name });
   }
 
   const jobs: { subs: Sub[]; copy: PushCopy; msg: Msg }[] = [];
@@ -164,11 +173,33 @@ async function run() {
       if (lastSeen <= addDays(date, -3) && (!last || last <= addDays(date, -14))) {
         msg = { kind: 'winback', body: pick(copy.winback, name, seed), url: '/' };
       }
-    } else if (hour === 20 && !openedToday) {
-      const streak = p?.daily_date === addDays(date, -1) ? p?.streak ?? 0 : 0;
-      msg = streak >= 2
-        ? { kind: 'evening', body: copy.streak(streak), url: '/' }
-        : { kind: 'evening', body: pick(copy.evening, name, seed), url: '/' };
+    }
+    if (!msg && p?.streak_partner && partners.has(p.streak_partner)) {
+      const partner = partners.get(p.streak_partner)!;
+      const already = lastSent.get(`${userId}:pair_wait`) === date;
+      if (shouldSendPairWait({
+        meToday: openedToday,
+        partnerToday: partner.daily_date === date,
+        hour,
+        alreadySentToday: already,
+        hasPush: true,
+      })) {
+        msg = { kind: 'pair_wait', body: copy.pairWait(partner.first_name?.split(' ')[0] ?? null), url: '/' };
+      }
+    }
+    if (!msg && hour === 20 && !openedToday && p) {
+      const evening = eveningReminderTarget({
+        dailyDate: p.daily_date,
+        streak: p.streak ?? 0,
+        lastSave: p.streak_save_on,
+      }, date);
+      if (evening.send) {
+        msg = evening.giftTomorrow
+          ? { kind: 'evening', body: copy.giftSoon, url: '/' }
+          : evening.liveStreak >= 2
+            ? { kind: 'evening', body: copy.streak(evening.liveStreak), url: '/' }
+            : { kind: 'evening', body: pick(copy.evening, name, seed), url: '/' };
+      }
     }
     if (!msg) continue;
 

@@ -6,6 +6,8 @@ export type PushCopy = {
   daily: string[];
   evening: string[];
   streak: (days: number) => string;
+  giftSoon: string;
+  pairWait: (name: string | null) => string;
   gift: string;
   invite: (name: string | null) => string;
   trial: string;
@@ -32,6 +34,8 @@ export const PUSH: Record<string, PushCopy> = {
       'Uma carta, um minuto. Ela ainda está aqui pra você.',
     ],
     streak: (n) => `Sua sequência de ${n} dias está esperando a carta de hoje. Não deixa zerar, meu bem.`,
+    giftSoon: 'A carta de hoje destrava o seu presente. Não deixa a sequência parar agora.',
+    pairWait: (n) => (n ? `${n} já virou a carta de hoje. Falta a sua para a sequência a dois continuar.` : 'Sua dupla já virou a carta de hoje. Falta a sua para a sequência continuar.'),
     gift: 'Você tem um presente guardado comigo. Vem buscar.',
     invite: (n) =>
       n ? `${n} chegou pelo seu convite! Sua leitura especial está liberada.` : 'Sua amiga chegou pelo seu convite! Sua leitura especial está liberada.',
@@ -67,6 +71,8 @@ export const PUSH: Record<string, PushCopy> = {
       'Una carta, un minutito. Todavía está aquí para ti.',
     ],
     streak: (n) => `Tu racha de ${n} días está esperando la carta de hoy. No la dejes en cero, corazón.`,
+    giftSoon: 'La carta de hoy abre tu regalito. No dejes que la racha se detenga ahora.',
+    pairWait: (n) => (n ? `${n} ya volteó la carta del día. Falta la tuya para que la racha compartida siga.` : 'Tu pareja de racha ya volteó la carta del día. Falta la tuya para que siga.'),
     gift: 'Tienes un regalito guardado conmigo. Ven por él.',
     invite: (n) =>
       n ? `¡${n} llegó con tu invitación! Tu lectura especial ya está lista.` : '¡Alguien llegó con tu invitación! Tu lectura especial ya está lista.',
