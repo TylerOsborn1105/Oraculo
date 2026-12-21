@@ -75,4 +75,36 @@ if (!reports.includes("lower(stripe_ledger.currency) = 'brl'")) fail('creator_st
 if (!reports.includes('funnel_market')) fail('funnel must expose market');
 if (!reports.includes('gross_brl')) fail('creator_stats must keep the Brazil column names');
 
+const webBilling = read('src/lib/webBilling.ts');
+if (!webBilling.includes('statusInflight')) fail('billing status calls must share one in-flight request');
+if (!webBilling.includes('STATUS_TTL_MS')) fail('billing status needs a short TTL cache');
+if (!webBilling.includes('invalidateWebStatus')) fail('purchase, confirm, and portal must invalidate the status cache');
+
+const grant = read('supabase/functions/_shared/grant.ts');
+if (!grant.includes("rpc('add_question_credits'")) fail('question credits must use an atomic increment');
+if (!grant.includes("rpc('add_gift_specials'")) fail('specials3 credits must use an atomic increment');
+if (grant.includes('bonus_questions ?? 0) + n') || grant.includes('gift_specials ?? 0) + SPECIAL_BUNDLE')) {
+  fail('grant.ts must not read-then-write credit counters');
+}
+
+const rls = read('supabase/migrations/20261221090000_credits_and_rls.sql');
+for (const table of ['profiles', 'readings', 'web_entitlements', 'web_purchases', 'events']) {
+  if (!rls.includes(table)) fail(`RLS migration must cover ${table}`);
+}
+if (!rls.includes('(select auth.uid())')) fail('RLS policies must wrap auth.uid() in a select');
+
+const pushFn = read('supabase/functions/push/index.ts');
+if (!pushFn.includes('Promise.allSettled')) fail('push sends must run with bounded concurrency');
+if (!pushFn.includes('PUSH_CONCURRENCY = 20')) fail('push concurrency must be capped at 20');
+
+if (!billing.includes('function allowedOrigin')) fail('billing must allowlist redirect origins');
+if (!billing.includes('donacida.app') || !billing.includes('donalupe.app') || !billing.includes('.vercel.app') || !billing.includes('localhost')) {
+  fail('origin allowlist must include both markets, Vercel previews, and localhost');
+}
+if (billing.includes('/^https?:\\/\\//')) fail('billing must not accept any http(s) origin');
+
+const special = read('src/app/special/[id].tsx');
+if (!special.includes('Redirect href="/"')) fail('an unknown special id must redirect home');
+if (special.includes('if (!sp) return null')) fail('an unknown special id must not hang on a blank screen');
+
 console.log('qa-fixes-test: ok');

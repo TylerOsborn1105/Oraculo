@@ -62,33 +62,21 @@ export async function grantCheckout(db: SupabaseClient, s: PaidSession): Promise
   }
   const credits = QUESTION_CREDITS[plan];
   if (credits) await addQuestionCredits(db, userId, credits, s.metadata?.market);
-  if (plan === 'specials3') {
-    const { data: prof } = await db.from('profiles').select('gift_specials').eq('user_id', userId).maybeSingle();
-    if (prof) {
-      await db.from('profiles').update({ gift_specials: (prof.gift_specials ?? 0) + SPECIAL_BUNDLE }).eq('user_id', userId);
-    } else {
-      const market = s.metadata.market === 'es-MX' ? 'es-MX' : 'pt-BR';
-      const { error } = await db.from('profiles').insert({ user_id: userId, market, gift_specials: SPECIAL_BUNDLE });
-      if (error) {
-        const { data: again } = await db.from('profiles').select('gift_specials').eq('user_id', userId).maybeSingle();
-        await db.from('profiles').update({ gift_specials: (again?.gift_specials ?? 0) + SPECIAL_BUNDLE }).eq('user_id', userId);
-      }
-    }
-  }
+  if (plan === 'specials3') await addGiftSpecials(db, userId, SPECIAL_BUNDLE, s.metadata?.market);
   return true;
 }
 
-/** Adds question credits. Inserts the profile if the buyer has none yet, then retries the update if that insert lost a race. */
+/** Adds question credits with one atomic increment, including the first-profile insert. */
 async function addQuestionCredits(db: SupabaseClient, userId: string, n: number, market?: string | null) {
-  const { data: prof } = await db.from('profiles').select('bonus_questions').eq('user_id', userId).maybeSingle();
-  if (prof) {
-    await db.from('profiles').update({ bonus_questions: (prof.bonus_questions ?? 0) + n }).eq('user_id', userId);
-    return;
-  }
-  const rowMarket = market === 'es-MX' ? 'es-MX' : 'pt-BR';
-  const { error } = await db.from('profiles').insert({ user_id: userId, market: rowMarket, bonus_questions: n });
-  if (error) {
-    const { data: again } = await db.from('profiles').select('bonus_questions').eq('user_id', userId).maybeSingle();
-    await db.from('profiles').update({ bonus_questions: (again?.bonus_questions ?? 0) + n }).eq('user_id', userId);
-  }
+  const { error } = await db.rpc('add_question_credits', {
+    p_user_id: userId, p_n: n, p_market: market === 'es-MX' ? 'es-MX' : 'pt-BR',
+  });
+  if (error) console.error('add_question_credits failed', error.message);
+}
+
+async function addGiftSpecials(db: SupabaseClient, userId: string, n: number, market?: string | null) {
+  const { error } = await db.rpc('add_gift_specials', {
+    p_user_id: userId, p_n: n, p_market: market === 'es-MX' ? 'es-MX' : 'pt-BR',
+  });
+  if (error) console.error('add_gift_specials failed', error.message);
 }

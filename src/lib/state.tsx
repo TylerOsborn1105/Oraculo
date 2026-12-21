@@ -89,6 +89,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           await redeemPendingTransfer().catch(() => false); // arrived via "open in browser" with her code
           refreshPush().catch(() => {});
           await initPurchases();
+          // initPurchases is native-only; refreshPremium is the one billing status read on boot.
+          // getWebStatus coalesces any overlapping callers onto that same in-flight request.
           await refreshPremium();
         };
         if (!p.onboarded) {
