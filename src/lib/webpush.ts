@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { market } from '@/markets';
 import { isIOS, isStandalone } from './pwa';
+import { askedToday, localDayKey } from './reminderAsk';
 import { ensureUser, supabase } from './supabase';
 import { track } from './track';
 
@@ -90,11 +91,11 @@ export async function refreshPush() {
 }
 
 const ASKED_KEY = 'push_asked_at';
-/** Whether to show our own "shall I remind you?" card (not more than every 4 days after a "not now"). */
+
 export async function shouldAsk(): Promise<boolean> {
   const v = await AsyncStorage.getItem(ASKED_KEY).catch(() => null);
-  return !v || Date.now() - Number(v) > 4 * 86400000;
+  return !askedToday(v);
 }
 export async function snoozeAsk() {
-  await AsyncStorage.setItem(ASKED_KEY, String(Date.now())).catch(() => {});
+  await AsyncStorage.setItem(ASKED_KEY, localDayKey()).catch(() => {});
 }

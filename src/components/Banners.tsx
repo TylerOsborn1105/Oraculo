@@ -2,10 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { cardByKey } from '@/decks';
 import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
 import { enablePush, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
+import { askPermission, scheduleDaily } from '@/lib/notifications';
+import { useApp } from '@/lib/state';
 import { creatorRef, track } from '@/lib/track';
 import { getTransferCode } from '@/lib/webBilling';
 import { market } from '@/markets';
@@ -225,17 +227,18 @@ export function NotifyCard() {
   useEffect(() => {
     Promise.all([pushState(), shouldAsk()]).then(([st, ok]) => {
       setState(st);
-      // iPhone without the app on the home screen: the install card at the top of home already covers it,
-      // so a second "put it on your screen" card here would only repeat it.
-      setAsk(ok && st === 'off');
+      // iPhone Safari cannot subscribe until the site is on the home screen. Show the short guide
+      // here instead of staying silent. A "not now" hides it for the rest of the day.
+      setAsk(ok && (st === 'off' || st === 'install-first'));
     });
   }, []);
 
   if (done) return <Body muted italic style={{ textAlign: 'center' }}>{done}</Body>;
   if (!ask || !state) return null;
 
+  const installFirst = state === 'install-first';
   const yes = async () => {
-    if (state === 'install-first') return setSheet(true);
+    if (installFirst) return setSheet(true);
     const st = await enablePush('daily');
     setState(st);
     if (st === 'on') setDone(t.enabled);
@@ -245,17 +248,59 @@ export function NotifyCard() {
 
   return (
     <View style={styles.notify}>
-      <Text style={styles.installTitle}>{t.askTitle}</Text>
-      <Text style={styles.installBody}>{state === 'install-first' ? t.iosFirst : t.askBody}</Text>
+      <Text style={styles.installTitle}>{installFirst ? t.iosGuideTitle : t.afterDailyTitle}</Text>
+      <Text style={styles.installBody}>{installFirst ? t.iosGuideBody : t.afterDailyBody}</Text>
       <View style={{ flexDirection: 'row', gap: space(3), alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
-          <Button label={state === 'install-first' ? market.strings.install.now : t.yes} onPress={yes} />
+          <Button label={installFirst ? market.strings.install.now : t.yes} onPress={yes} />
         </View>
         <Pressable hitSlop={10} onPress={() => { snoozeAsk(); setAsk(false); }}>
           <Text style={styles.later}>{t.later}</Text>
         </Pressable>
       </View>
       <InstallSheet mode={mode ?? 'ios'} visible={sheet} onClose={() => setSheet(false)} />
+    </View>
+  );
+}
+
+/** After the daily card, on the web or in the native app. A dismissal lasts the rest of the local day. */
+export function ReminderPrompt() {
+  const t = market.strings.push;
+  const { profile, updateProfile } = useApp();
+  const [ask, setAsk] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    shouldAsk().then((ok) => setAsk(ok && !profile.notifications));
+  }, [profile.notifications]);
+
+  if (Platform.OS === 'web') return <NotifyCard />;
+  if (done) return <Body muted italic style={{ textAlign: 'center' }}>{done}</Body>;
+  if (!ask) return null;
+
+  return (
+    <View style={styles.notify}>
+      <Text style={styles.installTitle}>{t.afterDailyTitle}</Text>
+      <Text style={styles.installBody}>{t.afterDailyBody}</Text>
+      <View style={{ flexDirection: 'row', gap: space(3), alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Button
+            label={t.yes}
+            onPress={async () => {
+              const ok = await askPermission();
+              await updateProfile({ notifications: ok });
+              if (ok) await scheduleDaily(profile.name);
+              else await snoozeAsk();
+              setDone(ok ? t.enabled : t.denied);
+              setAsk(false);
+            }}
+          />
+        </View>
+        <Pressable hitSlop={10} onPress={() => { snoozeAsk(); setAsk(false); }}>
+          <Text style={styles.later}>{t.later}</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }

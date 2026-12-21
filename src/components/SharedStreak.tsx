@@ -37,12 +37,18 @@ export function SharedStreak({
   const lit = !!shared && (shared.streak > 0 || shared.partnerToday || shared.meToday);
   const line = !shared
     ? s.body
+    : shared.saved ? s.saved
     : shared.nudge ? s.nudge(nameStart)
     : shared.waiting ? s.waiting(name)
     : shared.both ? s.both
     : shared.broken ? s.broken
     : shared.streak > 0 ? s.idle
     : s.body;
+  const saveLine = !shared || shared.streak < 2 ? null
+    : shared.saved ? s.savedBody
+    : shared.savePending || shared.saveAvailable ? s.saveReady
+    : shared.saveAvailable === false ? s.saveUsed
+    : null;
   const count = shared && shared.streak > 0 ? shared.streak : 0;
 
   return (
@@ -55,6 +61,7 @@ export function SharedStreak({
             <Text style={styles.title}>{shared ? s.paired(name) : s.title}</Text>
           )}
           <Text style={styles.line}>{line}</Text>
+          {saveLine ? <Text style={styles.line}>{saveLine}</Text> : null}
         </View>
       </View>
       {!shared ? (

@@ -67,6 +67,34 @@ export function hoursToMidnight() {
   return Math.ceil((mid.getTime() - now.getTime()) / 3600000);
 }
 
+/** Teaser for tomorrow plus how close the next streak gift is. Replaces the countdown footer. */
+export function DailyReturn({ streak, nextIn, nextKind }: { streak: number; nextIn?: number | null; nextKind?: 'question' | 'special' | null }) {
+  const r = market.strings.ritual;
+  const gift = nextKind ? r.giftNames[nextKind] : null;
+  const progress = gift && nextIn ? r.giftProgress(streak, nextIn, gift) : streak > 0 && streak < 3 ? r.day3Soon : null;
+  return (
+    <View style={{ gap: space(2) }}>
+      <Text style={styles.teaser}>{r.teaser}</Text>
+      {progress ? <Text style={styles.progress}>{progress}</Text> : null}
+    </View>
+  );
+}
+
+export function StreakSaveNote({ saved, saveAvailable, savePending, streak }: { saved?: boolean; saveAvailable?: boolean; savePending?: boolean; streak: number }) {
+  const r = market.strings.ritual;
+  if (saved) {
+    return (
+      <View style={{ gap: 2 }}>
+        <Text style={styles.savedTitle}>{r.savedTitle}</Text>
+        <Text style={styles.progress}>{r.savedBody}</Text>
+      </View>
+    );
+  }
+  if (streak >= 2 && (savePending || saveAvailable)) return <Text style={styles.progress}>{r.saveReady}</Text>;
+  if (streak >= 2 && saveAvailable === false) return <Text style={styles.progress}>{r.saveUsed}</Text>;
+  return null;
+}
+
 const styles = StyleSheet.create({
   week: { flexDirection: 'row', justifyContent: 'space-between' },
   slot: {
@@ -78,4 +106,7 @@ const styles = StyleSheet.create({
   dayLetter: { fontFamily: fonts.caps, fontSize: 13, color: colors.inkSoft, letterSpacing: 1 },
   giftTitle: { fontFamily: fonts.display, fontSize: 26, color: colors.ink, textAlign: 'center' },
   giftBody: { fontFamily: fonts.bodyItalic, fontSize: 18, color: colors.inkSoft, textAlign: 'center', lineHeight: 25 },
+  teaser: { fontFamily: fonts.bodyItalic, fontSize: 18, lineHeight: 25, color: colors.ink, textAlign: 'center' },
+  progress: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.inkSoft, textAlign: 'center' },
+  savedTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.oxblood, textAlign: 'center' },
 });

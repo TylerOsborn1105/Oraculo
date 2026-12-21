@@ -33,6 +33,9 @@ if (!broken.broken || broken.streak !== 0 || broken.write) fail('a missed day br
 const restart = nextShared({ ...base, meToday: true, partnerToday: true, storedStreak: 4, lastDate: '2026-12-10' });
 if (!restart.write || restart.streak !== 1 || restart.broken) fail('both drawing after a break starts at 1');
 
+const grace = nextShared({ ...base, meToday: true, partnerToday: true, storedStreak: 4, lastDate: '2026-12-11', lastSave: null });
+if (!grace.write || !grace.saved || grace.streak !== 5) fail('one missed shared day is saved');
+
 const track = readFileSync('src/lib/track.ts', 'utf8');
 if (!track.includes("q.get('par')") || !track.includes('PAIR_KEY')) fail('pair links must be captured');
 const parBlock = track.slice(track.indexOf('const par'), track.indexOf("const i = q.get('i')"));
