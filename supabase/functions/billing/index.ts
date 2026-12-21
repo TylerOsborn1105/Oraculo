@@ -77,6 +77,26 @@ const MX_SUB_PRODUCTS: Partial<Record<Plan, string>> = {
   yearly_offer: 'prod_VmlIgOwpSzRTUu',
 };
 const TRIAL_DAYS = 3;
+const FALLBACK_ORIGIN: Record<string, string> = { 'pt-BR': 'https://donacida.app', 'es-MX': 'https://donalupe.app' };
+
+/** Checkout and portal redirects may only return to our own sites, previews, or local dev. */
+function allowedOrigin(raw: string, market: string): string {
+  try {
+    const u = new URL(raw);
+    const host = u.hostname.toLowerCase();
+    const local = host === 'localhost' || host === '127.0.0.1';
+    const allowed = host === 'donacida.app' || host === 'www.donacida.app'
+      || host === 'donalupe.app' || host === 'www.donalupe.app'
+      || host.endsWith('.vercel.app')
+      || local;
+    if (allowed && (u.protocol === 'https:' || (u.protocol === 'http:' && local))) {
+      return `${u.protocol}//${u.host}`;
+    }
+  } catch {
+    /* fall through to the market site */
+  }
+  return FALLBACK_ORIGIN[market] ?? FALLBACK_ORIGIN['pt-BR'];
+}
 // Pix only exists for BRL; other markets get cards.
 const methodsFor = (currency: string) => (currency === 'brl' ? ['pix', 'card'] : ['card']);
 const OFFER_PLANS: Plan[] = ['yearly_offer', 'pass_year_offer'];
@@ -144,14 +164,22 @@ Deno.serve(async (req) => {
 
     // Stripe customer portal: cancel, change card, see invoices.
     if (body.action === 'portal') {
-      const origin = req.headers.get('origin') ?? '';
-      if (!/^https?:\/\//.test(origin)) return json({ error: 'bad_origin' }, 400);
+      const origin = allowedOrigin(req.headers.get('origin') ?? '', market);
       const { data: ent } = await supabase.from('web_entitlements').select('stripe_customer').eq('user_id', user.id).maybeSingle();
       if (!ent?.stripe_customer) return json({ error: 'no_customer' }, 404);
       const path = (body.path ?? '/').startsWith('/') ? body.path ?? '/' : '/';
-      const portal = await stripe<{ url: string }>('POST', 'billing_portal/sessions', {
-        customer: ent.stripe_customer, return_url: `${origin}${path}`, locale: market === 'pt-BR' ? 'pt-BR' : 'es-419',
-      });
+      // Brazil keeps the account default portal, origin return URL, and pt-BR locale.
+      // Mexico uses the Doña Lupe portal configuration and always returns to donalupe.app.
+      const portalParams: Record<string, string> = {
+        customer: ent.stripe_customer,
+        return_url: `${origin}${path}`,
+        locale: market === 'pt-BR' ? 'pt-BR' : 'es-419',
+      };
+      if (market === 'es-MX') {
+        portalParams.configuration = Deno.env.get('STRIPE_PORTAL_CONFIG_MX') || 'bpc_1UozNnCNMzZaNdJnlZF1MGD8';
+        portalParams.return_url = 'https://donalupe.app/';
+      }
+      const portal = await stripe<{ url: string }>('POST', 'billing_portal/sessions', portalParams);
       return json({ url: portal.url });
     }
 
@@ -163,9 +191,8 @@ Deno.serve(async (req) => {
         const blocked = await offerBlocked(user.id);
         if (blocked !== false) return json({ error: 'offer_used' }, 409);
       }
-      // Only redirect back to the site that called us.
-      const origin = req.headers.get('origin') ?? '';
-      if (!/^https?:\/\//.test(origin)) return json({ error: 'bad_origin' }, 400);
+      // Only redirect back to our own sites, Vercel previews, or local dev.
+      const origin = allowedOrigin(req.headers.get('origin') ?? '', market);
       const path = (body.path ?? '/').startsWith('/') ? body.path ?? '/' : '/';
       const sep = path.includes('?') ? '&' : '?';
       const isSub = plan === 'monthly' || plan === 'yearly' || plan === 'yearly_offer';

@@ -1,5 +1,5 @@
 import { market } from '@/markets';
-import { formatMoney, getWebPlans, getWebStatus, startCheckout } from './webBilling';
+import { formatMoney, getWebPlans, getWebStatus, invalidateWebStatus, startCheckout } from './webBilling';
 
 export const ENTITLEMENT = 'premium';
 
@@ -55,5 +55,6 @@ export async function buySpecialBundle(returnPath?: string): Promise<boolean> {
 }
 
 export async function restore(): Promise<boolean> {
+  invalidateWebStatus();
   return !!(await getWebStatus())?.premium;
 }

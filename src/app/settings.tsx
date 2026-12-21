@@ -13,7 +13,7 @@ import { TransferCode } from '@/components/TransferCode';
 import { promptInstall } from '@/lib/pwa';
 import { disablePush, enablePush, pushState, type PushState } from '@/lib/webpush';
 import { redeemPremiumCode } from '@/lib/premiumComp';
-import { openBillingPortal } from '@/lib/webBilling';
+import { invalidateWebStatus, openBillingPortal } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
@@ -43,6 +43,7 @@ export default function Settings() {
       setCompMsg(result.message);
       if (result.ok) {
         setCompCode('');
+        invalidateWebStatus();
         await refreshPremium();
       }
     } catch {

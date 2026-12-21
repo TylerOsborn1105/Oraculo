@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { REVENUECAT_ANDROID_KEY } from './config';
 import { ensureUser } from './supabase';
-import { formatMoney, getWebPlans, getWebStatus, startCheckout } from './webBilling';
+import { formatMoney, getWebPlans, getWebStatus, invalidateWebStatus, startCheckout } from './webBilling';
 import { market } from '@/markets';
 
 const WEB = Platform.OS === 'web';
@@ -174,5 +174,6 @@ export async function restore(): Promise<boolean> {
       }
     }
   }
+  invalidateWebStatus();
   return !!(await getWebStatus())?.premium;
 }

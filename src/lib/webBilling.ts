@@ -68,6 +68,7 @@ export async function welcomeOfferOpen(): Promise<boolean | null> {
 export async function startCheckout(plan: WebPlan, path: string, specialId?: string): Promise<true | false | 'offer_used'> {
   try {
     track('checkout_start', { plan, specialId });
+    invalidateWebStatus();
     const { url } = await call<{ url: string }>({ action: 'checkout', plan, specialId, path });
     if (url && typeof window !== 'undefined') {
       window.location.href = url;
@@ -83,6 +84,7 @@ export async function confirmCheckout(sessionId: string): Promise<(WebStatus & {
   try {
     const r = await call<WebStatus & { ok?: boolean; plan?: string }>({ action: 'confirm', sessionId });
     clearCheckoutParams();
+    invalidateWebStatus();
     if (r?.ok) {
       track('purchase', { plan: r.plan, via: 'stripe' });
       // A buyer is the most motivated person to keep the app: bring the home-screen banner back.
@@ -90,16 +92,35 @@ export async function confirmCheckout(sessionId: string): Promise<(WebStatus & {
     }
     return r;
   } catch {
+    invalidateWebStatus();
     return null;
   }
 }
 
+const STATUS_TTL_MS = 20_000;
+let statusCache: { at: number; value: WebStatus } | null = null;
+let statusInflight: Promise<WebStatus | null> | null = null;
+
+/** Drop the short status cache after a purchase, confirm, portal return, or transfer. */
+export function invalidateWebStatus() {
+  statusCache = null;
+}
+
 export async function getWebStatus(): Promise<WebStatus | null> {
-  try {
-    return await call<WebStatus>({ action: 'status' });
-  } catch {
-    return null;
-  }
+  if (statusCache && Date.now() - statusCache.at < STATUS_TTL_MS) return statusCache.value;
+  if (statusInflight) return statusInflight;
+  statusInflight = (async () => {
+    try {
+      const value = await call<WebStatus>({ action: 'status' });
+      statusCache = { at: Date.now(), value };
+      return value;
+    } catch {
+      return null;
+    } finally {
+      statusInflight = null;
+    }
+  })();
+  return statusInflight;
 }
 
 /** Removes ?checkout=…&session_id=… from the address bar so a refresh doesn't re-confirm. */
@@ -114,6 +135,7 @@ export function clearCheckoutParams() {
 /** Opens Stripe's customer portal (cancel, change card, invoices). Returns false if there's nothing to manage. */
 export async function openBillingPortal(): Promise<boolean> {
   try {
+    invalidateWebStatus();
     const { url } = await call<{ url?: string }>({ action: 'portal', path: '/settings' });
     if (url && typeof window !== 'undefined') {
       window.location.href = url;
@@ -140,7 +162,10 @@ export async function getTransferCode(): Promise<string | null> {
 export async function redeemTransfer(code: string): Promise<{ ok: boolean; premium?: boolean; error?: string }> {
   try {
     const r = await call<WebStatus & { ok: boolean }>({ action: 'transfer_redeem', code });
-    if (r.ok) track('transfer_redeemed', { premium: r.premium });
+    if (r.ok) {
+      invalidateWebStatus();
+      track('transfer_redeemed', { premium: r.premium });
+    }
     return { ok: !!r.ok, premium: r.premium };
   } catch (e) {
     return { ok: false, error: await errorCode(e) };

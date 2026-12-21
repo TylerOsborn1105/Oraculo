@@ -45,4 +45,12 @@ if (reading.includes("kind: 'year'")) {
 const home = readFileSync('src/app/index.tsx', 'utf8');
 if (!home.includes('YearForecastBanner')) fail('home must show the 2027 banner');
 
+const banner = readFileSync('src/components/YearForecastBanner.tsx', 'utf8');
+if (!banner.includes('yearForecastPath')) fail('the 2027 banner must use the market path');
+if (!readFileSync('src/lib/yearForecast.ts', 'utf8').includes("'/prediccion-2027'")) fail('es-MX must expose /prediccion-2027');
+if (!readFileSync('src/app/prediccion-2027.tsx', 'utf8').includes('previsao-2027')) fail('Spanish route must reuse the 2027 screen');
+if (!reading.includes('readings_one_year_forecast') && !reading.includes('existingYear')) {
+  fail('parallel 2027 draws must return the reading that already exists');
+}
+
 console.log('year forecast ok');

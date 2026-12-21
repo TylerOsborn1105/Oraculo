@@ -6,9 +6,11 @@ import { QUESTION_CREDITS, SPECIAL_BUNDLE, type Plan } from './grant.ts';
 export const RATE_LIMIT_ERROR = 'rate';
 
 const APP_SALT = 'oraculo-reading-ip-v1';
-const BURST_PER_MIN = Number(Deno.env.get('READING_IP_BURST_PER_MIN') ?? '12');
-const PER_HOUR = Number(Deno.env.get('READING_IP_PER_HOUR') ?? '40');
-const PER_DAY = Number(Deno.env.get('READING_IP_PER_DAY') ?? '120');
+// Defaults are sized for carrier CGNAT (many Mexican phones share one public IP).
+// READING_IP_* env vars still override these numbers.
+const BURST_PER_MIN = Number(Deno.env.get('READING_IP_BURST_PER_MIN') ?? '60');
+const PER_HOUR = Number(Deno.env.get('READING_IP_PER_HOUR') ?? '400');
+const PER_DAY = Number(Deno.env.get('READING_IP_PER_DAY') ?? '2000');
 
 const QUESTION_PACKS: Plan[] = ['reading1', 'readings3', 'questions3'];
 const IPV4 = /^(?:\d{1,3}\.){3}\d{1,3}$/;
@@ -72,9 +74,9 @@ function envLimit(n: number, fallback: number): number {
 
 export function readingRateLimits() {
   return {
-    burst: envLimit(BURST_PER_MIN, 12),
-    hour: envLimit(PER_HOUR, 40),
-    day: envLimit(PER_DAY, 120),
+    burst: envLimit(BURST_PER_MIN, 60),
+    hour: envLimit(PER_HOUR, 400),
+    day: envLimit(PER_DAY, 2000),
   };
 }
 
@@ -101,30 +103,42 @@ export function specialsPackCredits(plans: string[]): number {
 
 export type RateHit = { retryAfter: number };
 
-/** null = allow (including fail-open). A hit means this IP is over the free cap. */
-export async function checkReadingIpRate(
+export type RateCheck = { hit: RateHit | null; counted: boolean };
+
+/** counted is true only when the RPC actually incremented this IP. Fail-open never counts. */
+export async function checkReadingIpRateDetailed(
   req: Request,
   rpc: RateRpc,
-): Promise<RateHit | null> {
+): Promise<RateCheck> {
   try {
     const ip = clientIp(req);
     if (!ip) {
       console.warn('reading ip rate: missing client IP, allowing');
-      return null;
+      return { hit: null, counted: false };
     }
     const ipHash = await hashIp(ip);
     const { data, error } = await rpc(ipHash, readingRateLimits());
     if (error) {
       console.warn('reading ip rate: rpc failed, allowing', error.message ?? error);
-      return null;
+      return { hit: null, counted: false };
     }
-    const row = data as { allowed?: boolean; retry_after?: number } | null;
-    if (row && row.allowed === false) return { retryAfter: Math.max(1, Number(row.retry_after) || 60) };
-    return null;
+    const row = data as { allowed?: boolean; retry_after?: number; skipped?: boolean } | null;
+    if (row && row.allowed === false) {
+      return { hit: { retryAfter: Math.max(1, Number(row.retry_after) || 60) }, counted: false };
+    }
+    return { hit: null, counted: row?.allowed === true && row.skipped !== true };
   } catch (e) {
     console.warn('reading ip rate: unexpected error, allowing', e);
-    return null;
+    return { hit: null, counted: false };
   }
+}
+
+/** null = allow (including fail-open). A hit means this IP is over the free cap. */
+export async function checkReadingIpRate(
+  req: Request,
+  rpc: RateRpc,
+): Promise<RateHit | null> {
+  return (await checkReadingIpRateDetailed(req, rpc)).hit;
 }
 
 export function readingIpRateRpc(db: SupabaseClient): RateRpc {
@@ -137,4 +151,17 @@ export function readingIpRateRpc(db: SupabaseClient): RateRpc {
     });
     return { data, error };
   };
+}
+
+/** Undo one counted hit after a failed AI call. Fail open: a refund error never blocks the reply. */
+export async function refundReadingIpRate(req: Request, db: SupabaseClient): Promise<void> {
+  try {
+    const ip = clientIp(req);
+    if (!ip) return;
+    const ipHash = await hashIp(ip);
+    const { error } = await db.rpc('refund_reading_ip_rate', { p_ip_hash: ipHash });
+    if (error) console.warn('reading ip rate: refund failed', error.message ?? error);
+  } catch (e) {
+    console.warn('reading ip rate: refund failed', e);
+  }
 }

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ReadingView } from '@/components/ReadingView';
@@ -55,7 +55,13 @@ export default function SpecialScreen() {
       .finally(() => setLoading(false));
   }, [sp, returning, sessionId, refreshRitual]);
 
-  if (!sp) return null;
+  if (!sp) {
+    return (
+      <Screen>
+        <Redirect href="/" />
+      </Screen>
+    );
+  }
   const thumb = cardByKey(sp.cardKey);
   const run = () => requestReading({ kind: 'special', specialId: sp.id, question: context.trim() || undefined });
 

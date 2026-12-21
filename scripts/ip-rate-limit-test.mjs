@@ -44,6 +44,8 @@ if (!markets.includes("rateLimit: 'Van muchas lecturas seguidas por aquí, coraz
 }
 
 if (!reading.includes('checkReadingIpRate')) fail('reading function must call the IP rate limiter');
+if (!reading.includes('refundReadingIpRate')) fail('a failed AI call must refund the IP hit');
+if (!reading.includes('AbortSignal.timeout')) fail('Anthropic fetch must time out');
 if (!reading.includes("error: 'rate'") && !reading.includes('RATE_LIMIT_ERROR')) fail('reading function must return error rate');
 if (!reading.includes('m.rateLimit')) fail('429 body must use the market rateLimit sentence');
 if (!reading.includes('paidUserBypassesIpRateLimit')) fail('paid users must skip the IP cap');

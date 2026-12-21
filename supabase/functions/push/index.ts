@@ -64,19 +64,28 @@ type Prof = {
 };
 type Msg = { kind: string; body: string; url: string };
 
+const PUSH_CONCURRENCY = 20;
+
+async function sendOne(s: Sub, payload: string): Promise<boolean> {
+  try {
+    await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 6 * 3600 });
+    if (s.failures) await supabase.from('push_subscriptions').update({ failures: 0 }).eq('endpoint', s.endpoint);
+    return true;
+  } catch (e) {
+    const code = (e as { statusCode?: number }).statusCode;
+    if (code === 404 || code === 410) await supabase.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
+    else await supabase.from('push_subscriptions').update({ failures: s.failures + 1 }).eq('endpoint', s.endpoint);
+    return false;
+  }
+}
+
 async function sendTo(subs: Sub[], copy: PushCopy, msg: Msg) {
   const payload = JSON.stringify({ title: copy.title, body: msg.body, url: msg.url, tag: msg.kind });
   let ok = 0;
-  for (const s of subs) {
-    try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 6 * 3600 });
-      ok++;
-      if (s.failures) await supabase.from('push_subscriptions').update({ failures: 0 }).eq('endpoint', s.endpoint);
-    } catch (e) {
-      const code = (e as { statusCode?: number }).statusCode;
-      if (code === 404 || code === 410) await supabase.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
-      else await supabase.from('push_subscriptions').update({ failures: s.failures + 1 }).eq('endpoint', s.endpoint);
-    }
+  for (let i = 0; i < subs.length; i += PUSH_CONCURRENCY) {
+    const chunk = subs.slice(i, i + PUSH_CONCURRENCY);
+    const results = await Promise.allSettled(chunk.map((s) => sendOne(s, payload)));
+    for (const r of results) if (r.status === 'fulfilled' && r.value) ok++;
   }
   return ok;
 }
@@ -125,7 +134,7 @@ async function run() {
     if (!lastSent.has(k) || lastSent.get(k)! < r.local_date) lastSent.set(k, r.local_date);
   }
 
-  let sent = 0;
+  const jobs: { subs: Sub[]; copy: PushCopy; msg: Msg }[] = [];
   for (const [userId, userSubs] of byUser) {
     const sub = userSubs[userSubs.length - 1];
     const copy = PUSH[sub.market] ?? PUSH['pt-BR'];
@@ -166,7 +175,14 @@ async function run() {
     // Claim the slot first: the unique index makes overlapping runs harmless.
     const { error } = await supabase.from('push_log').insert({ user_id: userId, kind: msg.kind, local_date: date });
     if (error) continue;
-    sent += await sendTo(userSubs, copy, msg);
+    jobs.push({ subs: userSubs, copy, msg });
+  }
+
+  let sent = 0;
+  for (let i = 0; i < jobs.length; i += PUSH_CONCURRENCY) {
+    const chunk = jobs.slice(i, i + PUSH_CONCURRENCY);
+    const results = await Promise.allSettled(chunk.map((job) => sendTo(job.subs, job.copy, job.msg)));
+    for (const r of results) if (r.status === 'fulfilled') sent += r.value;
   }
   return { users: users.length, sent };
 }
