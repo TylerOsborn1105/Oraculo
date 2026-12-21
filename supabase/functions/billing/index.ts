@@ -149,9 +149,18 @@ Deno.serve(async (req) => {
       const { data: ent } = await supabase.from('web_entitlements').select('stripe_customer').eq('user_id', user.id).maybeSingle();
       if (!ent?.stripe_customer) return json({ error: 'no_customer' }, 404);
       const path = (body.path ?? '/').startsWith('/') ? body.path ?? '/' : '/';
-      const portal = await stripe<{ url: string }>('POST', 'billing_portal/sessions', {
-        customer: ent.stripe_customer, return_url: `${origin}${path}`, locale: market === 'pt-BR' ? 'pt-BR' : 'es-419',
-      });
+      // Brazil keeps the account default portal, origin return URL, and pt-BR locale.
+      // Mexico uses the Doña Lupe portal configuration and always returns to donalupe.app.
+      const portalParams: Record<string, string> = {
+        customer: ent.stripe_customer,
+        return_url: `${origin}${path}`,
+        locale: market === 'pt-BR' ? 'pt-BR' : 'es-419',
+      };
+      if (market === 'es-MX') {
+        portalParams.configuration = Deno.env.get('STRIPE_PORTAL_CONFIG_MX') || 'bpc_1UozNnCNMzZaNdJnlZF1MGD8';
+        portalParams.return_url = 'https://donalupe.app/';
+      }
+      const portal = await stripe<{ url: string }>('POST', 'billing_portal/sessions', portalParams);
       return json({ url: portal.url });
     }
 

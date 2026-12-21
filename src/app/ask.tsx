@@ -32,6 +32,7 @@ export default function Ask() {
   const [plans, setPlans] = useState<WebPlans | null>(null);
   const [paying, setPaying] = useState(false);
   const autoran = useRef(false);
+  const inflight = useRef(false);
 
   useEffect(() => {
     if (Platform.OS === 'web') getWebPlans().then(setPlans);
@@ -60,6 +61,8 @@ export default function Ask() {
   }, [reading, question, deck]);
 
   const run = useCallback(async (text: string, d: DeckId) => {
+    if (inflight.current) return;
+    inflight.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -93,6 +96,7 @@ export default function Ask() {
       } else if (code === 'too_short') setError(s.tooShort);
       else setError(readingErrorText(e));
     } finally {
+      inflight.current = false;
       setLoading(false);
     }
   }, [setFreeLeft, s.tooShort]);
@@ -130,6 +134,7 @@ export default function Ask() {
   }, [returning, params.session_id, params.q, params.deck, refreshRitual, run]);
 
   const submit = () => {
+    if (inflight.current || loading) return;
     if (question.trim().length < 8) return setError(s.tooShort);
     if (!premium && freeLeft <= 0 && !isCrisis(question)) {
       track('ask_limit');

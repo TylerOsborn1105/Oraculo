@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
@@ -19,6 +19,7 @@ export default function YearForecastScreen() {
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
   const [revealed, setRevealed] = useState(false);
+  const drawing = useRef(false);
 
   useEffect(() => {
     let cancel = false;
@@ -43,6 +44,8 @@ export default function YearForecastScreen() {
   }, []);
 
   const draw = async () => {
+    if (drawing.current || loading) return;
+    drawing.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -54,6 +57,7 @@ export default function YearForecastScreen() {
     } catch (e) {
       setError(readingErrorText(e));
     } finally {
+      drawing.current = false;
       setLoading(false);
     }
   };

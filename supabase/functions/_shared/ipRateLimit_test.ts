@@ -1,10 +1,12 @@
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import {
   checkReadingIpRate,
+  checkReadingIpRateDetailed,
   clientIp,
   hashIp,
   paidUserBypassesIpRateLimit,
   questionPackCredits,
+  readingRateLimits,
   specialsPackCredits,
   type PaidAccess,
 } from './ipRateLimit.ts';
@@ -128,4 +130,25 @@ Deno.test('allowed RPC lets the reading proceed', async () => {
     return { data: { allowed: true }, error: null };
   });
   assertEquals(hit, null);
+});
+
+Deno.test('defaults are loosened for carrier CGNAT and still env-overridable', () => {
+  const limits = readingRateLimits();
+  assertEquals(limits.burst >= 60, true);
+  assertEquals(limits.hour >= 400, true);
+  assertEquals(limits.day >= 2000, true);
+});
+
+Deno.test('a successful allow is counted so a later AI failure can refund it', async () => {
+  const rate = await checkReadingIpRateDetailed(req({ 'cf-connecting-ip': '203.0.113.10' }), async () => {
+    return { data: { allowed: true }, error: null };
+  });
+  assertEquals(rate, { hit: null, counted: true });
+});
+
+Deno.test('fail-open is not counted', async () => {
+  const rate = await checkReadingIpRateDetailed(req({}), async () => {
+    return { data: { allowed: true }, error: null };
+  });
+  assertEquals(rate, { hit: null, counted: false });
 });

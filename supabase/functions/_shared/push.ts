@@ -74,7 +74,7 @@ export const PUSH: Record<string, PushCopy> = {
     winback: ['Hace unos días que no te veo… de todos modos te saqué una carta.', 'Te extrañé, {name}. Tu carta de hoy está apartada.'],
     birthday: (n) => (n ? `¡Feliz cumpleaños, ${n}! ¿Vemos qué te dicen las cartas para tu nuevo año?` : '¡Feliz cumpleaños! ¿Vemos qué te dicen las cartas para tu nuevo año?'),
     seasons: {
-      virada: { body: 'Ya viene el Año Nuevo. ¿Quieres tu Predicción para 2027?', url: '/previsao-2027' },
+      virada: { body: 'Ya viene el Año Nuevo. ¿Quieres tu Predicción para 2027?', url: '/prediccion-2027' },
       sanvalentin: { body: 'Ya viene el Día del Amor y la Amistad. ¿Y ustedes dos, qué? Haz la Lectura de Pareja.', url: '/special/casal' },
       madres: { body: 'Ya viene el Día de las Madres. Hoy quien te cuida soy yo: una lectura solo tuya.', url: '/ask' },
     },

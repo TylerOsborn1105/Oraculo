@@ -10,6 +10,11 @@ export function yearForecastSeasonOpen(now = new Date()): boolean {
 export const YEAR_FORECAST_ID = 'previsao2027';
 export const YEAR_FORECAST_CACHE_KEY = 'year_forecast_2027_v1';
 
+/** Brazil keeps /previsao-2027. Mexico's public path is Spanish; the Portuguese path still opens the same screen. */
+export function yearForecastPath(marketId: string): '/previsao-2027' | '/prediccion-2027' {
+  return marketId === 'es-MX' ? '/prediccion-2027' : '/previsao-2027';
+}
+
 /** One or two warm sentences for the share card, never cut mid-thought. */
 export function yearBlessing(text: string, fallback: string): string {
   const paras = text.split(/\n+/).map((p) => p.trim()).filter((p) => p.length > 20);

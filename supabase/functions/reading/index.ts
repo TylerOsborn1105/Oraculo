@@ -5,11 +5,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { CARD_NAMES } from '../_shared/cardNames.ts';
 import { DECKS } from '../_shared/decks.ts';
 import {
-  checkReadingIpRate,
+  checkReadingIpRateDetailed,
   paidUserBypassesIpRateLimit,
   questionPackCredits,
   RATE_LIMIT_ERROR,
   readingIpRateRpc,
+  refundReadingIpRate,
   specialsPackCredits,
 } from '../_shared/ipRateLimit.ts';
 import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
@@ -47,14 +48,11 @@ async function ensureInviteCode(userId: string, current: string | null | undefin
 /** Called after an invited person's first reading: reward the inviter once. */
 async function rewardInviter(profile: { user_id: string; invited_by?: string | null; invite_rewarded_at?: string | null }) {
   if (!profile.invited_by || profile.invite_rewarded_at) return;
-  await supabase.from('profiles').update({ invite_rewarded_at: new Date().toISOString() }).eq('user_id', profile.user_id);
-  const since = new Date(Date.now() - 30 * 86400000).toISOString();
-  const { count } = await supabase.from('profiles').select('user_id', { count: 'exact', head: true })
-    .eq('invited_by', profile.invited_by).gte('invite_rewarded_at', since);
-  if ((count ?? 0) > INVITE_REWARDS_PER_30_DAYS) return;
-  const { data: inviter } = await supabase.from('profiles').select('gift_specials').eq('user_id', profile.invited_by).maybeSingle();
-  if (!inviter) return;
-  await supabase.from('profiles').update({ gift_specials: (inviter.gift_specials ?? 0) + 1 }).eq('user_id', profile.invited_by);
+  await supabase.rpc('reward_inviter_once', {
+    p_invitee: profile.user_id,
+    p_inviter: profile.invited_by,
+    p_cap: INVITE_REWARDS_PER_30_DAYS,
+  });
 }
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -98,7 +96,7 @@ async function enforceFreeIpRate(
   profile: { bonus_questions?: number | null; gift_specials?: number | null },
   market: ServerMarket,
   ent?: Entitlements,
-): Promise<Response | null> {
+): Promise<{ limited: Response | null; counted: boolean }> {
   try {
     const accessEnt = ent ?? await entitlements(userId);
     if (!accessEnt.premium) {
@@ -106,7 +104,7 @@ async function enforceFreeIpRate(
         .eq('user_id', userId).in('plan', ['reading1', 'readings3', 'questions3', 'specials3']);
       if (packErr) {
         console.warn('reading ip rate: purchase lookup failed, allowing', packErr.message);
-        return null;
+        return { limited: null, counted: false };
       }
       const plans = (packs ?? []).map((row) => row.plan as string);
       const paid = paidUserBypassesIpRateLimit({
@@ -117,15 +115,16 @@ async function enforceFreeIpRate(
         boughtQuestionPack: questionPackCredits(plans) > 0,
         boughtSpecialsPack: specialsPackCredits(plans) > 0,
       });
-      if (paid) return null;
+      if (paid) return { limited: null, counted: false };
     } else {
-      return null;
+      return { limited: null, counted: false };
     }
-    const limited = await checkReadingIpRate(req, readingIpRateRpc(supabase));
-    return limited ? rateLimited(market, limited.retryAfter) : null;
+    const rate = await checkReadingIpRateDetailed(req, readingIpRateRpc(supabase));
+    if (rate.hit) return { limited: rateLimited(market, rate.hit.retryAfter), counted: false };
+    return { limited: null, counted: rate.counted };
   } catch (e) {
     console.warn('reading ip rate: access check failed, allowing', e);
-    return null;
+    return { limited: null, counted: false };
   }
 }
 
@@ -314,6 +313,8 @@ const GENDERED_SRC = (
     L + '(?:hacer|hacerlo|hacerla|hagas|cargarlo|cargarla) (?:con todo )?(?:todo )?(?:sol[oa])(?! (?:mirando|viendo|pensando|buscando|esperando|lo|la|los|las|si|cuando|que|necesitas|necesita|tienes|quieres|puedes|debes|vas|hay|con(?! todo\\b))\\b)' + END,
     // "salir bien librada/o"
     L + '(?:salir|sales|salgas|saldrás|saliste) (?:bien )?librad[oa]s?' + END,
+    // Gendered Mexican pet names. Neutral and unspecified readers must never hear these.
+    L + 'mij[oa]s?' + END,
   ].join('|'));
 const GENDERED_ABOUT_USER = new RegExp(GENDERED_SRC, 'iu');
 const GENDERED_ALL = new RegExp(GENDERED_SRC, 'giu');
@@ -399,9 +400,13 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
       },
       // Thinking off: readings are short creative text, and thinking would eat the token budget.
       body: payload,
+      signal: AbortSignal.timeout(45_000),
     });
     } catch (e) {
       logAiCall(log, rewrite, false, undefined, 0, undefined, rewriteAttempt);
+      if (e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
+        throw new BusyError(0);
+      }
       throw e;
     }
     if (!BUSY_STATUSES.has(res.status)) break;
@@ -530,7 +535,7 @@ function personal(p: Profile, marketId = 'pt-BR'): string {
   const bits: string[] = [];
   if (p.address_pref === 'f') bits.push('Grammatical gender: the person asked to be spoken to in the FEMININE. Use feminine adjectives, participles and pet names about them (querida, sozinha / querida, sola).');
   else if (p.address_pref === 'm') bits.push('Grammatical gender: the person asked to be spoken to in the MASCULINE. Use masculine adjectives, participles and pet names about them (querido, sozinho / querido, solo).');
-  else bits.push('Grammatical gender: UNKNOWN. Never use a gendered adjective, participle or noun about the person, and never fall back on the masculine as a default. If their own question uses a gendered word about themselves (sozinha, cansada, sola), do not repeat it: name the feeling with a noun or a verb instead (solidão, cansaço, "sentir solidão", "esperar tanto pesa"). Rephrase with "você" / "tú" constructions.');
+  else bits.push('Grammatical gender: UNKNOWN. Never use a gendered adjective, participle or noun about the person, and never fall back on the masculine as a default. If their own question uses a gendered word about themselves (sozinha, cansada, sola), do not repeat it: name the feeling with a noun or a verb instead (solidão, cansaço, "sentir solidão", "esperar tanto pesa"). Rephrase with "você" / "tú" constructions. Never say "mija" or "mijo".');
   if (p.first_name) bits.push(`Their name is ${p.first_name}; use it once, naturally.`);
   const sign = sunSign(p.birth_date ?? null, marketId);
   if (sign && marketId === 'es-MX') bits.push(`Sun sign: ${sign}. If you mention it, use exactly this Spanish name, at most once, and never in the opening sentence.`);
@@ -594,9 +599,8 @@ Deno.serve(async (req) => {
     if ((done ?? 0) > 0) return json({ ok: false });
     const { data: inviter } = await supabase.from('profiles').select('user_id, first_name').eq('invite_code', code).maybeSingle();
     if (!inviter || inviter.user_id === user.id) return json({ ok: false });
-    await supabase.from('profiles').update({
-      invited_by: inviter.user_id, bonus_questions: (profile.bonus_questions ?? 0) + 1,
-    }).eq('user_id', user.id);
+    const { data: claimed } = await supabase.rpc('claim_invite_bonus', { p_user_id: user.id, p_inviter: inviter.user_id });
+    if (!(claimed as { ok?: boolean } | null)?.ok) return json({ ok: false });
     return json({ ok: true, inviterName: inviter.first_name ?? null });
   }
 
@@ -658,6 +662,29 @@ Deno.serve(async (req) => {
     });
   }
 
+  let ipCounted = false;
+  let askCredit: { usedBonus: boolean } | null = null;
+  let giftHeld = false;
+  let dailyClaimed = false;
+  const refundHeld = async () => {
+    if (askCredit) {
+      await supabase.rpc('refund_ask_credit', { p_user_id: user.id, p_used_bonus: askCredit.usedBonus });
+      askCredit = null;
+    }
+    if (giftHeld) {
+      await supabase.rpc('refund_gift_special', { p_user_id: user.id });
+      giftHeld = false;
+    }
+    if (dailyClaimed) {
+      await supabase.rpc('release_daily_claim', { p_user_id: user.id, p_today: today });
+      dailyClaimed = false;
+    }
+    if (ipCounted) {
+      await refundReadingIpRate(req, supabase);
+      ipCounted = false;
+    }
+  };
+
   try {
     // ---------- Daily card: free, one per day, cached ----------
     if (body.kind === 'daily') {
@@ -668,8 +695,34 @@ Deno.serve(async (req) => {
           return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: liveStreak, gift: null, next: nextGift(liveStreak) });
         }
       }
-      const limited = await enforceFreeIpRate(req, user.id, profile, m);
-      if (limited) return limited;
+      const { data: claim } = await supabase.rpc('claim_daily_draw', { p_user_id: user.id, p_today: today });
+      const claimRow = claim as { status?: string; reading_id?: string; streak?: number; prev_daily_date?: string | null } | null;
+      if (claimRow?.status === 'cached' && claimRow.reading_id) {
+        const { data: r } = await supabase.from('readings').select('*').eq('id', claimRow.reading_id).single();
+        if (r) {
+          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true); } catch { /* the card still opens */ }
+          return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: claimRow.streak ?? liveStreak, gift: null, next: nextGift(claimRow.streak ?? liveStreak) });
+        }
+      }
+      if (claimRow?.status === 'busy') {
+        for (let i = 0; i < 8; i++) {
+          await sleep(400);
+          const { data: again } = await supabase.from('profiles').select('daily_date, daily_reading_id, streak').eq('user_id', user.id).maybeSingle();
+          if (again?.daily_date === today && again.daily_reading_id) {
+            const { data: r } = await supabase.from('readings').select('*').eq('id', again.daily_reading_id).single();
+            if (r) return json({ id: r.id, cards: r.cards, positions: [m.dailyPosition], text: r.text, streak: again.streak ?? liveStreak, gift: null, next: nextGift(again.streak ?? liveStreak) });
+          }
+        }
+        return json({ error: 'busy', message: m.busy }, 503);
+      }
+      if (claimRow?.status !== 'claimed') return json({ error: 'generic' }, 500);
+      dailyClaimed = true;
+      const rate = await enforceFreeIpRate(req, user.id, profile, m);
+      if (rate.limited) {
+        await refundHeld();
+        return rate.limited;
+      }
+      ipCounted = rate.counted;
       const cards = draw('tarot', 1);
       const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
         "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400,
@@ -678,16 +731,25 @@ Deno.serve(async (req) => {
         .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
       if (insErr || !r?.id) {
         console.error('reading insert failed', insErr);
+        await refundHeld();
         return json({ error: 'generic' }, 500);
       }
-      const streak = profile.daily_date === yesterday ? (profile.streak ?? 0) + 1 : 1;
+      const prevDate = claimRow.prev_daily_date ?? profile.daily_date;
+      const streak = prevDate === yesterday ? (claimRow.streak ?? profile.streak ?? 0) + 1 : 1;
       const gift = giftFor(streak);
-      await supabase.from('profiles').update({
-        daily_date: today, daily_reading_id: r.id, streak,
-        best_streak: Math.max(streak, profile.best_streak ?? 0),
-        bonus_questions: (profile.bonus_questions ?? 0) + (gift === 'question' ? 1 : 0),
-        gift_specials: (profile.gift_specials ?? 0) + (gift === 'special' ? 1 : 0),
-      }).eq('user_id', user.id);
+      const { data: fin } = await supabase.rpc('finalize_daily_draw', {
+        p_user_id: user.id, p_today: today, p_reading_id: r.id, p_streak: streak, p_gift: gift,
+      });
+      dailyClaimed = false;
+      ipCounted = false;
+      const keptId = (fin as { kept?: string } | null)?.kept ?? r.id;
+      if (keptId !== r.id) {
+        const { data: kept } = await supabase.from('readings').select('*').eq('id', keptId).single();
+        if (kept) {
+          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true); } catch { /* the card still opens */ }
+          return json({ id: kept.id, cards: kept.cards, positions: [m.dailyPosition], text: kept.text, streak: (fin as { streak?: number }).streak ?? streak, gift: null, next: nextGift((fin as { streak?: number }).streak ?? streak) });
+        }
+      }
       try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true); } catch { /* the card still opens */ }
       return json({ id: r.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak) });
     }
@@ -714,8 +776,9 @@ Deno.serve(async (req) => {
     if (body.kind === 'year') {
       const specialId = 'previsao2027';
       const positions = m.yearPositions;
-      const limited = await enforceFreeIpRate(req, user.id, profile, m, ent);
-      if (limited) return limited;
+      const rate = await enforceFreeIpRate(req, user.id, profile, m, ent);
+      if (rate.limited) return rate.limited;
+      ipCounted = rate.counted;
       const cards = draw('tarot', 3);
       const text = await askClaude(m, who, DECK_LABEL.tarot, positions, cards,
         'This is a New Year 2027 reading with three positions: love in 2027, money and work in 2027, and the energy / card of the year. Read every position in order. Close with one or two short warm sentences of blessing for 2027 that the person can share. 220-300 words.',
@@ -725,9 +788,18 @@ Deno.serve(async (req) => {
         .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: specialId, paid: false, deck: 'tarot', cards, text })
         .select('id').single();
       if (insErr || !r?.id) {
+        const { data: existingYear } = await supabase.from('readings').select('id, cards, text')
+          .eq('user_id', user.id).eq('kind', 'special').eq('special_id', specialId)
+          .order('created_at', { ascending: true }).limit(1).maybeSingle();
+        if (existingYear) {
+          ipCounted = false;
+          return json({ id: existingYear.id, cards: existingYear.cards, positions, text: existingYear.text });
+        }
         console.error('reading insert failed', insErr);
+        await refundHeld();
         return json({ error: 'generic' }, 500);
       }
+      ipCounted = false;
       return json({ id: r.id, cards, positions, text });
     }
 
@@ -736,12 +808,23 @@ Deno.serve(async (req) => {
       const deck: Deck = body.deck === 'cigano' ? 'cigano' : 'tarot';
       const question = (body.question ?? '').trim().slice(0, 300);
       if (question.length < 8) return json({ error: 'too_short' }, 400);
-      const bonus = profile.bonus_questions ?? 0;
-      const useBonus = !ent.premium && profile.free_questions_used >= FREE_QUESTIONS;
-      if (useBonus && bonus <= 0) return json({ error: 'limit' }, 402);
+      if (!ent.premium) {
+        const { data: spent, error: spendErr } = await supabase.rpc('consume_ask_credit', {
+          p_user_id: user.id, p_free_limit: FREE_QUESTIONS,
+        });
+        const row = spent as { ok?: boolean; used_bonus?: boolean; free_questions_used?: number; bonus_questions?: number } | null;
+        if (spendErr || !row?.ok) return json({ error: 'limit' }, 402);
+        askCredit = { usedBonus: !!row.used_bonus };
+        profile.free_questions_used = row.free_questions_used ?? profile.free_questions_used;
+        profile.bonus_questions = row.bonus_questions ?? profile.bonus_questions;
+      }
 
-      const limited = await enforceFreeIpRate(req, user.id, profile, m, ent);
-      if (limited) return limited;
+      const rate = await enforceFreeIpRate(req, user.id, profile, m, ent);
+      if (rate.limited) {
+        await refundHeld();
+        return rate.limited;
+      }
+      ipCounted = rate.counted;
 
       const positions = m.positions[deck];
       const cards = draw(deck, 3);
@@ -754,16 +837,15 @@ Deno.serve(async (req) => {
         .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
       if (insErr || !r?.id) {
         console.error('reading insert failed', insErr);
+        await refundHeld();
         return json({ error: 'generic' }, 500);
       }
-      if (!ent.premium) {
-        const upd = useBonus ? { bonus_questions: bonus - 1 } : { free_questions_used: profile.free_questions_used + 1 };
-        await supabase.from('profiles').update(upd).eq('user_id', user.id);
-      }
+      askCredit = null;
+      ipCounted = false;
       await rewardInviter(profile);
       return json({
         id: r.id, cards, positions, text,
-        freeLeft: ent.premium ? null : useBonus ? freeLeftOf(profile.free_questions_used, bonus - 1) : freeLeftOf(profile.free_questions_used + 1, bonus),
+        freeLeft: ent.premium ? null : freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
       });
     }
 
@@ -778,13 +860,19 @@ Deno.serve(async (req) => {
         const owned = (ent.purchases[sp.productId] ?? 0) + (ent.webSpecials[body.specialId!] ?? 0);
         if ((count ?? 0) >= owned) {
           // A streak gift covers one special reading of the person's choice.
-          if ((profile.gift_specials ?? 0) <= 0) return json({ error: 'not_purchased' }, 402);
-          // The gift is spent only once the reading exists (below), so a busy AI never costs the person one.
+          const { data: giftRow } = await supabase.rpc('consume_gift_special', { p_user_id: user.id });
+          if (!(giftRow as { ok?: boolean } | null)?.ok) return json({ error: 'not_purchased' }, 402);
+          // Held now so two taps cannot spend the same gift; refunded below if the AI call fails.
           gifted = true;
+          giftHeld = true;
         }
       }
-      const limited = await enforceFreeIpRate(req, user.id, profile, m, ent);
-      if (limited) return limited;
+      const rate = await enforceFreeIpRate(req, user.id, profile, m, ent);
+      if (rate.limited) {
+        await refundHeld();
+        return rate.limited;
+      }
+      ipCounted = rate.counted;
       const question = (body.question ?? '').trim().slice(0, 300);
       const cards = draw(sp.deck, sp.positions.length);
       const month = new Intl.DateTimeFormat('en', { timeZone: m.timeZone, month: 'long', year: 'numeric' }).format(new Date());
@@ -792,16 +880,23 @@ Deno.serve(async (req) => {
         `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
         1800,
         { userId: user.id, market: marketId, kind: 'special' });
-      if (gifted) await supabase.from('profiles').update({ gift_specials: profile.gift_specials - 1 }).eq('user_id', user.id);
-      const { data: r } = await supabase.from('readings')
+      const { data: r, error: insErr } = await supabase.from('readings')
         .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium && !gifted, deck: sp.deck, question: question || null, cards, text })
         .select('id').single();
-      return json({ id: r!.id, cards, positions: sp.positions, text });
+      if (insErr || !r?.id) {
+        console.error('reading insert failed', insErr);
+        await refundHeld();
+        return json({ error: 'generic' }, 500);
+      }
+      giftHeld = false;
+      ipCounted = false;
+      return json({ id: r.id, cards, positions: sp.positions, text });
     }
 
     return json({ error: 'bad_request' }, 400);
   } catch (e) {
     console.error(e);
+    await refundHeld();
     if (e instanceof BusyError) return json({ error: 'busy', message: m.busy }, 503);
     return json({ error: 'generic' }, 500);
   }

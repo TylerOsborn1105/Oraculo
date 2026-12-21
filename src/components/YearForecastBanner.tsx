@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Frame, Heading, Kicker } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { track } from '@/lib/track';
-import { yearForecastSeasonOpen } from '@/lib/yearForecast';
+import { yearForecastPath, yearForecastSeasonOpen } from '@/lib/yearForecast';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 
@@ -21,7 +21,7 @@ export function YearForecastBanner() {
       accessibilityLabel={s.title}
       onPress={() => {
         track('season_tap', { id: 'previsao2027' });
-        router.push('/previsao-2027');
+        router.push(yearForecastPath(market.id));
       }}
       style={({ pressed }) => [pressed && { opacity: 0.88 }]}
     >
