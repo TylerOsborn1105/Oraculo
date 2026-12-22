@@ -102,6 +102,10 @@ function assertDistOffline() {
     console.error('dist sw.js is missing the network-first offline fallback');
     process.exit(1);
   }
+  if (!sw.includes("CACHE_PREFIX + 'v2'")) {
+    console.error('dist sw.js must use the refreshed offline cache name');
+    process.exit(1);
+  }
   const distPortrait = readFileSync(portraitPath);
   const expectedPortrait = readFileSync(join(mx ? overlay : pub, 'boot-portrait.webp'));
   if (!distPortrait.equals(expectedPortrait)) {

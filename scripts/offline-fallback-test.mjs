@@ -25,6 +25,9 @@ function assertOfflinePage(html, label, expected) {
   if (!html.includes('#F3EBDD') || !html.includes('#7E2A26')) fail(`${label} offline page must keep the paper and oxblood palette`);
   if (!html.includes('Palatino') || !html.includes('Georgia')) fail(`${label} offline page must fall back to system serif fonts`);
   if (!html.includes('src="/boot-portrait.webp"')) fail(`${label} offline page must use the market portrait`);
+  if (!html.includes('margin: 0 auto 10px') || !html.includes('margin: 18px auto 0')) {
+    fail(`${label} offline kicker and footnote must stay horizontally centered`);
+  }
   if (!html.includes("location.reload()")) fail(`${label} offline page must reload on retry`);
   if (!html.includes("addEventListener('online'")) fail(`${label} offline page must reload when the connection returns`);
   if (html.includes('mija') || html.includes('mijo')) fail(`${label} offline page must not use mija/mijo`);
@@ -38,7 +41,9 @@ function assertServiceWorker(sw, label, expected) {
   if (!sw.includes('cache.addAll(PRECACHE)')) fail(`${label} SW must precache on install`);
   if (!sw.includes('self.skipWaiting()')) fail(`${label} SW must skipWaiting on install`);
   if (!sw.includes('self.clients.claim()')) fail(`${label} SW must claim clients on activate`);
+  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v2'")) fail(`${label} SW must bump the offline cache so installed clients refresh`);
   if (!sw.includes('key.startsWith(CACHE_PREFIX)')) fail(`${label} SW must clean old offline caches on activate`);
+  if (sw.includes("CACHE_PREFIX + 'v1'")) fail(`${label} SW must not keep the previous offline cache name`);
   if (!sw.includes("request.mode === 'navigate'")) fail(`${label} SW must treat navigations separately`);
   if (!sw.includes('fetch(request).catch(() => caches.match(OFFLINE_URL))')) {
     fail(`${label} SW must stay network-first for navigations`);
