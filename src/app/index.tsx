@@ -172,7 +172,13 @@ export default function Home() {
     setError(null);
     try {
       const firstEver = diary.length === 0 && (ritual?.best ?? 0) < 1 && (ritual?.streak ?? 0) < 1 && !ritual?.doneToday;
-      const d = await requestReading({ kind: 'daily' });
+      const d = await requestReading({ kind: 'daily' }, {
+        onMeta: (partial) => {
+          setDaily({ ...partial, text: partial.text || '' });
+          setLoading(false);
+        },
+        onText: (text) => setDaily((prev) => (prev ? { ...prev, text } : prev)),
+      });
       setDaily(d);
       clearTonight();
       if (firstEver) {
@@ -189,6 +195,7 @@ export default function Home() {
       if (st) setFreeLeft(st.freeLeft);
       getDiary(14).then(setDiary);
     } catch (e) {
+      setDaily(null);
       setError(readingErrorText(e));
     } finally {
       setLoading(false);
@@ -269,7 +276,7 @@ export default function Home() {
           <Kicker>{s.dailyKicker}</Kicker>
           {daily ? (
             // A fresh draw flips by itself: one tap on the button is the whole ritual.
-            <TarotCard key={daily.id} card={daily.cards[0]} width={150} faceDown={!revealed} autoRevealMs={revealed ? undefined : 250} onRevealed={() => setRevealed(true)} showName={false} />
+            <TarotCard key={daily.cards[0].key} card={daily.cards[0]} width={150} faceDown={!revealed} autoRevealMs={revealed ? undefined : 250} onRevealed={() => setRevealed(true)} showName={false} />
           ) : (
             <TarotCard key="placeholder" width={150} faceDown onPress={loading ? undefined : drawDaily} />
           )}
@@ -288,23 +295,27 @@ export default function Home() {
             </View>
           )}
         </View>
-        {daily && revealed ? (
+        {daily && (revealed || daily.text) ? (
           <View style={{ marginTop: space(4), gap: space(3) }}>
             <Ornament width={160} />
-            <Body>{daily.text}</Body>
-            <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text>
-            {savedStreak ? <StreakSaveNote saved streak={daily.streak ?? streak} /> : null}
-            <DailyReturn streak={daily.streak ?? streak} nextIn={daily.next?.in ?? ritual?.next?.in} nextKind={daily.next?.kind ?? ritual?.next?.kind} />
-            <Button
-              label={inv.whatsapp}
-              onPress={() => {
-                if (!daily) return;
-                const url = inviteUrl(ritual?.inviteCode, { name: profile.name });
-                shareWhatsApp(`${market.deckNames[daily.cards[0].key]} · ${s.dailyKicker}\n\n${inv.shareText}`, url, 'daily');
-              }}
-            />
-            <Button label={inv.shareDaily} variant="secondary" onPress={shareDaily} />
-            <ReminderPrompt />
+            {daily.text ? <Body>{daily.text}</Body> : <Body muted italic>{s.dailyLoading}</Body>}
+            {daily.text && daily.id !== 'streaming' ? <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text> : null}
+            {daily.id !== 'streaming' && savedStreak ? <StreakSaveNote saved streak={daily.streak ?? streak} /> : null}
+            {daily.id !== 'streaming' ? <DailyReturn streak={daily.streak ?? streak} nextIn={daily.next?.in ?? ritual?.next?.in} nextKind={daily.next?.kind ?? ritual?.next?.kind} /> : null}
+            {daily.id !== 'streaming' ? (
+              <>
+                <Button
+                  label={inv.whatsapp}
+                  onPress={() => {
+                    if (!daily) return;
+                    const url = inviteUrl(ritual?.inviteCode, { name: profile.name });
+                    shareWhatsApp(`${market.deckNames[daily.cards[0].key]} · ${s.dailyKicker}\n\n${inv.shareText}`, url, 'daily');
+                  }}
+                />
+                <Button label={inv.shareDaily} variant="secondary" onPress={shareDaily} />
+                <ReminderPrompt />
+              </>
+            ) : null}
           </View>
         ) : null}
       </Frame>

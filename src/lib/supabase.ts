@@ -62,6 +62,12 @@ export const supabase = {
   },
 };
 
+/** Access token for a raw fetch (SSE). Falls back to the publishable key the same way FunctionsClient does. */
+export async function getAccessToken(): Promise<string> {
+  const { data } = await auth.getSession();
+  return data.session?.access_token ?? SUPABASE_KEY;
+}
+
 /** Every install gets an anonymous account — no sign-up screen, no email. */
 let pending: Promise<string> | null = null;
 

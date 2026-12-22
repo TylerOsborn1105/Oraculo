@@ -45,7 +45,13 @@ export default function SpecialScreen() {
     if (!sp || !returning || !sessionId) return;
     confirmCheckout(sessionId)
       .then(() => refreshRitual())
-      .then(() => requestReading({ kind: 'special', specialId: sp.id }))
+      .then(() => requestReading({ kind: 'special', specialId: sp.id }, {
+        onMeta: (partial) => {
+          setReading({ ...partial, text: partial.text || '' });
+          setLoading(false);
+        },
+        onText: (text) => setReading((prev) => (prev ? { ...prev, text } : prev)),
+      }))
       .then((r) => {
         setReading(r);
         track('reading', { kind: 'special', id: sp.id, paid: true });
@@ -63,7 +69,13 @@ export default function SpecialScreen() {
     );
   }
   const thumb = cardByKey(sp.cardKey);
-  const run = () => requestReading({ kind: 'special', specialId: sp.id, question: context.trim() || undefined });
+  const run = () => requestReading({ kind: 'special', specialId: sp.id, question: context.trim() || undefined }, {
+    onMeta: (partial) => {
+      setReading({ ...partial, text: partial.text || '' });
+      setLoading(false);
+    },
+    onText: (text) => setReading((prev) => (prev ? { ...prev, text } : prev)),
+  });
 
   const draw = async () => {
     try {
@@ -127,7 +139,7 @@ export default function SpecialScreen() {
   return (
     <Screen scroll={!loading}>
       <Stack.Screen options={{ title: '' }} />
-      {loading ? (
+      {loading && !reading ? (
         <Shuffle lines={market.strings.onboarding.shuffling} />
       ) : reading ? (
         <ReadingView

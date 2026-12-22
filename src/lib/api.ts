@@ -2,7 +2,8 @@ import { market } from '@/markets';
 import type { DeckId, DrawnCard } from '@/decks';
 import { ARCANA_COUNT, isMajorKey, majorsIn } from './arcana';
 import { noteFeedbackReading } from './feedback';
-import { clearCachedUser, ensureUser, supabase } from './supabase';
+import { SUPABASE_KEY, SUPABASE_URL } from './config';
+import { clearCachedUser, ensureUser, getAccessToken, supabase } from './supabase';
 
 export type Reading = {
   id: string;
@@ -86,11 +87,91 @@ type Body =
   | { kind: 'special'; specialId: string; question?: string }
   | { kind: 'year' };
 
-export async function requestReading(body: Body): Promise<Reading> {
-  await ensureUser();
+export type ReadingHooks = {
+  onMeta?: (partial: Reading) => void;
+  onText?: (text: string) => void;
+};
+
+const STREAM_KINDS = new Set(['daily', 'ask', 'special', 'year']);
+
+function asReading(data: unknown): Reading {
+  return data as Reading;
+}
+
+async function parseJsonReading(res: Response): Promise<Reading> {
+  let payload: { error?: unknown } & Partial<Reading> = {};
+  try {
+    payload = await res.json();
+  } catch {
+    throw new ApiError(asApiError(undefined, res.status));
+  }
+  if (!res.ok) throw new ApiError(asApiError(payload?.error, res.status));
+  return asReading(payload);
+}
+
+async function readSseReading(res: Response, hooks?: ReadingHooks): Promise<Reading> {
+  const apply = (event: string, data: Record<string, unknown>, acc: { reading: Reading | null; text: string }) => {
+    if (event === 'meta') {
+      acc.reading = {
+        id: typeof data.id === 'string' ? data.id : 'streaming',
+        cards: (data.cards as Reading['cards']) ?? [],
+        positions: (data.positions as string[]) ?? [],
+        text: acc.text,
+      };
+      hooks?.onMeta?.(acc.reading);
+    } else if (event === 'delta' && typeof data.text === 'string') {
+      acc.text = data.text;
+      if (acc.reading) acc.reading = { ...acc.reading, text: acc.text };
+      hooks?.onText?.(acc.text);
+    } else if (event === 'replace' && typeof data.text === 'string') {
+      acc.text = data.text;
+      if (acc.reading) acc.reading = { ...acc.reading, text: acc.text };
+      hooks?.onText?.(acc.text);
+    } else if (event === 'done') {
+      acc.reading = asReading(data);
+      acc.text = acc.reading.text ?? acc.text;
+    } else if (event === 'error') {
+      throw new ApiError(asApiError(data.error, res.status));
+    }
+  };
+
+  const acc = { reading: null as Reading | null, text: '' };
+  const consume = (block: string) => {
+    let event = 'message';
+    const dataLines: string[] = [];
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+    }
+    if (!dataLines.length) return;
+    apply(event, JSON.parse(dataLines.join('')) as Record<string, unknown>, acc);
+  };
+
+  const reader = res.body?.getReader?.();
+  if (reader) {
+    const decoder = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split('\n\n');
+      buf = parts.pop() ?? '';
+      for (const part of parts) consume(part);
+    }
+    buf += decoder.decode();
+    if (buf.trim()) consume(buf);
+  } else {
+    const raw = await res.text();
+    for (const part of raw.split('\n\n')) if (part.trim()) consume(part);
+  }
+  if (!acc.reading?.id || acc.reading.id === 'streaming') throw new ApiError('generic');
+  return acc.reading;
+}
+
+async function invokeReading(body: Body): Promise<Reading> {
   const { data, error } = await supabase.functions.invoke('reading', { body: { ...body, market: market.id } });
   if (error) {
-    // FunctionsHttpError carries the response; read our { error } code from it.
     const ctx = (error as { context?: Response }).context;
     let code: ApiErrorCode = 'generic';
     if (ctx && typeof ctx.json === 'function') {
@@ -105,7 +186,36 @@ export async function requestReading(body: Body): Promise<Reading> {
     }
     throw new ApiError(code);
   }
-  const reading = data as Reading;
+  return asReading(data);
+}
+
+export async function requestReading(body: Body, hooks?: ReadingHooks): Promise<Reading> {
+  await ensureUser();
+  const wantsStream = STREAM_KINDS.has(body.kind);
+  let reading: Reading;
+  if (wantsStream) {
+    try {
+      const token = await getAccessToken();
+      const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/reading`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          apikey: SUPABASE_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ ...body, market: market.id, stream: true }),
+      });
+      const ct = res.headers.get('content-type') ?? '';
+      // Rollout race: an older function still answers JSON even when stream was asked.
+      if (!res.ok || !ct.includes('text/event-stream')) reading = await parseJsonReading(res);
+      else reading = await readSseReading(res, hooks);
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
+      reading = await invokeReading(body);
+    }
+  } else {
+    reading = await invokeReading(body);
+  }
   if ((body.kind === 'daily' || body.kind === 'ask' || body.kind === 'special' || body.kind === 'year') && reading?.id) {
     void noteFeedbackReading(reading.id);
   }

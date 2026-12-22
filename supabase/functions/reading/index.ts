@@ -14,6 +14,7 @@ import {
   specialsPackCredits,
 } from '../_shared/ipRateLimit.ts';
 import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
+import { genderUnknown, systemBlocks } from '../_shared/prompt.ts';
 import { nextShared, type SharedSnap } from '../_shared/sharedStreak.ts';
 import { applyPersonalDraw, giftForDay, livePersonalStreak, nextGiftAfter, saveAvailable, shiftDate } from '../_shared/streakSave.ts';
 import { secret, webStatus } from '../_shared/web.ts';
@@ -65,6 +66,39 @@ const CORS = {
 
 function json(body: unknown, status = 200, extra?: Record<string, string>) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json', ...extra } });
+}
+
+const SSE_HEADERS = {
+  ...CORS,
+  'Content-Type': 'text/event-stream; charset=utf-8',
+  'Cache-Control': 'no-cache, no-transform',
+  Connection: 'keep-alive',
+};
+
+function sseEncode(event: string, data: unknown) {
+  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
+/** Stream a live reading. Persistence and refunds stay inside `run`. */
+function sseResponse(run: (send: (event: string, data: unknown) => void) => Promise<void>) {
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (event: string, data: unknown) => {
+        controller.enqueue(encoder.encode(sseEncode(event, data)));
+      };
+      try {
+        await run(send);
+      } catch (e) {
+        console.error('reading stream', e);
+        const busy = e instanceof Error && e.name === 'BusyError';
+        send('error', { error: busy ? 'busy' : 'generic' });
+      } finally {
+        controller.close();
+      }
+    },
+  });
+  return new Response(stream, { headers: SSE_HEADERS });
 }
 
 function rateLimited(m: ServerMarket, retryAfter: number) {
@@ -125,6 +159,33 @@ async function enforceFreeIpRate(
     return { limited: null, counted: rate.counted };
   } catch (e) {
     console.warn('reading ip rate: access check failed, allowing', e);
+    return { limited: null, counted: false };
+  }
+}
+
+/**
+ * Free daily card path: skip RevenueCat and paid-pack scans. A cheap web/comp
+ * premium flag can still skip the IP cap; everyone else is counted by IP only.
+ */
+async function enforceDailyIpRate(
+  req: Request,
+  userId: string,
+  market: ServerMarket,
+): Promise<{ limited: Response | null; counted: boolean }> {
+  try {
+    const [{ data: ent }, { data: comps }] = await Promise.all([
+      supabase.from('web_entitlements').select('premium_until').eq('user_id', userId).maybeSingle(),
+      supabase.from('creator_comps').select('premium_until').eq('redeemed_by', userId).is('revoked_at', null)
+        .gt('premium_until', new Date().toISOString()).limit(1),
+    ]);
+    const webPremium = !!(ent?.premium_until && new Date(ent.premium_until) > new Date())
+      || !!(comps && comps.length);
+    if (webPremium) return { limited: null, counted: false };
+    const rate = await checkReadingIpRateDetailed(req, readingIpRateRpc(supabase));
+    if (rate.hit) return { limited: rateLimited(market, rate.hit.retryAfter), counted: false };
+    return { limited: null, counted: rate.counted };
+  } catch (e) {
+    console.warn('reading daily ip rate: access check failed, allowing', e);
     return { limited: null, counted: false };
   }
 }
@@ -309,6 +370,7 @@ const BUSY_STATUSES = new Set([429, 529]);
 const RETRY_WAITS_MS = [800, 2000];
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 class BusyError extends Error {
+  name = 'BusyError';
   constructor(public status: number) {
     super('anthropic busy ' + status);
   }
@@ -402,20 +464,94 @@ const SELF_CORRECTION_ALL = new RegExp([
 const defectsIn = (t: string) => [...(t.match(GENDERED_ALL) ?? []), ...(t.match(SELF_CORRECTION_ALL) ?? [])].map((w) => w.trim());
 const wrongLanguageFor = (locale: string, t: string) => locale === 'es-MX' ? PT_MARKERS.test(t) : locale === 'pt-BR' ? ES_MARKERS.test(t) : false;
 
-async function askClaude(m: ServerMarket, who: string, deckLabel: string, positions: string[], cards: Drawn[], task: string, maxTokens: number, log: AiLog) {
+type ClaudeCall = {
+  text: string;
+  stopReason?: string;
+};
+
+async function readAnthropicStream(
+  res: Response,
+  onDelta?: (full: string) => void,
+): Promise<{ text: string; usage?: AnthropicUsage; stopReason?: string; model?: string }> {
+  const reader = res.body?.getReader();
+  if (!reader) throw new Error('anthropic stream missing body');
+  const decoder = new TextDecoder();
+  let buf = '';
+  let text = '';
+  let usage: AnthropicUsage | undefined;
+  let stopReason: string | undefined;
+  let model: string | undefined;
+  const take = (chunk: string) => {
+    buf += chunk;
+    const parts = buf.split('\n\n');
+    buf = parts.pop() ?? '';
+    for (const part of parts) {
+      const dataLine = part.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('');
+      if (!dataLine || dataLine === '[DONE]') continue;
+      let ev: {
+        type?: string;
+        message?: { usage?: AnthropicUsage; model?: string };
+        delta?: { type?: string; text?: string; stop_reason?: string };
+        usage?: AnthropicUsage;
+      };
+      try { ev = JSON.parse(dataLine); } catch { continue; }
+      if (ev.type === 'message_start') {
+        usage = { ...usage, ...ev.message?.usage };
+        model = ev.message?.model ?? model;
+      } else if (ev.type === 'content_block_delta' && ev.delta?.type === 'text_delta' && ev.delta.text) {
+        text += ev.delta.text;
+        onDelta?.(text);
+      } else if (ev.type === 'message_delta') {
+        if (ev.delta?.stop_reason) stopReason = ev.delta.stop_reason;
+        if (ev.usage) usage = { ...usage, ...ev.usage };
+      }
+    }
+  };
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    take(decoder.decode(value, { stream: true }));
+  }
+  take(decoder.decode());
+  return { text: text.trim(), usage, stopReason, model };
+}
+
+async function askClaude(
+  m: ServerMarket,
+  who: string,
+  deckLabel: string,
+  positions: string[],
+  cards: Drawn[],
+  task: string,
+  maxTokens: number,
+  log: AiLog,
+  stream?: { onDelta?: (full: string) => void },
+) {
   const names = CARD_NAMES[m.locale] ?? {};
   // The local name is what the app prints under each card; the English name is only for meaning.
   const layout = cards
     .map((c, i) => `${i + 1}. ${positions[i]}: "${names[c.key] ?? c.en}" (${c.en})${c.reversed ? ' (reversed)' : ''}`)
     .join('\n');
-  const system = `${m.persona}\n\n${RULES}\n\nSafety: ${m.crisis}\n\nAlways reply in ${m.language}.`;
+  const system = systemBlocks(m, RULES, who);
   // For someone with no stated gender, repeat the rule right before the task, where it is least likely to be skipped.
-  const genderCheck = who.includes('Grammatical gender: UNKNOWN')
+  const genderCheck = genderUnknown(who)
     ? '\n\n' + (m.genderCheck ?? DEFAULT_GENDER_CHECK)
     : '';
   const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}${genderCheck}`;
-  const callClaude = async (messages: { role: 'user' | 'assistant'; content: string }[], rewrite = false, rewriteAttempt?: number): Promise<string> => {
-  const payload = JSON.stringify({ model: MODEL, max_tokens: maxTokens, thinking: { type: 'disabled' }, system, messages });
+  const callClaude = async (
+    messages: { role: 'user' | 'assistant'; content: string }[],
+    rewrite = false,
+    rewriteAttempt?: number,
+    live?: { onDelta?: (full: string) => void },
+  ): Promise<ClaudeCall> => {
+  const payload = JSON.stringify({
+    model: MODEL,
+    max_tokens: maxTokens,
+    thinking: { type: 'disabled' },
+    system,
+    messages,
+    ...(live ? { stream: true } : {}),
+  });
   let res!: Response;
   for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt++) {
     try {
@@ -456,12 +592,35 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
     logAiCall(log, rewrite, false, undefined, res.status, undefined, rewriteAttempt);
     throw new Error(`anthropic ${res.status}: ${errText}`);
   }
+  if (live) {
+    let streamed;
+    try {
+      streamed = await readAnthropicStream(res, live.onDelta);
+    } catch (e) {
+      logAiCall(log, rewrite, false, undefined, res.status, undefined, rewriteAttempt);
+      throw e;
+    }
+    if (streamed.stopReason === 'refusal') {
+      logAiCall(log, rewrite, true, streamed.usage, res.status, streamed.model, rewriteAttempt);
+      return { text: m.refusal, stopReason: 'refusal' };
+    }
+    if (!streamed.text) {
+      logAiCall(log, rewrite, false, streamed.usage, res.status, streamed.model, rewriteAttempt);
+      throw new Error(`anthropic empty response (stop_reason: ${streamed.stopReason})`);
+    }
+    logAiCall(log, rewrite, true, streamed.usage, res.status, streamed.model, rewriteAttempt);
+    return { text: streamed.text, stopReason: streamed.stopReason };
+  }
   let data;
   try {
     data = await res.json();
   } catch (e) {
     logAiCall(log, rewrite, false, undefined, res.status, undefined, rewriteAttempt);
     throw e;
+  }
+  if (data.stop_reason === 'refusal') {
+    logAiCall(log, rewrite, true, data.usage, res.status, data.model, rewriteAttempt);
+    return { text: m.refusal, stopReason: 'refusal' };
   }
   const text = (data.content ?? []).map((b: { type: string; text?: string }) => (b.type === 'text' ? b.text : '')).join('').trim();
   // Never save (or charge a free question for) an empty reading.
@@ -470,68 +629,46 @@ async function askClaude(m: ServerMarket, who: string, deckLabel: string, positi
     throw new Error(`anthropic empty response (stop_reason: ${data.stop_reason})`);
   }
   logAiCall(log, rewrite, true, data.usage, res.status, data.model, rewriteAttempt);
-  return text;
+  return { text, stopReason: data.stop_reason };
   };
-  const text = await callClaude([{ role: 'user', content: user }]);
-  // Safety net for someone with no stated gender: the model sometimes still slips a gendered word ("a si mesma", "sozinho"),
-  // or corrects itself mid-text ("dê a você mesma... não, dê a você"). Either triggers one rewrite.
+  const first = await callClaude([{ role: 'user', content: user }], false, undefined, stream);
+  if (first.stopReason === 'refusal') return first.text;
+  const text = first.text;
+  // Safety net for someone with no stated gender: at most one rewrite, never a second serial generation.
   if (genderCheck) {
     const draftDefects = defectsIn(text);
     if (draftDefects.length) {
       const words = (items: string[]) => [...new Set(items.map((w) => w.toLowerCase()))].join(', ');
       console.error('reading: defects for neutral reader, rewriting once:', words(draftDefects));
-      // Examples for the neutral rewrite instruction, one set per market, so an es-MX rewrite is not nudged into Portuguese.
       const rewriteExamples = m.locale === 'es-MX'
         ? '(for example "sientes soledad" instead of "te sientes sola", "ya puedes dar el paso" instead of "estás lista", "vamos a mirar estas cartas" instead of "vamos juntos")'
         : '(use "você" constructions, for example "de você" instead of "de si mesma", "solidão" instead of "sozinha", "vamos olhar essas cartas" instead of "vamos olhar juntas")';
-      // The Portuguese-only grammar note (noun after "está") is not sent for es-MX.
       const rewriteGrammarNote = m.locale === 'es-MX' ? '' : ' Never put a noun straight after "está" as if it were an adjective: "Você está cansaço de esperar" is wrong Portuguese; say "o cansaço de esperar já pesa" or "esperar tanto cansa".';
       const noSelfCorrect = ' Never correct yourself in the text: do not write a phrase and then take it back (no "... não,", "... no,", ", quer dizer,", ", digo,", "mejor dicho"). Write only the final wording.';
-      const instruction = (still: string[]) =>
-        `Your draft used words or self-corrections that should not be there: ${words(still)}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person ` + rewriteExamples + `.` + rewriteGrammarNote + noSelfCorrect + ` Write it in ${m.language} (${m.locale}), the same language as the draft. Reply with the reading only.`;
-      type Candidate = { text: string; hits: number; label: string };
-      const candidates: Candidate[] = [{ text, hits: draftDefects.length, label: 'draft' }];
-      const consider = (candidate: string, label: string): number | null => {
-        if (wrongLanguageFor(m.locale, candidate)) {
-          console.error('reading: neutral ' + label + ' looks like the wrong language for', m.locale, '- discarding it');
-          return null;
-        }
-        const hits = defectsIn(candidate).length;
-        candidates.push({ text: candidate, hits, label });
-        return hits;
-      };
+      const instruction =
+        `Your draft used words or self-corrections that should not be there: ${words(draftDefects)}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person ` + rewriteExamples + `.` + rewriteGrammarNote + noSelfCorrect + ` Write it in ${m.language} (${m.locale}), the same language as the draft. Reply with the reading only.`;
       try {
         const fixed = await callClaude([
           { role: 'user', content: user },
           { role: 'assistant', content: text },
-          { role: 'user', content: instruction(draftDefects) },
+          { role: 'user', content: instruction },
         ], true, 1);
-        const fixedHits = consider(fixed, 'rewrite 1');
-        // Tie: the rewrite is no better than the draft. Retry the rewrite once (at most one extra AI call), telling it what is still there.
-        if (fixedHits !== null && fixedHits > 0 && fixedHits === draftDefects.length) {
-          const still = defectsIn(fixed);
-          console.error('reading: rewrite 1 tied the draft (' + fixedHits + ' defects each), retrying the rewrite once; still there:', words(still));
-          try {
-            const again = await callClaude([
-              { role: 'user', content: user },
-              { role: 'assistant', content: fixed },
-              { role: 'user', content: instruction(still) },
-            ], true, 2);
-            consider(again, 'rewrite 2');
-          } catch (e) {
-            console.error('reading: rewrite retry failed', e);
-          }
+        if (fixed.stopReason === 'refusal') return text;
+        if (wrongLanguageFor(m.locale, fixed.text)) {
+          console.error('reading: neutral rewrite looks like the wrong language for', m.locale, '- keeping draft');
+          return text;
         }
+        const hits = defectsIn(fixed.text).length;
+        if (hits < draftDefects.length) {
+          console.error('reading: neutral rewrite kept rewrite 1 (defects: draft=' + draftDefects.length + ', rewrite 1=' + hits + ')');
+          stream?.onDelta?.(fixed.text);
+          return fixed.text;
+        }
+        console.error('reading: neutral rewrite kept draft (defects: draft=' + draftDefects.length + ', rewrite 1=' + hits + ')');
       } catch (e) {
         console.error('reading: neutral rewrite failed, keeping draft', e);
       }
-      // Keep the version with the fewest defects; on a tie, keep the draft (candidates[0]).
-      let best = candidates[0];
-      for (const c of candidates.slice(1)) if (c.hits < best.hits) best = c;
-      if (candidates.length > 1 || best.label !== 'draft') {
-        console.error('reading: neutral rewrite kept ' + best.label + ' (defects: ' + candidates.map((c) => c.label + '=' + c.hits).join(', ') + ')');
-      }
-      return best.text;
+      return text;
     }
   }
   return text;
@@ -584,7 +721,7 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'auth' }, 401);
 
-  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile; code?: string; with?: string };
+  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile; code?: string; with?: string; stream?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -593,6 +730,7 @@ Deno.serve(async (req) => {
   const marketId = body.market && MARKETS[body.market] ? body.market : 'pt-BR';
   const m = MARKETS[marketId];
   const today = todayIn(m.timeZone);
+  const wantStream = body.stream === true;
 
   const { data: existing } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
   const profile = existing ?? { user_id: user.id, market: marketId, free_questions_used: 0, daily_date: null, daily_reading_id: null };
@@ -754,64 +892,83 @@ Deno.serve(async (req) => {
       }
       if (claimRow?.status !== 'claimed') return json({ error: 'generic' }, 500);
       dailyClaimed = true;
-      const rate = await enforceFreeIpRate(req, user.id, profile, m);
+      const rate = await enforceDailyIpRate(req, user.id, m);
       if (rate.limited) {
         await refundHeld();
         return rate.limited;
       }
       ipCounted = rate.counted;
       const cards = draw('tarot', 1);
-      const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
-        "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400,
-        { userId: user.id, market: marketId, kind: 'daily' });
-      const { data: r, error: insErr } = await supabase.from('readings')
-        .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
-      if (insErr || !r?.id) {
-        console.error('reading insert failed', insErr);
-        await refundHeld();
+      const finishDaily = async (onDelta?: (full: string) => void) => {
+        const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
+          "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400,
+          { userId: user.id, market: marketId, kind: 'daily' }, onDelta ? { onDelta } : undefined);
+        const { data: r, error: insErr } = await supabase.from('readings')
+          .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
+        if (insErr || !r?.id) {
+          console.error('reading insert failed', insErr);
+          await refundHeld();
+          throw new Error('insert');
+        }
+        const prevDate = claimRow.prev_daily_date ?? profile.daily_date;
+        const drawn = applyPersonalDraw({
+          prevDate,
+          prevStreak: claimRow.streak ?? profile.streak ?? 0,
+          today,
+          lastSave: profile.streak_save_on ?? null,
+        });
+        const { data: done } = await supabase.rpc('complete_daily_draw', {
+          p_user_id: user.id, p_today: today, p_yesterday: yesterday, p_day_before: dayBefore, p_reading_id: r.id,
+        });
+        const fin = (done && typeof done === 'object' ? done : null) as {
+          kept?: string; streak?: number; gift?: Gift | null; saved?: boolean; save_available?: boolean;
+        } | null;
+        let streak = fin?.streak ?? drawn.streak;
+        let gift = (fin?.gift ?? giftFor(streak)) as Gift | null;
+        let saved = fin?.saved ?? drawn.usedSave;
+        let saveAvail = fin?.save_available ?? saveAvailable(drawn.saveOn, today);
+        if (!fin?.kept) {
+          const { data: legacy } = await supabase.rpc('finalize_daily_draw', {
+            p_user_id: user.id, p_today: today, p_reading_id: r.id, p_streak: drawn.streak, p_gift: giftFor(drawn.streak),
+          });
+          streak = (legacy as { streak?: number } | null)?.streak ?? drawn.streak;
+          gift = giftFor(streak);
+          saved = drawn.usedSave;
+          saveAvail = saveAvailable(drawn.saveOn, today);
+          if (drawn.usedSave) {
+            await supabase.from('profiles').update({ streak_save_on: today }).eq('user_id', user.id);
+          }
+        }
+        dailyClaimed = false;
+        ipCounted = false;
+        const keptId = fin?.kept ?? r.id;
+        if (keptId !== r.id) {
+          const { data: kept } = await supabase.from('readings').select('*').eq('id', keptId).single();
+          if (kept) {
+            try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true, dayBefore); } catch { /* the card still opens */ }
+            return { id: kept.id, cards: kept.cards, positions: [m.dailyPosition], text: kept.text, streak, gift: null, next: nextGift(streak), saved: false, saveAvailable: saveAvail };
+          }
+        }
+        try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true, dayBefore); } catch { /* the card still opens */ }
+        return { id: r.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak), saved, saveAvailable: saveAvail };
+      };
+      if (wantStream) {
+        return sseResponse(async (send) => {
+          send('meta', { cards, positions: [m.dailyPosition], kind: 'daily' });
+          try {
+            send('done', await finishDaily((text) => send('delta', { text })));
+          } catch (e) {
+            await refundHeld();
+            send('error', { error: e instanceof BusyError ? 'busy' : 'generic', message: e instanceof BusyError ? m.busy : undefined });
+          }
+        });
+      }
+      try {
+        return json(await finishDaily());
+      } catch (e) {
+        if (e instanceof BusyError) throw e;
         return json({ error: 'generic' }, 500);
       }
-      const prevDate = claimRow.prev_daily_date ?? profile.daily_date;
-      const drawn = applyPersonalDraw({
-        prevDate,
-        prevStreak: claimRow.streak ?? profile.streak ?? 0,
-        today,
-        lastSave: profile.streak_save_on ?? null,
-      });
-      const { data: done } = await supabase.rpc('complete_daily_draw', {
-        p_user_id: user.id, p_today: today, p_yesterday: yesterday, p_day_before: dayBefore, p_reading_id: r.id,
-      });
-      const fin = (done && typeof done === 'object' ? done : null) as {
-        kept?: string; streak?: number; gift?: Gift | null; saved?: boolean; save_available?: boolean;
-      } | null;
-      let streak = fin?.streak ?? drawn.streak;
-      let gift = (fin?.gift ?? giftFor(streak)) as Gift | null;
-      let saved = fin?.saved ?? drawn.usedSave;
-      let saveAvail = fin?.save_available ?? saveAvailable(drawn.saveOn, today);
-      if (!fin?.kept) {
-        const { data: legacy } = await supabase.rpc('finalize_daily_draw', {
-          p_user_id: user.id, p_today: today, p_reading_id: r.id, p_streak: drawn.streak, p_gift: giftFor(drawn.streak),
-        });
-        streak = (legacy as { streak?: number } | null)?.streak ?? drawn.streak;
-        gift = giftFor(streak);
-        saved = drawn.usedSave;
-        saveAvail = saveAvailable(drawn.saveOn, today);
-        if (drawn.usedSave) {
-          await supabase.from('profiles').update({ streak_save_on: today }).eq('user_id', user.id);
-        }
-      }
-      dailyClaimed = false;
-      ipCounted = false;
-      const keptId = fin?.kept ?? r.id;
-      if (keptId !== r.id) {
-        const { data: kept } = await supabase.from('readings').select('*').eq('id', keptId).single();
-        if (kept) {
-          try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true, dayBefore); } catch { /* the card still opens */ }
-          return json({ id: kept.id, cards: kept.cards, positions: [m.dailyPosition], text: kept.text, streak, gift: null, next: nextGift(streak), saved: false, saveAvailable: saveAvail });
-        }
-      }
-      try { await sharedFor(user.id, profile.streak_partner, today, yesterday, true, dayBefore); } catch { /* the card still opens */ }
-      return json({ id: r.id, cards, positions: [m.dailyPosition], text, streak, gift, next: nextGift(streak), saved, saveAvailable: saveAvail });
     }
 
     // Cached 2027 reading: return it even if Premium has hit today's cap.
@@ -840,27 +997,46 @@ Deno.serve(async (req) => {
       if (rate.limited) return rate.limited;
       ipCounted = rate.counted;
       const cards = draw('tarot', 3);
-      const text = await askClaude(m, who, DECK_LABEL.tarot, positions, cards,
-        'This is a New Year 2027 reading with three positions: love in 2027, money and work in 2027, and the energy / card of the year. Read every position in order. Close with one or two short warm sentences of blessing for 2027 that the person can share. 220-300 words.',
-        900,
-        { userId: user.id, market: marketId, kind: 'year' });
-      const { data: r, error: insErr } = await supabase.from('readings')
-        .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: specialId, paid: false, deck: 'tarot', cards, text })
-        .select('id').single();
-      if (insErr || !r?.id) {
-        const { data: existingYear } = await supabase.from('readings').select('id, cards, text')
-          .eq('user_id', user.id).eq('kind', 'special').eq('special_id', specialId)
-          .order('created_at', { ascending: true }).limit(1).maybeSingle();
-        if (existingYear) {
-          ipCounted = false;
-          return json({ id: existingYear.id, cards: existingYear.cards, positions, text: existingYear.text });
+      const finishYear = async (onDelta?: (full: string) => void) => {
+        const text = await askClaude(m, who, DECK_LABEL.tarot, positions, cards,
+          'This is a New Year 2027 reading with three positions: love in 2027, money and work in 2027, and the energy / card of the year. Read every position in order. Close with one or two short warm sentences of blessing for 2027 that the person can share. 220-300 words.',
+          900,
+          { userId: user.id, market: marketId, kind: 'year' }, onDelta ? { onDelta } : undefined);
+        const { data: r, error: insErr } = await supabase.from('readings')
+          .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: specialId, paid: false, deck: 'tarot', cards, text })
+          .select('id').single();
+        if (insErr || !r?.id) {
+          const { data: existingYear } = await supabase.from('readings').select('id, cards, text')
+            .eq('user_id', user.id).eq('kind', 'special').eq('special_id', specialId)
+            .order('created_at', { ascending: true }).limit(1).maybeSingle();
+          if (existingYear) {
+            ipCounted = false;
+            return { id: existingYear.id, cards: existingYear.cards, positions, text: existingYear.text };
+          }
+          console.error('reading insert failed', insErr);
+          await refundHeld();
+          throw new Error('insert');
         }
-        console.error('reading insert failed', insErr);
-        await refundHeld();
+        ipCounted = false;
+        return { id: r.id, cards, positions, text };
+      };
+      if (wantStream) {
+        return sseResponse(async (send) => {
+          send('meta', { cards, positions, kind: 'year' });
+          try {
+            send('done', await finishYear((text) => send('delta', { text })));
+          } catch (e) {
+            await refundHeld();
+            send('error', { error: e instanceof BusyError ? 'busy' : 'generic', message: e instanceof BusyError ? m.busy : undefined });
+          }
+        });
+      }
+      try {
+        return json(await finishYear());
+      } catch (e) {
+        if (e instanceof BusyError) throw e;
         return json({ error: 'generic' }, 500);
       }
-      ipCounted = false;
-      return json({ id: r.id, cards, positions, text });
     }
 
     // ---------- Ask a question: 3-card spread ----------
@@ -889,24 +1065,43 @@ Deno.serve(async (req) => {
       const positions = m.positions[deck];
       const cards = draw(deck, 3);
       const words = ent.premium ? '220-300' : '160-220';
-      const text = await askClaude(m, who, DECK_LABEL[deck], positions, cards,
-        `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer about the person's own situation and choices (never about what another person thinks or feels) and one piece of advice. ${words} words.`,
-        ent.premium ? 900 : 700,
-        { userId: user.id, market: marketId, kind: 'ask' });
-      const { data: r, error: insErr } = await supabase.from('readings')
-        .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
-      if (insErr || !r?.id) {
-        console.error('reading insert failed', insErr);
-        await refundHeld();
+      const finishAsk = async (onDelta?: (full: string) => void) => {
+        const text = await askClaude(m, who, DECK_LABEL[deck], positions, cards,
+          `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer about the person's own situation and choices (never about what another person thinks or feels) and one piece of advice. ${words} words.`,
+          ent.premium ? 900 : 700,
+          { userId: user.id, market: marketId, kind: 'ask' }, onDelta ? { onDelta } : undefined);
+        const { data: r, error: insErr } = await supabase.from('readings')
+          .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
+        if (insErr || !r?.id) {
+          console.error('reading insert failed', insErr);
+          await refundHeld();
+          throw new Error('insert');
+        }
+        askCredit = null;
+        ipCounted = false;
+        await rewardInviter(profile);
+        return {
+          id: r.id, cards, positions, text,
+          freeLeft: ent.premium ? null : freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
+        };
+      };
+      if (wantStream) {
+        return sseResponse(async (send) => {
+          send('meta', { cards, positions, kind: 'ask' });
+          try {
+            send('done', await finishAsk((text) => send('delta', { text })));
+          } catch (e) {
+            await refundHeld();
+            send('error', { error: e instanceof BusyError ? 'busy' : 'generic', message: e instanceof BusyError ? m.busy : undefined });
+          }
+        });
+      }
+      try {
+        return json(await finishAsk());
+      } catch (e) {
+        if (e instanceof BusyError) throw e;
         return json({ error: 'generic' }, 500);
       }
-      askCredit = null;
-      ipCounted = false;
-      await rewardInviter(profile);
-      return json({
-        id: r.id, cards, positions, text,
-        freeLeft: ent.premium ? null : freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
-      });
     }
 
     // ---------- Special readings: premium, or one purchase = one reading ----------
@@ -936,21 +1131,40 @@ Deno.serve(async (req) => {
       const question = (body.question ?? '').trim().slice(0, 300);
       const cards = draw(sp.deck, sp.positions.length);
       const month = new Intl.DateTimeFormat('en', { timeZone: m.timeZone, month: 'long', year: 'numeric' }).format(new Date());
-      const text = await askClaude(m, who, DECK_LABEL[sp.deck], sp.positions, cards,
-        `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
-        1800,
-        { userId: user.id, market: marketId, kind: 'special' });
-      const { data: r, error: insErr } = await supabase.from('readings')
-        .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium && !gifted, deck: sp.deck, question: question || null, cards, text })
-        .select('id').single();
-      if (insErr || !r?.id) {
-        console.error('reading insert failed', insErr);
-        await refundHeld();
+      const finishSpecial = async (onDelta?: (full: string) => void) => {
+        const text = await askClaude(m, who, DECK_LABEL[sp.deck], sp.positions, cards,
+          `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
+          1800,
+          { userId: user.id, market: marketId, kind: 'special' }, onDelta ? { onDelta } : undefined);
+        const { data: r, error: insErr } = await supabase.from('readings')
+          .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium && !gifted, deck: sp.deck, question: question || null, cards, text })
+          .select('id').single();
+        if (insErr || !r?.id) {
+          console.error('reading insert failed', insErr);
+          await refundHeld();
+          throw new Error('insert');
+        }
+        giftHeld = false;
+        ipCounted = false;
+        return { id: r.id, cards, positions: sp.positions, text };
+      };
+      if (wantStream) {
+        return sseResponse(async (send) => {
+          send('meta', { cards, positions: sp.positions, kind: 'special' });
+          try {
+            send('done', await finishSpecial((text) => send('delta', { text })));
+          } catch (e) {
+            await refundHeld();
+            send('error', { error: e instanceof BusyError ? 'busy' : 'generic', message: e instanceof BusyError ? m.busy : undefined });
+          }
+        });
+      }
+      try {
+        return json(await finishSpecial());
+      } catch (e) {
+        if (e instanceof BusyError) throw e;
         return json({ error: 'generic' }, 500);
       }
-      giftHeld = false;
-      ipCounted = false;
-      return json({ id: r.id, cards, positions: sp.positions, text });
     }
 
     return json({ error: 'bad_request' }, 400);

@@ -78,6 +78,8 @@ export type Market = {
       questionTitle: (name: string) => string;
       questionHint: string;
       suggestions: Record<Focus, string[]>;
+      addressTitle: string;
+      addressHint: string;
       notifTitle: string;
       notifBody: string;
       notifYes: string;
@@ -172,6 +174,10 @@ export type Market = {
       aiNote: string;
       /** Local fallback when a crisis question never gets the server's support reply. */
       crisisNote: string;
+      /** Calm line under a reading that contains A Morte / La Muerte. */
+      deathReassurance: string;
+      /** Same reassurance for Caixão/Foice or Ataúd/Guadaña, without naming the death card. */
+      deathReassuranceThisCard: string;
     };
     specials: {
       buy: string;

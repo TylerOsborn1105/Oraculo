@@ -6,8 +6,9 @@ import { DeckToggle } from '@/components/DeckToggle';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen, WaxSeal } from '@/components/ui';
 import type { DeckId } from '@/decks';
-import { AddressCard } from '@/components/AddressCard';
+import { ADDRESS_ORDER, AddressCard, addressLabels, useSetAddress } from '@/components/AddressCard';
 import { ApiError, claimInvite, readingErrorText, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
+import type { Address } from '@/lib/profile';
 import { markFirstDraw } from '@/lib/firstDraw';
 import { isCrisis } from '@/lib/safety';
 import { shouldShowPaywallAfterOnboarding } from '@/lib/onboardingGate';
@@ -18,12 +19,12 @@ import { clearInvite, getInvite, track, type InviteContext } from '@/lib/track';
 import { market, type Focus, type Relationship } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
-const STEPS = ['welcome', 'age', 'name', 'birth', 'focus', 'rel', 'question', 'shuffle', 'reading', 'daily'] as const;
+const STEPS = ['welcome', 'age', 'name', 'birth', 'focus', 'rel', 'address', 'question', 'shuffle', 'reading', 'daily'] as const;
 type Step = (typeof STEPS)[number];
 const MIN_SHUFFLE_MS = 3800;
 // Answers so far, so a reload (TikTok -> browser -> back) resumes instead of starting over.
 const DRAFT_KEY = 'onboarding_draft_v1';
-type Draft = { step: Step; name: string; birth: string; focus?: Focus; rel?: Relationship; question: string; deck: DeckId; reading?: Reading; dailyDone?: boolean };
+type Draft = { step: Step; name: string; birth: string; focus?: Focus; rel?: Relationship; address?: Address; question: string; deck: DeckId; reading?: Reading; dailyDone?: boolean };
 
 export default function Onboarding() {
   const s = market.strings.onboarding;
@@ -35,6 +36,8 @@ export default function Onboarding() {
   const [birthError, setBirthError] = useState(false);
   const [focus, setFocus] = useState<Focus | undefined>(profile.focus);
   const [rel, setRel] = useState<Relationship | undefined>(profile.relationship);
+  const [address, setAddress] = useState<Address | undefined>(profile.address);
+  const setAddressPref = useSetAddress();
   const [question, setQuestion] = useState('');
   const [deck, setDeck] = useState<DeckId>('tarot');
   const [reading, setReading] = useState<Reading | null>(null);
@@ -76,6 +79,7 @@ export default function Onboarding() {
           setBirth(d.birth ?? '');
           setFocus(d.focus);
           setRel(d.rel);
+          if (d.address === 'f' || d.address === 'm' || d.address === 'n') setAddress(d.address);
           if (d.question) setQuestion(d.question);
           setDeck(d.deck ?? 'tarot');
           // The reading was already drawn. Show it again instead of spending another question.
@@ -103,13 +107,13 @@ export default function Onboarding() {
     if (!hydrated || leftReading.current) return;
     if (step === 'reading' || step === 'daily') {
       if (step === 'reading' && !reading) return;
-      const d: Draft = { step, name, birth, focus, rel, question, deck, reading: reading ?? undefined, dailyDone: !!dailyCard };
+      const d: Draft = { step, name, birth, focus, rel, address, question, deck, reading: reading ?? undefined, dailyDone: !!dailyCard };
       AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(d)).catch(() => {});
       return;
     }
-    const d: Draft = { step, name, birth, focus, rel, question, deck };
+    const d: Draft = { step, name, birth, focus, rel, address, question, deck };
     AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(d)).catch(() => {});
-  }, [hydrated, step, name, birth, focus, rel, question, deck, reading, dailyCard]);
+  }, [hydrated, step, name, birth, focus, rel, address, question, deck, reading, dailyCard]);
 
   const idx = STEPS.indexOf(step);
   useEffect(() => {
@@ -124,25 +128,41 @@ export default function Onboarding() {
     setShuffleCard(() => Shuffle);
     setStep('shuffle');
     const birthIso = parseBirthDate(birth) ?? undefined;
-    await updateProfile({ name: name.trim(), birthDate: birthIso, focus, relationship: rel });
+    await updateProfile({ name: name.trim(), birthDate: birthIso, focus, relationship: rel, address, addressAsked: !!address });
     const started = Date.now();
     const readingViewP = import('@/components/ReadingView');
     try {
       await saveRemoteProfile({ first_name: name.trim(), birth_date: birthIso, focus, relationship: rel });
-      if (invite) {
-        const ok = await claimInvite(invite.code);
-        track('invite_claimed', { ok, kind: invite.kind });
-        await clearInvite();
-      }
+      if (address) await setAddressPref(address, 'card');
+      // Invite bookkeeping can run beside the draw: the first question uses the free credit, not the bonus.
+      const inviteP = invite
+        ? claimInvite(invite.code).then(async (ok) => {
+          track('invite_claimed', { ok, kind: invite.kind });
+          await clearInvite();
+        }).catch(() => {})
+        : Promise.resolve();
       let r: Reading;
       try {
-        r = await requestReading({ kind: 'ask', deck, question: question.trim() });
+        r = await requestReading({ kind: 'ask', deck, question: question.trim() }, {
+          onMeta: (partial) => {
+            const wait = Math.max(0, MIN_SHUFFLE_MS - (Date.now() - started));
+            setTimeout(() => {
+              void readingViewP.then(({ ReadingView }) => {
+                setReadingCard(() => ReadingView);
+                setReading({ ...partial, text: partial.text || '' });
+                setStep('reading');
+              });
+            }, wait);
+          },
+          onText: (text) => setReading((prev) => (prev ? { ...prev, text } : prev)),
+        });
       } catch (e) {
         // "limit" on the first reading means the server already wrote it and the phone missed the answer.
         const lost = e instanceof ApiError && e.code === 'limit' ? await recoverAsk(question, deck) : null;
         if (!lost) throw e;
         r = lost;
       }
+      await inviteP;
       const crisis = r.crisis || isCrisis(question.trim());
       const [{ ReadingView }] = await Promise.all([
         readingViewP,
@@ -153,7 +173,7 @@ export default function Onboarding() {
         ? { ...r, crisis: true, cards: [], positions: [], text: market.strings.reading.crisisNote }
         : r;
       // Write the reading down before anything that can remount this screen, and stay here until she leaves.
-      const saved: Draft = { step: 'reading', name, birth, focus, rel, question, deck, reading: shown };
+      const saved: Draft = { step: 'reading', name, birth, focus, rel, address, question, deck, reading: shown };
       await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(saved)).catch(() => {});
       setReadingCard(() => ReadingView);
       setReading(shown);
@@ -170,11 +190,13 @@ export default function Onboarding() {
           text: market.strings.reading.crisisNote,
           crisis: true,
         };
-        await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 'reading', name, birth, focus, rel, question, deck, reading: shown } satisfies Draft)).catch(() => {});
+        await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 'reading', name, birth, focus, rel, address, question, deck, reading: shown } satisfies Draft)).catch(() => {});
         setReading(shown);
         setStep('reading');
         return;
       }
+      setReading(null);
+      setStep('shuffle');
       setError(readingErrorText(e));
     }
   };
@@ -198,7 +220,16 @@ export default function Onboarding() {
     setDailyError(false);
     setDailyRate(null);
     try {
-      const d = await requestReading({ kind: 'daily' });
+      const d = await requestReading({ kind: 'daily' }, {
+        onMeta: (partial) => {
+          if (partial.cards?.[0]) {
+            setDailyFresh(fresh);
+            setDailyRevealed(!fresh);
+            setDailyCard({ ...partial, text: partial.text || '' });
+          }
+        },
+        onText: (text) => setDailyCard((prev) => (prev ? { ...prev, text } : prev)),
+      });
       if (!d.cards?.[0]) throw new Error('empty');
       await markFirstDraw();
       if (fresh) track('daily_open', { onboarding: true, streak: d.streak });
@@ -310,12 +341,14 @@ export default function Onboarding() {
       <Screen edges={['top', 'bottom']}>
         <Kicker>{market.persona.name}</Kicker>
         <ReadingCard reading={reading} question={question.trim()} />
-        {reading.crisis || isCrisis(question) ? null : <AddressCard />}
-        {reading.crisis || isCrisis(question) ? null : <Body muted italic style={{ textAlign: 'center' }}>{s.dailyBridge}</Body>}
-        <Button
-          label={reading.crisis || isCrisis(question) ? s.next : s.afterReading}
-          onPress={() => (reading.crisis || isCrisis(question) ? finishOnboarding() : setStep('daily'))}
-        />
+        {reading.id === 'streaming' || reading.crisis || isCrisis(question) ? null : <AddressCard />}
+        {reading.id === 'streaming' || reading.crisis || isCrisis(question) ? null : <Body muted italic style={{ textAlign: 'center' }}>{s.dailyBridge}</Body>}
+        {reading.id === 'streaming' ? null : (
+          <Button
+            label={reading.crisis || isCrisis(question) ? s.next : s.afterReading}
+            onPress={() => (reading.crisis || isCrisis(question) ? finishOnboarding() : setStep('daily'))}
+          />
+        )}
       </Screen>
     );
   }
@@ -330,7 +363,7 @@ export default function Onboarding() {
         <View style={{ alignItems: 'center', gap: space(4) }}>
           {card ? (
             <TarotCard
-              key={dailyCard?.id}
+              key={card.key}
               card={card}
               width={150}
               faceDown={dailyFresh && !dailyRevealed}
@@ -456,7 +489,28 @@ export default function Onboarding() {
             <Heading>{s.relTitle}</Heading>
             <View style={styles.choices}>
               {(Object.keys(s.rel) as Relationship[]).map((r) => (
-                <Choice key={r} label={s.rel[r]} selected={rel === r} onPress={() => { setRel(r); setTimeout(() => go('question'), 180); }} />
+                <Choice key={r} label={s.rel[r]} selected={rel === r} onPress={() => { setRel(r); setTimeout(() => go(profile.address ? 'question' : 'address'), 180); }} />
+              ))}
+            </View>
+          </>
+        )}
+
+        {step === 'address' && (
+          <>
+            <Heading>{s.addressTitle}</Heading>
+            <Body muted>{s.addressHint}</Body>
+            <View style={styles.choices}>
+              {ADDRESS_ORDER.map((k) => (
+                <Choice
+                  key={k}
+                  label={addressLabels()[k]}
+                  selected={address === k}
+                  onPress={() => {
+                    setAddress(k);
+                    void setAddressPref(k, 'card');
+                    setTimeout(() => go('question'), 180);
+                  }}
+                />
               ))}
             </View>
           </>
