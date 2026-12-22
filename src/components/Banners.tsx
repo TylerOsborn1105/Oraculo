@@ -1,14 +1,14 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { cardByKey } from '@/decks';
-import { installMode, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
+import { hasCompletedReading, installSnoozed, snoozeInstall } from '@/lib/installGate';
+import { chromeIntentUrl, installHandoffUrl, installMode, isAndroid, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
 import { enablePush, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
 import { askPermission, scheduleDaily } from '@/lib/notifications';
 import { useApp } from '@/lib/state';
-import { creatorRef, track } from '@/lib/track';
+import { track } from '@/lib/track';
 import { getTransferCode } from '@/lib/webBilling';
 import { market } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
@@ -100,9 +100,6 @@ export function SeasonBanner({ name, birthDate }: { name?: string; birthDate?: s
 
 // ---------- Add to home screen ----------
 
-const DISMISS_KEY = 'install_dismissed_at';
-const DISMISS_DAYS = 3;
-
 export function useInstall() {
   const [mode, setMode] = useState<InstallMode>(installMode());
   useEffect(() => onInstallAvailable(() => setMode(installMode())), []);
@@ -114,10 +111,11 @@ export function InstallSheet({ mode, visible, onClose }: { mode: InstallMode; vi
   const t = market.strings.install;
   const [copied, setCopied] = useState(false);
   const inApp = mode === 'inapp';
+  const androidInApp = inApp && isAndroid();
   // Fetched ahead: iOS only lets the copy happen straight from the tap, not after a network wait.
   const [transfer, setTransfer] = useState<string | null>(null);
   useEffect(() => {
-    if (visible && inApp) getTransferCode().then(setTransfer);
+    if (visible && inApp) getTransferCode().then(setTransfer).catch(() => {});
   }, [visible, inApp]);
   const steps = inApp ? t.inAppSteps : mode === 'ios' ? t.iosSteps : t.androidSteps;
   return (
@@ -125,12 +123,26 @@ export function InstallSheet({ mode, visible, onClose }: { mode: InstallMode; vi
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
           <Heading size={26} style={{ textAlign: 'center' }}>{inApp ? t.inAppTitle : t.title}</Heading>
+          {androidInApp ? <Body style={{ textAlign: 'center' }}>{t.openInChromeHint}</Body> : null}
           {steps.map((step, i) => (
             <View key={i} style={styles.step}>
               <View style={styles.stepNum}><Text style={styles.stepNumText}>{i + 1}</Text></View>
               <Body style={{ flex: 1 }}>{step}</Body>
             </View>
           ))}
+          {androidInApp ? (
+            <Button
+              label={t.openInChrome}
+              onPress={() => {
+                try {
+                  const url = installHandoffUrl(transfer);
+                  if (url) window.location.href = chromeIntentUrl(url);
+                } catch {
+                  /* ignore */
+                }
+              }}
+            />
+          ) : null}
           {inApp ? (
             <Button
               label={copied ? t.copied : t.copyLink}
@@ -139,10 +151,7 @@ export function InstallSheet({ mode, visible, onClose }: { mode: InstallMode; vi
                 try {
                   // Keep the creator's code on the link, so the move to the real browser stays attributed.
                   // …and her transfer code, so what she bought here follows her (redeemed on arrival).
-                  const c = creatorRef();
-                  const q = new URLSearchParams(c ? { c } : Object.fromEntries(new URLSearchParams(window.location.search)));
-                  if (transfer) q.set('t', transfer);
-                  await navigator.clipboard.writeText(`${window.location.origin}/?${q.toString()}`);
+                  await navigator.clipboard.writeText(installHandoffUrl(transfer));
                   setCopied(true);
                 } catch {
                   /* ignore */
@@ -150,7 +159,7 @@ export function InstallSheet({ mode, visible, onClose }: { mode: InstallMode; vi
               }}
             />
           ) : null}
-          <Button label="OK" onPress={onClose} />
+          <Button label="OK" variant={androidInApp ? 'secondary' : 'primary'} onPress={onClose} />
         </Pressable>
       </Pressable>
     </Modal>
@@ -158,19 +167,26 @@ export function InstallSheet({ mode, visible, onClose }: { mode: InstallMode; vi
 }
 
 /** Big, obvious banner on home until the app is on the home screen (snoozes 3 days when dismissed). */
-export function InstallBanner() {
+export function InstallBanner({ ready = false }: { ready?: boolean }) {
   const t = market.strings.install;
   const { mode, refresh } = useInstall();
   const [hidden, setHidden] = useState(true);
+  const [hadReading, setHadReading] = useState(false);
   const [sheet, setSheet] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(DISMISS_KEY).then((v) => {
-      setHidden(!!v && Date.now() - Number(v) < DISMISS_DAYS * 86400000);
+    let cancel = false;
+    Promise.all([installSnoozed(), hasCompletedReading()]).then(([snoozed, done]) => {
+      if (cancel) return;
+      setHidden(snoozed);
+      setHadReading(done);
+    }).catch(() => {
+      if (!cancel) setHidden(false);
     });
-  }, []);
+    return () => { cancel = true; };
+  }, [ready]);
 
-  if (!mode || hidden) return null;
+  if (!mode || hidden || !(ready || hadReading)) return null;
 
   const install = async () => {
     track('install_tap', { mode });
@@ -200,7 +216,7 @@ export function InstallBanner() {
         <Pressable
           hitSlop={10}
           onPress={() => {
-            AsyncStorage.setItem(DISMISS_KEY, String(Date.now())).catch(() => {});
+            snoozeInstall();
             setHidden(true);
           }}
         >

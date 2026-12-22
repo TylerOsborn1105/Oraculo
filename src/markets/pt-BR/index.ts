@@ -288,6 +288,8 @@ const market: Market = {
         'Toque nos três pontinhos (⋯) no canto da tela.',
         'Escolha “Abrir no navegador” e volte aqui.',
       ],
+      openInChrome: 'Abrir no Chrome',
+      openInChromeHint: 'Toque no botão abaixo. No Chrome, dá para deixar a Dona Cida na sua tela.',
       copyLink: 'Copiar o link',
       copied: 'Link copiado. Cole no Chrome ou no Safari.',
       settings: 'Colocar na tela do celular',

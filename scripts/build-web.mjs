@@ -4,7 +4,7 @@
 // copy markets/es-MX/static over public/ for this build only, export, drop the
 // Portuguese /significado pages from dist, then put public/ back.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -43,6 +43,39 @@ function revertOverlay(files) {
   }
 }
 
+function assertDistIcons() {
+  const manifest = JSON.parse(readFileSync(join(root, 'dist/manifest.json'), 'utf8'));
+  const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
+  const any = icons.filter((icon) => icon.purpose === 'any');
+  const maskable = icons.filter((icon) => icon.purpose === 'maskable');
+  if (any.length < 2 || maskable.length < 2) {
+    console.error('dist manifest must list separate any and maskable icons');
+    process.exit(1);
+  }
+  if (icons.some((icon) => String(icon.purpose ?? '').includes('any') && String(icon.purpose ?? '').includes('maskable'))) {
+    console.error('dist manifest must not reuse one file as both any and maskable');
+    process.exit(1);
+  }
+  const expectedLang = mx ? 'es-MX' : 'pt-BR';
+  if (manifest.lang !== expectedLang) {
+    console.error(`dist manifest lang is ${manifest.lang}, expected ${expectedLang}`);
+    process.exit(1);
+  }
+  for (const icon of icons) {
+    const file = join(root, 'dist', String(icon.src ?? '').replace(/^\//, ''));
+    if (!existsSync(file)) {
+      console.error(`dist is missing ${icon.src}`);
+      process.exit(1);
+    }
+  }
+  const distMask = readFileSync(join(root, 'dist/icon-512-maskable.png'));
+  const expectedMask = readFileSync(join(mx ? overlay : pub, 'icon-512-maskable.png'));
+  if (!distMask.equals(expectedMask)) {
+    console.error(mx ? 'es-MX dist maskable icon is not the Mexico artwork' : 'Brazil dist maskable icon is not the Dona Cida artwork');
+    process.exit(1);
+  }
+}
+
 function run(cmd, args) {
   const r = spawnSync(cmd, args, {
     cwd: root,
@@ -66,6 +99,7 @@ try {
     run('node', ['scripts/gen-significado.mjs']);
   }
   run('npx', ['expo', 'export', '--platform', 'web']);
+  assertDistIcons();
   if (mx) {
     rmSync(join(root, 'dist/significado'), { recursive: true, force: true });
     // Same filenames are not replaced by the overlay, so the Brazil copies would otherwise ship.

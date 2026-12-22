@@ -259,7 +259,7 @@ export default function Home() {
         </Pressable>
       ) : null}
 
-      <InstallBanner />
+      <InstallBanner ready={revealed || diary.length > 0 || !!ritual?.doneToday || (ritual?.best ?? 0) > 0 || (ritual?.streak ?? 0) > 0} />
       <YearForecastBanner />
       <SeasonBanner name={profile.name} birthDate={profile.birthDate} />
 
