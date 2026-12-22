@@ -47,6 +47,7 @@ EXPO_PUBLIC_FORCE_MARKET=es-MX node scripts/build-web.mjs   # Mexico static site
 node scripts/crisis-test.mjs
 node scripts/pwa-install-test.mjs
 node scripts/offline-fallback-test.mjs
+node --experimental-strip-types scripts/sse-chunk-stream-test.mjs
 npm run typecheck && npm run lint
 ```
 

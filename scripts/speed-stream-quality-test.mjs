@@ -50,15 +50,20 @@ if (MARKETS['es-MX'].persona.includes('GENDER RULE')) fail('Mexico persona must 
 
 // --- SSE streaming and JSON fallback ---
 if (!reading.includes("body.stream === true")) fail('reading function must opt in to stream only when asked');
+if (!reading.includes("body.stream_chunks === true")) fail('reading function must emit chunks only when the client opts in');
 if (!reading.includes("text/event-stream")) fail('stream responses must be SSE');
 if (!reading.includes("send('meta'")) fail('stream must send cards before the letter finishes');
-if (!reading.includes("send('delta'")) fail('stream must forward letter deltas');
+if (!reading.includes('makeLiveDeltaSink')) fail('stream must forward letter deltas through the shared sink');
 if (!reading.includes("send('done'")) fail('stream must persist and finish with a done event');
 if (!reading.includes('complete_daily_draw')) fail('daily persistence must stay on the stream path');
 if (!reading.includes('rewardInviter')) fail('ask stream must still reward the inviter');
 if (!reading.includes('CRISIS_RE.test')) fail('crisis short-circuit must stay ahead of the model call');
 if (!api.includes("stream: true")) fail('client must request SSE');
+if (!api.includes("stream_chunks: true")) fail('client must opt in to incremental SSE chunks');
 if (!api.includes("text/event-stream")) fail('client must detect SSE');
+const sse = read('src/lib/sseReading.ts');
+if (!sse.includes('data.chunk')) fail('client must append incremental chunk deltas');
+if (!sse.includes("typeof data.text === 'string'")) fail('client must still replace on legacy full-text deltas');
 if (!api.includes('parseJsonReading')) fail('client must fall back to JSON when the function is not streaming yet');
 if (!api.includes('invokeReading')) fail('client must keep a JSON invoke fallback');
 if (!home.includes('onMeta')) fail('home must flip the daily card as soon as it is drawn');
