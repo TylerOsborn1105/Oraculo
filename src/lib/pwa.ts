@@ -10,6 +10,10 @@ const listeners = new Set<() => void>();
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
   const head = document.head;
   const add = (tag: string, attrs: Record<string, string>) => {
+    const selector = tag === 'link'
+      ? `link[rel="${attrs.rel}"][href="${attrs.href}"]`
+      : `meta[name="${attrs.name}"]`;
+    if (head.querySelector(selector)) return;
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
     head.appendChild(el);

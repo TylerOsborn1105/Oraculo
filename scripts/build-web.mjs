@@ -69,7 +69,7 @@ try {
   if (mx) {
     rmSync(join(root, 'dist/significado'), { recursive: true, force: true });
     // Same filenames are not replaced by the overlay, so the Brazil copies would otherwise ship.
-    for (const name of ['privacidade.html', 'termos.html', 'termos-criadores.html', 'criadores.html', 'dona-cida.jpg']) {
+    for (const name of ['privacidade.html', 'termos.html', 'termos-criadores.html', 'criadores.html', 'dona-cida.jpg', 'og-donacida.jpg']) {
       rmSync(join(root, 'dist', name), { force: true });
     }
     const portugueseCreators = join(root, 'dist/termos-criadores.html');
