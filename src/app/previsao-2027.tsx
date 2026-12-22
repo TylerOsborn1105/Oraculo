@@ -49,7 +49,13 @@ export default function YearForecastScreen() {
     setLoading(true);
     setError(null);
     try {
-      const r = await requestReading({ kind: 'year' });
+      const r = await requestReading({ kind: 'year' }, {
+        onMeta: (partial) => {
+          setReading({ ...partial, positions: partial.positions?.length === 3 ? partial.positions : [...s.positions], text: partial.text || '' });
+          setLoading(false);
+        },
+        onText: (text) => setReading((prev) => (prev ? { ...prev, text } : prev)),
+      });
       const next = { ...r, positions: r.positions?.length === 3 ? r.positions : [...s.positions] };
       setReading(next);
       AsyncStorage.setItem(YEAR_FORECAST_CACHE_KEY, JSON.stringify({ reading: next })).catch(() => {});
@@ -67,7 +73,7 @@ export default function YearForecastScreen() {
   return (
     <Screen scroll={!loading}>
       <Stack.Screen options={{ title: '' }} />
-      {loading ? (
+      {loading && !reading ? (
         <Shuffle lines={market.strings.onboarding.shuffling} />
       ) : reading && yearCard ? (
         <ReadingView

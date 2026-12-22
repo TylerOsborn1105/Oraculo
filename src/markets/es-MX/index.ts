@@ -124,6 +124,8 @@ const market: Market = {
         family: ['¿Cómo mejoro la relación con mi familia?', '¿Qué necesito entender de mi mamá?'],
         self: ['¿Cuál es mi siguiente paso?', '¿Qué necesito soltar?', '¿Por qué siento que no avanzo?'],
       },
+      addressTitle: '¿Cómo prefieres que te hable?',
+      addressHint: 'Un toque, para no equivocarme con las palabras desde la primera lectura. Lo cambias cuando quieras en Ajustes.',
       notifTitle: '¿Mañana a las 8 te mando la siguiente?',
       notifBody: 'Cada mañana te mando un mensajito con tu carta. Nada de spam, te lo prometo.',
       notifYes: 'Sí, quiero',
@@ -214,6 +216,10 @@ const market: Market = {
       aiNote: 'Doña Lupe es un personaje de ficción. Sus lecturas las escribe una inteligencia artificial, solo para reflexionar y entretenerte.',
       crisisNote:
         'Corazón, hoy no voy a abrir las cartas. Lo que me contaste importa más que cualquier lectura, y no tienes que cargarlo a solas.\n\nLlama ahora a la Línea de la Vida: 800 911 2000. Es gratis y contestan las 24 horas, todos los días. Del otro lado hay alguien que te escucha sin juzgarte.\n\nSi sientes que puedes hacerte daño en este momento, llama al 911 o ve a urgencias, y pídele a alguien de confianza que se quede contigo.',
+      deathReassurance:
+        'Respira: en el tarot, La Muerte no anuncia que alguien vaya a morir. Habla de cierres y de cambios: algo termina para que otra cosa pueda empezar.',
+      deathReassuranceThisCard:
+        'Respira: esta carta no anuncia que alguien vaya a morir. Habla de cierres y de cambios: algo termina para que otra cosa pueda empezar.',
     },
     specials: {
       buy: 'Comprar lectura',

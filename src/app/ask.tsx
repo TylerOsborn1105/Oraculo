@@ -67,11 +67,21 @@ export default function Ask() {
     setError(null);
     try {
       const crisis = isCrisis(text);
-      const [r] = await Promise.all([
-        requestReading({ kind: 'ask', deck: d, question: text }),
-        // A crisis note should not sit behind the shuffle. Ordinary readings keep the pause.
-        crisis ? Promise.resolve() : new Promise((res) => setTimeout(res, 2400)),
-      ]);
+      const started = Date.now();
+      const r = await requestReading({ kind: 'ask', deck: d, question: text }, {
+        onMeta: (partial) => {
+          const wait = crisis ? 0 : Math.max(0, 2400 - (Date.now() - started));
+          setTimeout(() => {
+            setReading({ ...partial, text: partial.text || '' });
+            setLoading(false);
+          }, wait);
+        },
+        onText: (next) => setReading((prev) => (prev ? { ...prev, text: next } : prev)),
+      });
+      if (!crisis) {
+        const wait = Math.max(0, 2400 - (Date.now() - started));
+        if (wait) await new Promise((res) => setTimeout(res, wait));
+      }
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
       setReading(r);
       setOut(false);
@@ -88,6 +98,7 @@ export default function Ask() {
         });
         return;
       }
+      setReading(null);
       const code = e instanceof ApiError ? e.code : 'generic';
       if (code === 'limit') {
         setFreeLeft(0);
@@ -154,7 +165,7 @@ export default function Ask() {
     }
   };
 
-  if (loading) {
+  if (loading && !reading) {
     return (
       <Screen scroll={false}>
         <Shuffle lines={market.strings.onboarding.shuffling} />
@@ -174,7 +185,7 @@ export default function Ask() {
             setQuestion('');
           }}
         />
-        {reading.crisis || isCrisis(question) ? null : <AddressCard />}
+        {reading.crisis || isCrisis(question) || reading.id === 'streaming' ? null : <AddressCard />}
       </Screen>
     );
   }

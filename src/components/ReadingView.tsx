@@ -9,7 +9,6 @@ import { isCrisis } from '@/lib/safety';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
-import { deathReassurance, deathReassuranceThisCard } from '@/markets/es-MX';
 import { colors, fonts, space } from '@/theme';
 import { CardTitle, TarotCard } from './TarotCard';
 import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
@@ -82,13 +81,12 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
   }
 
   const deathKeys = new Set(reading.cards.map((c) => c.key));
-  const deathLine = market.id !== 'es-MX'
-    ? null
-    : deathKeys.has('major_13')
-      ? deathReassurance
-      : deathKeys.has('cigano_08') || deathKeys.has('cigano_10')
-        ? deathReassuranceThisCard
-        : null;
+  const deathLine = deathKeys.has('major_13')
+    ? market.strings.reading.deathReassurance
+    : deathKeys.has('cigano_08') || deathKeys.has('cigano_10')
+      ? market.strings.reading.deathReassuranceThisCard
+      : null;
+  const streaming = reading.id === 'streaming' || (!!reading.cards.length && !reading.text);
 
   return (
     <View style={{ gap: space(5) }}>
@@ -96,7 +94,7 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
       <View style={[styles.grid, { gap }]}>
         {reading.cards.map((c, i) => (
           <TarotCard
-            key={`${reading.id}-${i}`}
+            key={`${c.key}-${i}`}
             card={c}
             width={cardW}
             faceDown
@@ -107,16 +105,17 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
         ))}
       </View>
 
-      <View style={{ opacity: allRevealed ? 1 : 0.15, gap: space(3) }}>
+      <View style={{ gap: space(3) }}>
         <Ornament />
         {paragraphs.map((p, i) => (i === 0 ? <DropCapBody key={i} text={p} /> : <Body key={i}>{p}</Body>))}
-        {deathLine ? <Body italic>{deathLine}</Body> : null}
-        <Text style={styles.signature}>{market.strings.reading.signature}</Text>
-        <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text>
+        {streaming && !paragraphs.length ? <Body muted italic>{market.strings.home.dailyLoading}</Body> : null}
+        {deathLine && allRevealed ? <Body italic>{deathLine}</Body> : null}
+        {reading.text ? <Text style={styles.signature}>{market.strings.reading.signature}</Text> : null}
+        {reading.text ? <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text> : null}
       </View>
 
-      {after}
-      {hideShare || hideWhatsApp ? null : (
+      {streaming ? null : after}
+      {streaming || hideShare || hideWhatsApp ? null : (
         <Button
           label={market.strings.invite.whatsapp}
           onPress={() => {
@@ -125,9 +124,9 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
           }}
         />
       )}
-      {hideShare ? null : <Button label={market.strings.reading.share} onPress={share} variant="secondary" loading={sharing} />}
+      {streaming || hideShare ? null : <Button label={market.strings.reading.share} onPress={share} variant="secondary" loading={sharing} />}
       {copied ? <Body muted italic style={{ textAlign: 'center' }}>{market.strings.invite.copied}</Body> : null}
-      {onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
+      {!streaming && onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
 
       {/* Off-screen share card (rendered, captured as an image for WhatsApp/Instagram stories). */}
       <View style={styles.offscreen} pointerEvents="none">

@@ -34,7 +34,7 @@ const market: Market = {
       cards: 5,
       cardKey: 'cups_02',
       title: 'Leitura do Casal',
-      blurb: 'O que a outra pessoa sente por você, e o futuro de vocês dois. Depois, mande a parte dessa pessoa.',
+      blurb: 'O que se move entre vocês dois e para onde isso pode ir. Depois, mande a parte dessa pessoa.',
     },
     {
       id: 'caminhos',
@@ -61,7 +61,7 @@ const market: Market = {
     {
       id: 'namorados', from: '05-25', to: '06-12', specialId: 'casal', kicker: 'Dia dos Namorados',
       title: 'E vocês dois, hein?',
-      body: 'A Leitura do Casal: o que a outra pessoa sente, o futuro de vocês e o conselho das cartas.',
+      body: 'A Leitura do Casal: o que se move entre vocês, para onde isso pode ir e o conselho das cartas.',
     },
     {
       id: 'carnaval', rule: 'carnaval', specialId: 'amor', kicker: 'Carnaval',
@@ -126,11 +126,13 @@ const market: Market = {
       questionTitle: (name) => `Agora sim, ${name}. Qual é a sua pergunta?`,
       questionHint: 'Pense nela com calma enquanto escreve. As cartas sentem.',
       suggestions: {
-        love: ['Essa pessoa ainda pensa em mim?', 'Esse relacionamento tem futuro?', 'Vou encontrar alguém em breve?'],
-        work: ['Vou conseguir esse emprego?', 'É hora de mudar de trabalho?', 'O dinheiro vai melhorar este ano?'],
+        love: ['O que há entre essa pessoa e eu?', 'Esse relacionamento está me fazendo bem?', 'O que as cartas dizem sobre eu me abrir para alguém novo?'],
+        work: ['O que me convém fazer com essa oportunidade de trabalho?', 'É hora de mudar de trabalho?', 'Como posso cuidar melhor do meu dinheiro este ano?'],
         family: ['Como melhorar a relação com a minha família?', 'O que eu preciso entender sobre minha mãe?'],
         self: ['Qual é o meu próximo passo?', 'O que eu preciso deixar ir?', 'O que está me travando?'],
       },
+      addressTitle: 'Como prefere que eu fale com você?',
+      addressHint: 'Um toque, pra eu acertar nas palavras desde a primeira leitura. Dá pra mudar depois em Ajustes.',
       notifTitle: 'Amanhã às 8h eu te mando a próxima?',
       notifBody: 'Todo dia de manhã eu te mando um recadinho curto com a sua carta. Sem spam, prometo.',
       notifYes: 'Quero sim',
@@ -199,7 +201,7 @@ const market: Market = {
     ask: {
       title: 'Sua pergunta',
       chooseDeck: 'Qual baralho?',
-      placeholder: 'Escreva aqui. Ex.: Essa pessoa ainda pensa em mim?',
+      placeholder: 'Escreva aqui. Ex.: O que há entre essa pessoa e eu?',
       submit: 'Embaralhar e tirar',
       drawing: 'Embaralhando…',
       freeLeft: (n) => (n === 1 ? 'Você ainda tem 1 pergunta.' : `Você ainda tem ${n} perguntas.`),
@@ -221,6 +223,10 @@ const market: Market = {
       aiNote: 'Dona Cida é uma personagem. As leituras são escritas por IA, para reflexão e entretenimento.',
       crisisNote:
         'Meu bem, hoje eu não vou abrir as cartas. O que você me contou é mais importante do que qualquer leitura.\n\nLigue agora para o CVV, o Centro de Valorização da Vida: 188. É gratuito, sigiloso e funciona 24 horas. Também dá para conversar em cvv.org.br. Do outro lado tem gente que escuta, sem julgar.\n\nSe você sentir que pode se machucar agora, ligue 192 (SAMU) ou vá ao pronto-socorro mais perto.',
+      deathReassurance:
+        'Respira: no tarot, A Morte não anuncia que alguém vai morrer. Fala de encerramentos e de mudanças: uma coisa termina para outra poder começar.',
+      deathReassuranceThisCard:
+        'Respira: esta carta não anuncia que alguém vai morrer. Fala de encerramentos e de mudanças: uma coisa termina para outra poder começar.',
     },
     specials: {
       buy: 'Comprar leitura',
