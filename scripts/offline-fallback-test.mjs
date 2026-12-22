@@ -1,0 +1,103 @@
+// Offline fallback isolation: each market ships its own SW page, copy, and portrait.
+// Run: node scripts/offline-fallback-test.mjs
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+
+function read(path) {
+  return readFileSync(path, 'utf8');
+}
+
+function fail(msg) {
+  console.error(msg);
+  process.exit(1);
+}
+
+function hash(path) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
+function assertOfflinePage(html, label, expected) {
+  if (!html.includes(`lang="${expected.lang}"`)) fail(`${label} offline page lang must be ${expected.lang}`);
+  if (!html.includes(expected.name)) fail(`${label} offline page must name ${expected.name}`);
+  if (html.includes(expected.otherName)) fail(`${label} offline page must not name ${expected.otherName}`);
+  if (!html.includes(expected.retry)) fail(`${label} offline page must offer ${expected.retry}`);
+  if (!html.includes(expected.voice)) fail(`${label} offline page must keep ${expected.name}'s voice`);
+  if (!html.includes('#F3EBDD') || !html.includes('#7E2A26')) fail(`${label} offline page must keep the paper and oxblood palette`);
+  if (!html.includes('Palatino') || !html.includes('Georgia')) fail(`${label} offline page must fall back to system serif fonts`);
+  if (!html.includes('src="/boot-portrait.webp"')) fail(`${label} offline page must use the market portrait`);
+  if (!html.includes("location.reload()")) fail(`${label} offline page must reload on retry`);
+  if (!html.includes("addEventListener('online'")) fail(`${label} offline page must reload when the connection returns`);
+  if (html.includes('mija') || html.includes('mijo')) fail(`${label} offline page must not use mija/mijo`);
+  if (/fonts\.googleapis|supabase|stripe/i.test(html)) fail(`${label} offline page must not depend on third-party network calls`);
+}
+
+function assertServiceWorker(sw, label, expected) {
+  if (!sw.includes("const PRECACHE = [OFFLINE_URL, '/boot-portrait.webp']")) {
+    fail(`${label} SW must precache only the offline page and portrait`);
+  }
+  if (!sw.includes('cache.addAll(PRECACHE)')) fail(`${label} SW must precache on install`);
+  if (!sw.includes('self.skipWaiting()')) fail(`${label} SW must skipWaiting on install`);
+  if (!sw.includes('self.clients.claim()')) fail(`${label} SW must claim clients on activate`);
+  if (!sw.includes('key.startsWith(CACHE_PREFIX)')) fail(`${label} SW must clean old offline caches on activate`);
+  if (!sw.includes("request.mode === 'navigate'")) fail(`${label} SW must treat navigations separately`);
+  if (!sw.includes('fetch(request).catch(() => caches.match(OFFLINE_URL))')) {
+    fail(`${label} SW must stay network-first for navigations`);
+  }
+  if (/cache\.(put|add)\(/.test(sw.replace('cache.addAll(PRECACHE)', ''))) {
+    fail(`${label} SW must not write extra runtime cache entries`);
+  }
+  if (/_expo|supabase|stripe|\/assets\//.test(sw)) fail(`${label} SW must not cache app bundles or API hosts`);
+  if (!sw.includes("addEventListener('push'") || !sw.includes("addEventListener('notificationclick'")) {
+    fail(`${label} SW must keep the web push handlers`);
+  }
+  if (!sw.includes(expected.pushTitle) || !sw.includes(expected.pushTag)) {
+    fail(`${label} SW push copy must stay market-specific`);
+  }
+}
+
+const brOffline = read('public/offline.html');
+const mxOffline = read('markets/es-MX/static/offline.html');
+const brSw = read('public/sw.js');
+const mxSw = read('markets/es-MX/static/sw.js');
+const vercel = read('vercel.json');
+const build = read('scripts/build-web.mjs');
+const layout = read('src/app/_layout.tsx');
+const pt = read('src/markets/pt-BR/index.ts');
+const es = read('src/markets/es-MX/index.ts');
+
+if (!existsSync('public/boot-portrait.webp') || !existsSync('markets/es-MX/static/boot-portrait.webp')) {
+  fail('both markets need a boot portrait for the offline page');
+}
+if (hash('public/boot-portrait.webp') === hash('markets/es-MX/static/boot-portrait.webp')) {
+  fail('Brazil and Mexico offline portraits must stay market-specific');
+}
+
+assertOfflinePage(brOffline, 'Brazil', {
+  lang: 'pt-BR',
+  name: 'Dona Cida',
+  otherName: 'Doña Lupe',
+  retry: 'Tentar de novo',
+  voice: 'meu bem',
+});
+assertOfflinePage(mxOffline, 'Mexico', {
+  lang: 'es-MX',
+  name: 'Doña Lupe',
+  otherName: 'Dona Cida',
+  retry: 'Intentar de nuevo',
+  voice: 'corazón',
+});
+
+assertServiceWorker(brSw, 'Brazil', { pushTitle: "data.title || 'Dona Cida'", pushTag: "dona-cida" });
+assertServiceWorker(mxSw, 'Mexico', { pushTitle: "data.title || 'Doña Lupe'", pushTag: "dona-lupe" });
+
+if (brSw.includes('Doña Lupe') || mxSw.includes('Dona Cida')) fail('service worker push titles must stay isolated');
+if (!vercel.includes('boot-portrait|offline|significado')) fail('SPA rewrite must serve /offline.html as a static file');
+if (!build.includes('markets/es-MX/static')) fail('Mexico build must keep overlaying its own static files');
+if (!build.includes('assertDistOffline')) fail('web build must assert each market ships its own offline page');
+if (!build.includes('writeFileSync(dest, item.data)')) fail('Mexico overlay must restore the Brazil public files from the pre-build snapshot');
+if (!layout.includes('export function ErrorBoundary')) fail('root layout must catch failed async route chunks');
+if (!pt.includes("retry: 'Tentar de novo'")) fail('pt-BR retry label missing');
+if (!es.includes("retry: 'Intentar de nuevo'")) fail('es-MX retry label missing');
+if (es.includes('mija') || es.includes('mijo')) fail('es-MX UI copy must not use mija/mijo');
+
+console.log('offline-fallback-test: ok');

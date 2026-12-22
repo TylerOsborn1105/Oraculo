@@ -482,6 +482,7 @@ const market: Market = {
       busy: 'Doña Lupe está ocupada en este momento, corazón. Inténtalo de nuevo en unos instantes.',
       rate: 'Van muchas lecturas seguidas por aquí, corazón. Espera un ratito e inténtalo de nuevo.',
       limit: 'Ya usaste tu pregunta gratis. Con Premium preguntas a tu ritmo (hasta 40 preguntas al día).',
+      retry: 'Intentar de nuevo',
     },
     notFound: {
       title: 'Esta página no existe',

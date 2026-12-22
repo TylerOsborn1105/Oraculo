@@ -1,14 +1,28 @@
 import '@/lib/pwa';
-import { Redirect, Stack, useSegments } from 'expo-router';
+import { Redirect, Stack, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Body, Button, Heading, Screen } from '@/components/ui';
 import { useAppFonts } from '@/lib/fonts';
 import { isCompGrantedNotice } from '@/lib/premiumComp';
 import { AppStateProvider, useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts } from '@/theme';
+
+/** Async route chunks can fail offline; keep a paper screen instead of a blank one. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const chunkFailed = /AsyncRequireError|Loading module|chunk|dynamically imported|Failed to fetch|Importing a module/i.test(`${error?.name ?? ''} ${error?.message ?? ''}`);
+  const offline = (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false) || chunkFailed;
+  return (
+    <Screen edges={['top', 'bottom']}>
+      <Heading>{market.persona.name}</Heading>
+      <Body>{offline ? market.strings.errors.network : market.strings.errors.generic}</Body>
+      <Button label={market.strings.errors.retry} onPress={retry} />
+    </Screen>
+  );
+}
 
 function CompBanner() {
   const { compNotice, dismissCompNotice } = useApp();

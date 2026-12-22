@@ -4,7 +4,7 @@
 // copy markets/es-MX/static over public/ for this build only, export, drop the
 // Portuguese /significado pages from dist, then put public/ back.
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,19 +26,24 @@ function walk(dir, base = dir) {
 
 function applyOverlay() {
   const files = walk(overlay);
+  const snapshot = [];
   for (const rel of files) {
     const dest = join(pub, rel);
+    snapshot.push({
+      rel,
+      existed: existsSync(dest),
+      data: existsSync(dest) ? readFileSync(dest) : null,
+    });
     mkdirSync(dirname(dest), { recursive: true });
     cpSync(join(overlay, rel), dest);
   }
-  return files;
+  return snapshot;
 }
 
-function revertOverlay(files) {
-  for (const rel of files) {
-    const dest = join(pub, rel);
-    const tracked = spawnSync('git', ['ls-files', '--error-unmatch', '--', dest], { cwd: root, stdio: 'ignore' });
-    if (tracked.status === 0) spawnSync('git', ['checkout', '--', dest], { cwd: root, stdio: 'ignore' });
+function revertOverlay(snapshot) {
+  for (const item of snapshot) {
+    const dest = join(pub, item.rel);
+    if (item.existed) writeFileSync(dest, item.data);
     else rmSync(dest, { force: true });
   }
 }
@@ -76,6 +81,35 @@ function assertDistIcons() {
   }
 }
 
+function assertDistOffline() {
+  const offlinePath = join(root, 'dist/offline.html');
+  const swPath = join(root, 'dist/sw.js');
+  const portraitPath = join(root, 'dist/boot-portrait.webp');
+  if (!existsSync(offlinePath) || !existsSync(swPath) || !existsSync(portraitPath)) {
+    console.error('dist is missing offline.html, sw.js, or boot-portrait.webp');
+    process.exit(1);
+  }
+  const offline = readFileSync(offlinePath, 'utf8');
+  const sw = readFileSync(swPath, 'utf8');
+  const expectedName = mx ? 'Doña Lupe' : 'Dona Cida';
+  const forbiddenName = mx ? 'Dona Cida' : 'Doña Lupe';
+  const expectedRetry = mx ? 'Intentar de nuevo' : 'Tentar de novo';
+  if (!offline.includes(expectedName) || offline.includes(forbiddenName) || !offline.includes(expectedRetry)) {
+    console.error(mx ? 'es-MX dist offline.html is not the Doña Lupe page' : 'Brazil dist offline.html is not the Dona Cida page');
+    process.exit(1);
+  }
+  if (!sw.includes("request.mode === 'navigate'") || !sw.includes("cache.addAll(PRECACHE)")) {
+    console.error('dist sw.js is missing the network-first offline fallback');
+    process.exit(1);
+  }
+  const distPortrait = readFileSync(portraitPath);
+  const expectedPortrait = readFileSync(join(mx ? overlay : pub, 'boot-portrait.webp'));
+  if (!distPortrait.equals(expectedPortrait)) {
+    console.error(mx ? 'es-MX dist portrait is not Doña Lupe' : 'Brazil dist portrait is not Dona Cida');
+    process.exit(1);
+  }
+}
+
 function run(cmd, args) {
   const r = spawnSync(cmd, args, {
     cwd: root,
@@ -100,6 +134,7 @@ try {
   }
   run('npx', ['expo', 'export', '--platform', 'web']);
   assertDistIcons();
+  assertDistOffline();
   if (mx) {
     rmSync(join(root, 'dist/significado'), { recursive: true, force: true });
     // Same filenames are not replaced by the overlay, so the Brazil copies would otherwise ship.
