@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { market } from '@/markets';
+import { creatorRef } from './track';
 
 // Web only: make the site installable ("Adicionar à tela inicial") and keep Chrome's install prompt
 // so we can offer it from our own button at a good moment.
@@ -39,9 +40,49 @@ export function isIOS() {
   return Platform.OS === 'web' && typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
 
+export function isAndroid() {
+  return Platform.OS === 'web' && typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
+}
+
 /** Instagram, TikTok and Facebook open links in their own browser, which can't install anything. */
 export function isInAppBrowser() {
   return Platform.OS === 'web' && typeof navigator !== 'undefined' && /Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|BytedanceWebview|Line\//i.test(navigator.userAgent);
+}
+
+/**
+ * The URL the copy-link button already uses: keep the creator code (?c=) and the
+ * transfer token (?t=) so the jump into Chrome stays attributed and paid state follows.
+ */
+export function installHandoffUrl(transfer: string | null): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    const c = creatorRef();
+    const q = new URLSearchParams(c ? { c } : Object.fromEntries(new URLSearchParams(window.location.search)));
+    if (transfer) q.set('t', transfer);
+    const qs = q.toString();
+    return `${window.location.origin}/${qs ? `?${qs}` : ''}`;
+  } catch {
+    try {
+      return window.location.href;
+    } catch {
+      return '';
+    }
+  }
+}
+
+/**
+ * Android intent that opens this https URL in Chrome. The fallback is the same
+ * https URL, so a phone without Chrome still lands in the default browser.
+ */
+export function chromeIntentUrl(pageUrl: string): string {
+  try {
+    const u = new URL(pageUrl);
+    const scheme = u.protocol === 'http:' ? 'http' : 'https';
+    const hostPath = `${u.host}${u.pathname}${u.search}${u.hash}`;
+    return `intent://${hostPath}#Intent;scheme=${scheme};package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(u.toString())};end`;
+  } catch {
+    return pageUrl;
+  }
 }
 
 export type InstallMode = 'prompt' | 'ios' | 'inapp' | 'android' | null;

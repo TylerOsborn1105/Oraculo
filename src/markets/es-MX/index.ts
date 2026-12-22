@@ -282,6 +282,8 @@ const market: Market = {
         'Toca los tres puntitos (⋯) en la esquina.',
         'Elige “Abrir en el navegador” y regresa aquí.',
       ],
+      openInChrome: 'Abrir en Chrome',
+      openInChromeHint: 'Toca el botón de abajo. En Chrome sí puedes dejar a Doña Lupe en tu pantalla.',
       copyLink: 'Copiar la liga',
       copied: 'Liga copiada. Pégala en Chrome o Safari.',
       settings: 'Poner en la pantalla del celular',

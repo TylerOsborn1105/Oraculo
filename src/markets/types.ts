@@ -232,6 +232,8 @@ export type Market = {
       androidSteps: string[];
       inAppTitle: string;
       inAppSteps: string[];
+      openInChrome: string;
+      openInChromeHint: string;
       copyLink: string;
       copied: string;
       settings: string;
