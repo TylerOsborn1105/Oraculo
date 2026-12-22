@@ -1,6 +1,6 @@
 // Service worker: installability, web push, and a network-first offline page.
 const CACHE_PREFIX = 'oraculo-offline-';
-const CACHE = CACHE_PREFIX + 'v1';
+const CACHE = CACHE_PREFIX + 'v2';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/boot-portrait.webp'];
 
