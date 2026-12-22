@@ -17,6 +17,7 @@ import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_sha
 import { genderUnknown, systemBlocks } from '../_shared/prompt.ts';
 import { nextShared, type SharedSnap } from '../_shared/sharedStreak.ts';
 import { applyPersonalDraw, giftForDay, livePersonalStreak, nextGiftAfter, saveAvailable, shiftDate } from '../_shared/streakSave.ts';
+import { makeLiveDeltaSink, sseEncode, type LiveDeltaSink } from '../_shared/sseDelta.ts';
 import { secret, webStatus } from '../_shared/web.ts';
 
 const FREE_QUESTIONS = Number(Deno.env.get('FREE_QUESTIONS') ?? '1');
@@ -74,10 +75,6 @@ const SSE_HEADERS = {
   'Cache-Control': 'no-cache, no-transform',
   Connection: 'keep-alive',
 };
-
-function sseEncode(event: string, data: unknown) {
-  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-}
 
 /** Stream a live reading. Persistence and refunds stay inside `run`. */
 function sseResponse(run: (send: (event: string, data: unknown) => void) => Promise<void>) {
@@ -525,7 +522,7 @@ async function askClaude(
   task: string,
   maxTokens: number,
   log: AiLog,
-  stream?: { onDelta?: (full: string) => void },
+  stream?: LiveDeltaSink,
 ) {
   const names = CARD_NAMES[m.locale] ?? {};
   // The local name is what the app prints under each card; the English name is only for meaning.
@@ -661,7 +658,7 @@ async function askClaude(
         const hits = defectsIn(fixed.text).length;
         if (hits < draftDefects.length) {
           console.error('reading: neutral rewrite kept rewrite 1 (defects: draft=' + draftDefects.length + ', rewrite 1=' + hits + ')');
-          stream?.onDelta?.(fixed.text);
+          stream?.onReplace?.(fixed.text);
           return fixed.text;
         }
         console.error('reading: neutral rewrite kept draft (defects: draft=' + draftDefects.length + ', rewrite 1=' + hits + ')');
@@ -721,7 +718,7 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'auth' }, 401);
 
-  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile; code?: string; with?: string; stream?: boolean };
+  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile; code?: string; with?: string; stream?: boolean; stream_chunks?: boolean };
   try {
     body = await req.json();
   } catch {
@@ -731,6 +728,7 @@ Deno.serve(async (req) => {
   const m = MARKETS[marketId];
   const today = todayIn(m.timeZone);
   const wantStream = body.stream === true;
+  const wantChunks = wantStream && body.stream_chunks === true;
 
   const { data: existing } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
   const profile = existing ?? { user_id: user.id, market: marketId, free_questions_used: 0, daily_date: null, daily_reading_id: null };
@@ -899,10 +897,10 @@ Deno.serve(async (req) => {
       }
       ipCounted = rate.counted;
       const cards = draw('tarot', 1);
-      const finishDaily = async (onDelta?: (full: string) => void) => {
+      const finishDaily = async (live?: LiveDeltaSink) => {
         const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
           "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400,
-          { userId: user.id, market: marketId, kind: 'daily' }, onDelta ? { onDelta } : undefined);
+          { userId: user.id, market: marketId, kind: 'daily' }, live);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
         if (insErr || !r?.id) {
@@ -956,7 +954,7 @@ Deno.serve(async (req) => {
         return sseResponse(async (send) => {
           send('meta', { cards, positions: [m.dailyPosition], kind: 'daily' });
           try {
-            send('done', await finishDaily((text) => send('delta', { text })));
+            send('done', await finishDaily(makeLiveDeltaSink(send, wantChunks)));
           } catch (e) {
             await refundHeld();
             send('error', { error: e instanceof BusyError ? 'busy' : 'generic', message: e instanceof BusyError ? m.busy : undefined });
@@ -997,11 +995,11 @@ Deno.serve(async (req) => {
       if (rate.limited) return rate.limited;
       ipCounted = rate.counted;
       const cards = draw('tarot', 3);
-      const finishYear = async (onDelta?: (full: string) => void) => {
+      const finishYear = async (live?: LiveDeltaSink) => {
         const text = await askClaude(m, who, DECK_LABEL.tarot, positions, cards,
           'This is a New Year 2027 reading with three positions: love in 2027, money and work in 2027, and the energy / card of the year. Read every position in order. Close with one or two short warm sentences of blessing for 2027 that the person can share. 220-300 words.',
           900,
-          { userId: user.id, market: marketId, kind: 'year' }, onDelta ? { onDelta } : undefined);
+          { userId: user.id, market: marketId, kind: 'year' }, live);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: specialId, paid: false, deck: 'tarot', cards, text })
           .select('id').single();
@@ -1024,7 +1022,7 @@ Deno.serve(async (req) => {
         return sseResponse(async (send) => {
           send('meta', { cards, positions, kind: 'year' });
           try {
-            send('done', await finishYear((text) => send('delta', { text })));
+            send('done', await finishYear(makeLiveDeltaSink(send, wantChunks)));
           } catch (e) {
             await refundHeld();
             send('error', { error: e instanceof BusyError ? 'busy' : 'generic', message: e instanceof BusyError ? m.busy : undefined });
@@ -1065,11 +1063,11 @@ Deno.serve(async (req) => {
       const positions = m.positions[deck];
       const cards = draw(deck, 3);
       const words = ent.premium ? '220-300' : '160-220';
-      const finishAsk = async (onDelta?: (full: string) => void) => {
+      const finishAsk = async (live?: LiveDeltaSink) => {
         const text = await askClaude(m, who, DECK_LABEL[deck], positions, cards,
           `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer about the person's own situation and choices (never about what another person thinks or feels) and one piece of advice. ${words} words.`,
           ent.premium ? 900 : 700,
-          { userId: user.id, market: marketId, kind: 'ask' }, onDelta ? { onDelta } : undefined);
+          { userId: user.id, market: marketId, kind: 'ask' }, live);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
         if (insErr || !r?.id) {
@@ -1089,7 +1087,7 @@ Deno.serve(async (req) => {
         return sseResponse(async (send) => {
           send('meta', { cards, positions, kind: 'ask' });
           try {
-            send('done', await finishAsk((text) => send('delta', { text })));
+            send('done', await finishAsk(makeLiveDeltaSink(send, wantChunks)));
           } catch (e) {
             await refundHeld();
             send('error', { error: e instanceof BusyError ? 'busy' : 'generic', message: e instanceof BusyError ? m.busy : undefined });
@@ -1131,11 +1129,11 @@ Deno.serve(async (req) => {
       const question = (body.question ?? '').trim().slice(0, 300);
       const cards = draw(sp.deck, sp.positions.length);
       const month = new Intl.DateTimeFormat('en', { timeZone: m.timeZone, month: 'long', year: 'numeric' }).format(new Date());
-      const finishSpecial = async (onDelta?: (full: string) => void) => {
+      const finishSpecial = async (live?: LiveDeltaSink) => {
         const text = await askClaude(m, who, DECK_LABEL[sp.deck], sp.positions, cards,
           `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
           1800,
-          { userId: user.id, market: marketId, kind: 'special' }, onDelta ? { onDelta } : undefined);
+          { userId: user.id, market: marketId, kind: 'special' }, live);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium && !gifted, deck: sp.deck, question: question || null, cards, text })
           .select('id').single();
@@ -1152,7 +1150,7 @@ Deno.serve(async (req) => {
         return sseResponse(async (send) => {
           send('meta', { cards, positions: sp.positions, kind: 'special' });
           try {
-            send('done', await finishSpecial((text) => send('delta', { text })));
+            send('done', await finishSpecial(makeLiveDeltaSink(send, wantChunks)));
           } catch (e) {
             await refundHeld();
             send('error', { error: e instanceof BusyError ? 'busy' : 'generic', message: e instanceof BusyError ? m.busy : undefined });
