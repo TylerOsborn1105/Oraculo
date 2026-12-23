@@ -41,6 +41,9 @@ export type Ritual = {
   saveAvailable?: boolean;
   savePending?: boolean;
   inviteCode?: string; invitesRewarded?: number;
+  secondQuestion?: { unlocked: boolean; waiting: 'tomorrow' | 'install' | null; used: boolean };
+  yearCardDrawn?: boolean;
+  lastSeenAt?: string | null;
   /** How they asked to be addressed, kept on the profile. */
   address?: 'f' | 'm' | 'n' | null;
   /** Joint daily streak. Null when this person has no partner yet. */
@@ -86,14 +89,16 @@ type Body =
   | { kind: 'invited'; code: string }
   | { kind: 'ask'; deck: DeckId; question: string }
   | { kind: 'special'; specialId: string; question?: string }
-  | { kind: 'year' };
+  | { kind: 'year' }
+  | { kind: 'yearcard' }
+  | { kind: 'pwa_install' };
 
 export type ReadingHooks = {
   onMeta?: (partial: Reading) => void;
   onText?: (text: string) => void;
 };
 
-const STREAM_KINDS = new Set(['daily', 'ask', 'special', 'year']);
+const STREAM_KINDS = new Set(['daily', 'ask', 'special', 'year', 'yearcard']);
 
 function asReading(data: unknown): Reading {
   return data as Reading;
@@ -166,7 +171,7 @@ export async function requestReading(body: Body, hooks?: ReadingHooks): Promise<
   } else {
     reading = await invokeReading(body);
   }
-  if ((body.kind === 'daily' || body.kind === 'ask' || body.kind === 'special' || body.kind === 'year') && reading?.id) {
+  if ((body.kind === 'daily' || body.kind === 'ask' || body.kind === 'special' || body.kind === 'year' || body.kind === 'yearcard') && reading?.id) {
     void noteFeedbackReading(reading.id);
   }
   return reading;
@@ -264,6 +269,32 @@ export async function getDiary(limit = 60, kinds: ('daily' | 'ask' | 'special')[
     return (data ?? []) as DiaryEntry[];
   } catch {
     return [];
+  }
+}
+
+/** Records a home-screen install so the 2nd free question can unlock. Repeat calls are a no-op. */
+export async function reportPwaInstall(): Promise<{ ok: boolean; freeLeft?: number } | null> {
+  try {
+    await ensureUser();
+    const { data, error } = await supabase.functions.invoke('reading', { body: { kind: 'pwa_install', market: market.id } });
+    if (error || !data || typeof data !== 'object') return null;
+    return data as { ok: boolean; freeLeft?: number };
+  } catch {
+    return null;
+  }
+}
+
+/** The person's saved 2027 card, if the server already wrote one. Does not draw a new card. */
+export async function getYearCard(): Promise<Reading | null> {
+  try {
+    await ensureUser();
+    const { data } = await supabase.from('readings').select('id, cards, text')
+      .eq('kind', 'special').eq('special_id', 'carta2027')
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!data?.cards || !data.text) return null;
+    return { id: data.id, cards: data.cards, positions: [market.strings.yearCard.position], text: data.text };
+  } catch {
+    return null;
   }
 }
 

@@ -5,6 +5,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { InstallBanner, ReminderPrompt, SeasonBanner } from '@/components/Banners';
 import { YearForecastBanner } from '@/components/YearForecastBanner';
+import { YearCardBanner } from '@/components/YearCardBanner';
+import { ComebackNote } from '@/components/ComebackNote';
+import { SecondQuestionNote } from '@/components/SecondQuestionNote';
 import { FeedbackCard } from '@/components/FeedbackCard';
 import { DailyReturn, GiftCard, StreakSaveNote, WeekStrip } from '@/components/Ritual';
 import { SharedStreak } from '@/components/SharedStreak';
@@ -243,6 +246,8 @@ export default function Home() {
         </Frame>
       ) : null}
 
+      {!premium && questionsLeft <= 0 ? <SecondQuestionNote /> : null}
+
       {badge ? (
         <View style={styles.badge}>
           <WaxSeal size={32} glyph="I" />
@@ -266,7 +271,9 @@ export default function Home() {
         </Pressable>
       ) : null}
 
+      <ComebackNote />
       <InstallBanner ready={revealed || diary.length > 0 || !!ritual?.doneToday || (ritual?.best ?? 0) > 0 || (ritual?.streak ?? 0) > 0} />
+      <YearCardBanner />
       <YearForecastBanner />
       <SeasonBanner name={profile.name} birthDate={profile.birthDate} />
 

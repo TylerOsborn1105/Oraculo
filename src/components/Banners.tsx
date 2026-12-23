@@ -6,6 +6,7 @@ import { cardByKey } from '@/decks';
 import { hasCompletedReading, installSnoozed, snoozeInstall } from '@/lib/installGate';
 import { chromeIntentUrl, installHandoffUrl, installMode, isAndroid, onInstallAvailable, promptInstall, type InstallMode } from '@/lib/pwa';
 import { enablePush, pushState, shouldAsk, snoozeAsk, type PushState } from '@/lib/webpush';
+import { reportPwaInstall } from '@/lib/api';
 import { askPermission, scheduleDaily } from '@/lib/notifications';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
@@ -193,6 +194,7 @@ export function InstallBanner({ ready = false }: { ready?: boolean }) {
     if (mode === 'prompt') {
       const ok = await promptInstall();
       track('install_result', { ok });
+      if (ok) await reportPwaInstall().catch(() => null);
       refresh();
       return;
     }
@@ -232,13 +234,15 @@ export function InstallBanner({ ready = false }: { ready?: boolean }) {
 // ---------- "Shall I remind you?" (web push) ----------
 
 /** Shown right after the daily card is revealed: the moment people most want tomorrow's. */
-export function NotifyCard() {
+export function NotifyCard({ moment = 'daily' }: { moment?: 'daily' | 'reading' }) {
   const t = market.strings.push;
   const [state, setState] = useState<PushState | null>(null);
   const [ask, setAsk] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const { mode } = useInstall();
+  const title = moment === 'reading' ? t.afterReadingTitle : t.afterDailyTitle;
+  const body = moment === 'reading' ? t.afterReadingBody : t.afterDailyBody;
 
   useEffect(() => {
     Promise.all([pushState(), shouldAsk()]).then(([st, ok]) => {
@@ -255,7 +259,7 @@ export function NotifyCard() {
   const installFirst = state === 'install-first';
   const yes = async () => {
     if (installFirst) return setSheet(true);
-    const st = await enablePush('daily');
+    const st = await enablePush(moment === 'reading' ? 'reading' : 'daily');
     setState(st);
     if (st === 'on') setDone(t.enabled);
     else if (st === 'denied') setDone(t.denied);
@@ -264,8 +268,8 @@ export function NotifyCard() {
 
   return (
     <View style={styles.notify}>
-      <Text style={styles.installTitle}>{installFirst ? t.iosGuideTitle : t.afterDailyTitle}</Text>
-      <Text style={styles.installBody}>{installFirst ? t.iosGuideBody : t.afterDailyBody}</Text>
+      <Text style={styles.installTitle}>{installFirst ? t.iosGuideTitle : title}</Text>
+      <Text style={styles.installBody}>{installFirst ? t.iosGuideBody : body}</Text>
       <View style={{ flexDirection: 'row', gap: space(3), alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
           <Button label={installFirst ? market.strings.install.now : t.yes} onPress={yes} />
@@ -280,25 +284,27 @@ export function NotifyCard() {
 }
 
 /** After the daily card, on the web or in the native app. A dismissal lasts the rest of the local day. */
-export function ReminderPrompt() {
+export function ReminderPrompt({ moment = 'daily' }: { moment?: 'daily' | 'reading' }) {
   const t = market.strings.push;
   const { profile, updateProfile } = useApp();
   const [ask, setAsk] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const title = moment === 'reading' ? t.afterReadingTitle : t.afterDailyTitle;
+  const body = moment === 'reading' ? t.afterReadingBody : t.afterDailyBody;
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
     shouldAsk().then((ok) => setAsk(ok && !profile.notifications));
   }, [profile.notifications]);
 
-  if (Platform.OS === 'web') return <NotifyCard />;
+  if (Platform.OS === 'web') return <NotifyCard moment={moment} />;
   if (done) return <Body muted italic style={{ textAlign: 'center' }}>{done}</Body>;
   if (!ask) return null;
 
   return (
     <View style={styles.notify}>
-      <Text style={styles.installTitle}>{t.afterDailyTitle}</Text>
-      <Text style={styles.installBody}>{t.afterDailyBody}</Text>
+      <Text style={styles.installTitle}>{title}</Text>
+      <Text style={styles.installBody}>{body}</Text>
       <View style={{ flexDirection: 'row', gap: space(3), alignItems: 'center' }}>
         <View style={{ flex: 1 }}>
           <Button

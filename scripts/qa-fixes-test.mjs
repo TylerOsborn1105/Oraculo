@@ -32,6 +32,7 @@ if (!reading.includes('claim_daily_draw')) fail('daily streak gifts must be clai
 if (!reading.includes('claim_invite_bonus')) fail('invite bonus must be claimed once');
 if (!ask.includes('inflight')) fail('ask submit must ignore a double tap');
 if (!year.includes('drawing.current')) fail('2027 draw must ignore a double tap');
+if (!read('src/app/carta-2027.tsx').includes('drawing.current')) fail('2027 card draw must ignore a double tap');
 
 if (!helper.includes("?? '60'")) fail('IP burst default must be loosened for CGNAT');
 if (!helper.includes("?? '400'")) fail('IP hourly default must be loosened for CGNAT');

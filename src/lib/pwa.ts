@@ -7,6 +7,7 @@ import { creatorRef } from './track';
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 let deferred: InstallEvent | null = null;
 const listeners = new Set<() => void>();
+const installedListeners = new Set<() => void>();
 
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
   const head = document.head;
@@ -27,6 +28,10 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferred = e as InstallEvent;
+    listeners.forEach((l) => l());
+  });
+  window.addEventListener('appinstalled', () => {
+    installedListeners.forEach((l) => l());
     listeners.forEach((l) => l());
   });
 }
@@ -104,6 +109,13 @@ export function onInstallAvailable(fn: () => void) {
   listeners.add(fn);
   return () => {
     listeners.delete(fn);
+  };
+}
+
+export function onAppInstalled(fn: () => void) {
+  installedListeners.add(fn);
+  return () => {
+    installedListeners.delete(fn);
   };
 }
 

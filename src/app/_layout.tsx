@@ -79,6 +79,8 @@ function Gate() {
       <Stack.Screen name="special/[id]" options={{ title: '' }} />
       <Stack.Screen name="previsao-2027" options={{ title: '' }} />
       <Stack.Screen name="prediccion-2027" options={{ title: '' }} />
+      <Stack.Screen name="carta-2027" options={{ title: '' }} />
+      <Stack.Screen name="carta-de-2027" options={{ title: '' }} />
       <Stack.Screen name="paywall" options={{ presentation: 'modal', headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: market.strings.settings.title }} />
       <Stack.Screen name="diary" options={{ title: '' }} />

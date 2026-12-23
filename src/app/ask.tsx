@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DeckToggle } from '@/components/DeckToggle';
 import { AddressCard } from '@/components/AddressCard';
+import { SecondQuestionNote } from '@/components/SecondQuestionNote';
+import { ReminderPrompt } from '@/components/Banners';
 import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Screen } from '@/components/ui';
@@ -186,6 +188,10 @@ export default function Ask() {
           }}
         />
         {reading.crisis || isCrisis(question) || reading.id === 'streaming' ? null : <AddressCard />}
+        {reading.crisis || isCrisis(question) || reading.id === 'streaming' ? null : <ReminderPrompt moment="reading" />}
+        {reading.crisis || isCrisis(question) || reading.id === 'streaming' || premium || freeLeft > 0 ? null : (
+          <SecondQuestionNote question={question.trim()} />
+        )}
       </Screen>
     );
   }
@@ -222,6 +228,7 @@ export default function Ask() {
           </Body>
         </>
       )}
+      {out ? <SecondQuestionNote question={question.trim()} /> : null}
     </Screen>
   );
 }

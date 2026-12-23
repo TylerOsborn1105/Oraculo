@@ -15,6 +15,14 @@ import {
 } from '../_shared/ipRateLimit.ts';
 import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
 import { genderUnknown, systemBlocks } from '../_shared/prompt.ts';
+import { askTask, dailyTask, specialTask, yearCardTask, yearForecastTask } from '../_shared/readingTasks.ts';
+import {
+  freeLeftOf,
+  freeQuestionLimit,
+  secondQuestionState,
+  secondQuestionUnlocked,
+  todayInTz,
+} from '../_shared/returnQuestion.ts';
 import { nextShared, type SharedSnap } from '../_shared/sharedStreak.ts';
 import { applyPersonalDraw, giftForDay, livePersonalStreak, nextGiftAfter, saveAvailable, shiftDate } from '../_shared/streakSave.ts';
 import { makeLiveDeltaSink, sseEncode, type LiveDeltaSink } from '../_shared/sseDelta.ts';
@@ -23,6 +31,9 @@ import { secret, webStatus } from '../_shared/web.ts';
 const FREE_QUESTIONS = Number(Deno.env.get('FREE_QUESTIONS') ?? '1');
 const PREMIUM_DAILY_CAP = Number(Deno.env.get('PREMIUM_DAILY_CAP') ?? '40');
 const MODEL = Deno.env.get('ANTHROPIC_MODEL') ?? 'claude-haiku-5-5';
+// Optional smarter fast tier for the first free question, the 2027 card, and paid specials.
+// Unset: same Haiku as everything else, so a missing model never blocks a reading.
+const QUALITY_MODEL = Deno.env.get('ANTHROPIC_QUALITY_MODEL') ?? MODEL;
 const ENTITLEMENT = Deno.env.get('REVENUECAT_ENTITLEMENT') ?? 'premium';
 // Invites: the friend gets a bonus question on arrival; the inviter gets a special reading once she finishes
 // her first reading. Capped so a pile of throwaway accounts can't farm free readings.
@@ -206,6 +217,15 @@ function draw(deck: Deck, n: number): Drawn[] {
 function todayIn(tz: string, offsetDays = 0) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
     .format(new Date(Date.now() + offsetDays * 86400000));
+}
+
+function questionLimitFor(profile: { created_at?: string | null; pwa_installed_at?: string | null }, today: string, tz: string) {
+  return freeQuestionLimit(FREE_QUESTIONS, secondQuestionUnlocked({
+    createdAt: profile.created_at,
+    pwaInstalledAt: profile.pwa_installed_at,
+    today,
+    timeZone: tz,
+  }));
 }
 
 /** What a streak day unlocks. Kept generous early (habit forming), sparse later. */
@@ -523,6 +543,7 @@ async function askClaude(
   maxTokens: number,
   log: AiLog,
   stream?: LiveDeltaSink,
+  model = MODEL,
 ) {
   const names = CARD_NAMES[m.locale] ?? {};
   // The local name is what the app prints under each card; the English name is only for meaning.
@@ -542,7 +563,7 @@ async function askClaude(
     live?: { onDelta?: (full: string) => void },
   ): Promise<ClaudeCall> => {
   const payload = JSON.stringify({
-    model: MODEL,
+    model,
     max_tokens: maxTokens,
     thinking: { type: 'disabled' },
     system,
@@ -731,7 +752,7 @@ Deno.serve(async (req) => {
   const wantChunks = wantStream && body.stream_chunks === true;
 
   const { data: existing } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
-  const profile = existing ?? { user_id: user.id, market: marketId, free_questions_used: 0, daily_date: null, daily_reading_id: null };
+  const profile = existing ?? { user_id: user.id, market: marketId, free_questions_used: 0, daily_date: null, daily_reading_id: null, created_at: new Date().toISOString() };
   if (!existing) await supabase.from('profiles').insert(profile);
 
   // ---------- Save onboarding answers ----------
@@ -768,6 +789,31 @@ Deno.serve(async (req) => {
     return json({ ok: true, inviterName: inviter.first_name ?? null });
   }
 
+  // ---------- Home-screen install: unlocks the 2nd free question once. ----------
+  if (body.kind === 'pwa_install') {
+    const { data: marked } = await supabase.rpc('mark_pwa_install', { p_user_id: user.id });
+    const row = marked as { ok?: boolean; pwa_installed_at?: string } | null;
+    if (row?.ok) profile.pwa_installed_at = row.pwa_installed_at ?? new Date().toISOString();
+    else {
+      await supabase.from('profiles').update({ pwa_installed_at: new Date().toISOString() }).eq('user_id', user.id).is('pwa_installed_at', null);
+      profile.pwa_installed_at = profile.pwa_installed_at ?? new Date().toISOString();
+    }
+    const todayNow = todayInTz(m.timeZone);
+    const limit = questionLimitFor(profile, todayNow, m.timeZone);
+    return json({
+      ok: true,
+      freeLeft: freeLeftOf(profile.free_questions_used ?? 0, profile.bonus_questions ?? 0, limit),
+      secondQuestion: secondQuestionState({
+        createdAt: profile.created_at,
+        pwaInstalledAt: profile.pwa_installed_at,
+        today: todayNow,
+        timeZone: m.timeZone,
+        freeUsed: profile.free_questions_used ?? 0,
+        baseLimit: FREE_QUESTIONS,
+      }),
+    });
+  }
+
   // ---------- Shared streak partner. Does not grant the invite's bonus question. ----------
   if (body.kind === 'pair') {
     try {
@@ -790,10 +836,14 @@ Deno.serve(async (req) => {
     lastSave: profile.streak_save_on ?? null,
   });
   const liveStreak = live.streak;
-  const freeLeftOf = (used: number, bonus: number) => Math.max(0, FREE_QUESTIONS - used) + bonus;
+  const questionLimit = questionLimitFor(profile, today, m.timeZone);
+  const freeLeftNow = (used: number, bonus: number) => freeLeftOf(used, bonus, questionLimit);
 
   // ---------- Ritual status (home screen) ----------
   if (body.kind === 'status') {
+    const seenAt = new Date().toISOString();
+    const prevSeen = profile.last_seen_at ?? profile.created_at ?? seenAt;
+    await supabase.from('profiles').update({ last_seen_at: seenAt }).eq('user_id', user.id);
     const inviteCode = await ensureInviteCode(user.id, profile.invite_code);
     const { count: invited } = await supabase.from('profiles').select('user_id', { count: 'exact', head: true })
       .eq('invited_by', user.id).not('invite_rewarded_at', 'is', null);
@@ -817,7 +867,17 @@ Deno.serve(async (req) => {
       next: nextGift(liveStreak),
       saveAvailable: live.saveAvailable,
       savePending: live.savePending,
-      freeLeft: freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
+      freeLeft: freeLeftNow(profile.free_questions_used, profile.bonus_questions ?? 0),
+      secondQuestion: secondQuestionState({
+        createdAt: profile.created_at,
+        pwaInstalledAt: profile.pwa_installed_at,
+        today,
+        timeZone: m.timeZone,
+        freeUsed: profile.free_questions_used ?? 0,
+        baseLimit: FREE_QUESTIONS,
+      }),
+      yearCardDrawn: !!profile.year_card_reading_id,
+      lastSeenAt: prevSeen,
       giftSpecials: profile.gift_specials ?? 0,
       address: profile.address_pref ?? null,
       shared,
@@ -831,7 +891,7 @@ Deno.serve(async (req) => {
     await supabase.from('events').insert({ user_id: user.id, name: 'crisis_reply', props: { kind: body.kind }, market: marketId });
     return json({
       id: `crisis-${Date.now()}`, cards: [], positions: [], text: m.crisisReply, crisis: true,
-      freeLeft: freeLeftOf(profile.free_questions_used ?? 0, profile.bonus_questions ?? 0),
+      freeLeft: freeLeftNow(profile.free_questions_used ?? 0, profile.bonus_questions ?? 0),
     });
   }
 
@@ -899,7 +959,7 @@ Deno.serve(async (req) => {
       const cards = draw('tarot', 1);
       const finishDaily = async (live?: LiveDeltaSink) => {
         const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
-          "Give today's card message: what energy it brings today and one practical piece of advice. 80-110 words.", 400,
+          dailyTask(), 480,
           { userId: user.id, market: marketId, kind: 'daily' }, live);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
@@ -977,6 +1037,13 @@ Deno.serve(async (req) => {
       if (cached) return json({ id: cached.id, cards: cached.cards, positions: m.yearPositions, text: cached.text });
     }
 
+    if (body.kind === 'yearcard') {
+      const { data: cached } = await supabase.from('readings').select('id, cards, text')
+        .eq('user_id', user.id).eq('kind', 'special').eq('special_id', 'carta2027')
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (cached) return json({ id: cached.id, cards: cached.cards, positions: [m.yearCardPosition], text: cached.text });
+    }
+
     const ent = await entitlements(user.id);
 
     if (ent.premium) {
@@ -997,9 +1064,9 @@ Deno.serve(async (req) => {
       const cards = draw('tarot', 3);
       const finishYear = async (live?: LiveDeltaSink) => {
         const text = await askClaude(m, who, DECK_LABEL.tarot, positions, cards,
-          'This is a New Year 2027 reading with three positions: love in 2027, money and work in 2027, and the energy / card of the year. Read every position in order. Close with one or two short warm sentences of blessing for 2027 that the person can share. 220-300 words.',
-          900,
-          { userId: user.id, market: marketId, kind: 'year' }, live);
+          yearForecastTask(),
+          1000,
+          { userId: user.id, market: marketId, kind: 'year' }, live, QUALITY_MODEL);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: specialId, paid: false, deck: 'tarot', cards, text })
           .select('id').single();
@@ -1037,6 +1104,58 @@ Deno.serve(async (req) => {
       }
     }
 
+    // ---------- One free Card of 2027: persist, never farm a second draw ----------
+    if (body.kind === 'yearcard') {
+      const specialId = 'carta2027';
+      const positions = [m.yearCardPosition];
+      const rate = await enforceFreeIpRate(req, user.id, profile, m, ent);
+      if (rate.limited) return rate.limited;
+      ipCounted = rate.counted;
+      const cards = draw('tarot', 1);
+      const finishYearCard = async (live?: LiveDeltaSink) => {
+        const text = await askClaude(m, who, DECK_LABEL.tarot, positions, cards,
+          yearCardTask(),
+          850,
+          { userId: user.id, market: marketId, kind: 'yearcard' }, live, QUALITY_MODEL);
+        const { data: r, error: insErr } = await supabase.from('readings')
+          .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: specialId, paid: false, deck: 'tarot', cards, text })
+          .select('id').single();
+        if (insErr || !r?.id) {
+          const { data: existingCard } = await supabase.from('readings').select('id, cards, text')
+            .eq('user_id', user.id).eq('kind', 'special').eq('special_id', specialId)
+            .order('created_at', { ascending: true }).limit(1).maybeSingle();
+          if (existingCard) {
+            ipCounted = false;
+            await supabase.from('profiles').update({ year_card_reading_id: existingCard.id }).eq('user_id', user.id);
+            return { id: existingCard.id, cards: existingCard.cards, positions, text: existingCard.text };
+          }
+          console.error('reading insert failed', insErr);
+          await refundHeld();
+          throw new Error('insert');
+        }
+        ipCounted = false;
+        await supabase.from('profiles').update({ year_card_reading_id: r.id }).eq('user_id', user.id);
+        return { id: r.id, cards, positions, text };
+      };
+      if (wantStream) {
+        return sseResponse(async (send) => {
+          send('meta', { cards, positions, kind: 'yearcard' });
+          try {
+            send('done', await finishYearCard(makeLiveDeltaSink(send, wantChunks)));
+          } catch (e) {
+            await refundHeld();
+            send('error', { error: e instanceof BusyError ? 'busy' : 'generic', message: e instanceof BusyError ? m.busy : undefined });
+          }
+        });
+      }
+      try {
+        return json(await finishYearCard());
+      } catch (e) {
+        if (e instanceof BusyError) throw e;
+        return json({ error: 'generic' }, 500);
+      }
+    }
+
     // ---------- Ask a question: 3-card spread ----------
     if (body.kind === 'ask') {
       const deck: Deck = body.deck === 'cigano' ? 'cigano' : 'tarot';
@@ -1044,7 +1163,7 @@ Deno.serve(async (req) => {
       if (question.length < 8) return json({ error: 'too_short' }, 400);
       if (!ent.premium) {
         const { data: spent, error: spendErr } = await supabase.rpc('consume_ask_credit', {
-          p_user_id: user.id, p_free_limit: FREE_QUESTIONS,
+          p_user_id: user.id, p_free_limit: questionLimit,
         });
         const row = spent as { ok?: boolean; used_bonus?: boolean; free_questions_used?: number; bonus_questions?: number } | null;
         if (spendErr || !row?.ok) return json({ error: 'limit' }, 402);
@@ -1062,12 +1181,13 @@ Deno.serve(async (req) => {
 
       const positions = m.positions[deck];
       const cards = draw(deck, 3);
-      const words = ent.premium ? '220-300' : '160-220';
+      const firstFree = !ent.premium && (profile.free_questions_used ?? 0) <= 1 && !(askCredit?.usedBonus);
+      const words = ent.premium ? '240-320' : firstFree ? '200-270' : '170-230';
       const finishAsk = async (live?: LiveDeltaSink) => {
         const text = await askClaude(m, who, DECK_LABEL[deck], positions, cards,
-          `The person asks: """${question}"""\nRead the cards for this question, position by position, then close with a clear answer about the person's own situation and choices (never about what another person thinks or feels) and one piece of advice. ${words} words.`,
-          ent.premium ? 900 : 700,
-          { userId: user.id, market: marketId, kind: 'ask' }, live);
+          askTask(question, words, firstFree),
+          ent.premium ? 1100 : firstFree ? 1000 : 800,
+          { userId: user.id, market: marketId, kind: 'ask' }, live, firstFree || ent.premium ? QUALITY_MODEL : MODEL);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
         if (insErr || !r?.id) {
@@ -1080,7 +1200,7 @@ Deno.serve(async (req) => {
         await rewardInviter(profile);
         return {
           id: r.id, cards, positions, text,
-          freeLeft: ent.premium ? null : freeLeftOf(profile.free_questions_used, profile.bonus_questions ?? 0),
+          freeLeft: ent.premium ? null : freeLeftNow(profile.free_questions_used, profile.bonus_questions ?? 0),
         };
       };
       if (wantStream) {
@@ -1131,9 +1251,9 @@ Deno.serve(async (req) => {
       const month = new Intl.DateTimeFormat('en', { timeZone: m.timeZone, month: 'long', year: 'numeric' }).format(new Date());
       const finishSpecial = async (live?: LiveDeltaSink) => {
         const text = await askClaude(m, who, DECK_LABEL[sp.deck], sp.positions, cards,
-          `This is a special reading: ${sp.focus}. Current month: ${month}.${question ? ` Context from the person: """${question}"""` : ''}\nRead every position in order, then give an overall message. ${sp.positions.length > 6 ? '450-600' : '300-400'} words.`,
-          1800,
-          { userId: user.id, market: marketId, kind: 'special' }, live);
+          specialTask(sp.focus, month, question, sp.positions.length > 6),
+          2000,
+          { userId: user.id, market: marketId, kind: 'special' }, live, QUALITY_MODEL);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium && !gifted, deck: sp.deck, question: question || null, cards, text })
           .select('id').single();

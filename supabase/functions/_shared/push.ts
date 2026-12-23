@@ -12,6 +12,9 @@ export type PushCopy = {
   invite: (name: string | null) => string;
   trial: string;
   winback: string[];
+  day2: (name: string | null) => string;
+  winbackYear: (name: string | null) => string;
+  winbackQuestion: (name: string | null) => string;
   birthday: (name: string | null) => string;
   seasons: Record<string, { body: string; url: string }>;
 };
@@ -44,6 +47,15 @@ export const PUSH: Record<string, PushCopy> = {
       'Faz uns dias que você não aparece… tirei uma carta pra você mesmo assim.',
       'Senti sua falta, {name}. Sua carta de hoje está separada.',
     ],
+    day2: (n) => (n
+      ? `${n}, sua 2ª pergunta grátis abriu. Vem, que eu tiro as cartas.`
+      : 'Sua 2ª pergunta grátis abriu. Vem, que eu tiro as cartas.'),
+    winbackYear: (n) => (n
+      ? `${n}, sua Carta de 2027 ainda está na mesa. É de graça, uma vez só.`
+      : 'Sua Carta de 2027 ainda está na mesa. É de graça, uma vez só.'),
+    winbackQuestion: (n) => (n
+      ? `${n}, sua 2ª pergunta grátis ainda está aberta. Vem perguntar.`
+      : 'Sua 2ª pergunta grátis ainda está aberta. Vem perguntar.'),
     birthday: (n) => (n ? `Feliz aniversário, ${n}! Seu ano novo pessoal começa hoje. Quer ver o que ele traz?` : 'Feliz aniversário! Seu ano novo pessoal começa hoje. Quer ver o que ele traz?'),
     seasons: {
       virada: { body: 'A virada está chegando. Já tirou a sua Previsão para 2027?', url: '/previsao-2027' },
@@ -78,6 +90,15 @@ export const PUSH: Record<string, PushCopy> = {
       n ? `¡${n} llegó con tu invitación! Tu lectura especial ya está lista.` : '¡Alguien llegó con tu invitación! Tu lectura especial ya está lista.',
     trial: 'Tu prueba gratis termina mañana. Si no quieres seguir, cancela en Ajustes → Administrar suscripción y no se te cobra nada.',
     winback: ['Hace unos días que no te veo… de todos modos te saqué una carta.', 'Te extrañé, {name}. Tu carta de hoy está apartada.'],
+    day2: (n) => (n
+      ? `${n}, tu 2.ª pregunta gratis ya se abrió. Ven y te echo las cartas.`
+      : 'Tu 2.ª pregunta gratis ya se abrió. Ven y te echo las cartas.'),
+    winbackYear: (n) => (n
+      ? `${n}, tu Carta de 2027 sigue en la mesa. Es gratis, una sola vez.`
+      : 'Tu Carta de 2027 sigue en la mesa. Es gratis, una sola vez.'),
+    winbackQuestion: (n) => (n
+      ? `${n}, tu 2.ª pregunta gratis sigue abierta. Ven a preguntar.`
+      : 'Tu 2.ª pregunta gratis sigue abierta. Ven a preguntar.'),
     birthday: (n) => (n ? `¡Feliz cumpleaños, ${n}! ¿Vemos qué te dicen las cartas para tu nuevo año?` : '¡Feliz cumpleaños! ¿Vemos qué te dicen las cartas para tu nuevo año?'),
     seasons: {
       virada: { body: 'Ya viene el Año Nuevo. ¿Quieres tu Predicción para 2027?', url: '/prediccion-2027' },
