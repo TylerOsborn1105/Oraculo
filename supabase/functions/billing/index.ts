@@ -16,6 +16,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { stripe, webStatus } from '../_shared/web.ts';
 import { grantCheckout, type Plan } from '../_shared/grant.ts';
+import { brazilCheckoutPlan } from '../_shared/brazilCheckout.ts';
 import { cleanCode, redeemTransfer, transferCode } from '../_shared/transfer.ts';
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -184,8 +185,9 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === 'checkout') {
-      const plan = body.plan;
+      let plan = body.plan;
       if (!plan || !(plan in P.amounts)) return json({ error: 'bad_request' }, 400);
+      if (market === 'pt-BR') plan = brazilCheckoutPlan(plan);
       if (plan === 'special' && !body.specialId) return json({ error: 'bad_request' }, 400);
       if (OFFER_PLANS.includes(plan)) {
         const blocked = await offerBlocked(user.id);

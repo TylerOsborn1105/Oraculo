@@ -342,6 +342,7 @@ export default function Onboarding() {
         <Kicker>{market.persona.name}</Kicker>
         <ReadingCard reading={reading} question={question.trim()} />
         {reading.id === 'streaming' || reading.crisis || isCrisis(question) ? null : <AddressCard />}
+        {reading.id === 'streaming' || reading.crisis || isCrisis(question) ? null : <ReminderPrompt moment="reading" />}
         {reading.id === 'streaming' || reading.crisis || isCrisis(question) ? null : <Body muted italic style={{ textAlign: 'center' }}>{s.dailyBridge}</Body>}
         {reading.id === 'streaming' ? null : (
           <Button

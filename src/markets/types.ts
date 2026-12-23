@@ -119,6 +119,24 @@ export type Market = {
       bonusTitle: string;
       bonusBody: (n: number) => string;
       bonusCta: string;
+      /** Day-1 lock for the second free question, or the Day-2 / install unlock. */
+      secondKicker: string;
+      secondLockedTitle: string;
+      secondLockedBody: string;
+      secondReadyTitle: string;
+      secondReadyBody: string;
+      secondCta: string;
+      secondPix: (price: string) => string;
+      comebackKicker: string;
+      comebackDay2Title: string;
+      comebackDay2Body: string;
+      comebackYearTitle: string;
+      comebackYearBody: string;
+      comebackQuestionTitle: string;
+      comebackQuestionBody: string;
+      comebackCardTitle: string;
+      comebackCardBody: string;
+      comebackLater: string;
     };
     feedback: {
       kicker: string;
@@ -267,6 +285,8 @@ export type Market = {
       /** Warm opt-in right after the first daily card. */
       afterDailyTitle: string;
       afterDailyBody: string;
+      afterReadingTitle: string;
+      afterReadingBody: string;
       iosGuideTitle: string;
       iosGuideBody: string;
     };
@@ -326,6 +346,29 @@ export type Market = {
       downloaded: string;
       shareText: string;
     };
+    /** Always-on free 1-card 2027 hook, with the paid 12-month and 3-pack underneath. */
+    yearCard: {
+      kicker: string;
+      title: string;
+      body: string;
+      cta: string;
+      reopen: string;
+      intro: string;
+      position: string;
+      draw: string;
+      loading: string;
+      blessingFallback: string;
+      share: string;
+      download: string;
+      downloaded: string;
+      shareText: string;
+      upsellKicker: string;
+      upsellTitle: string;
+      upsellBody: string;
+      months: (price: string) => string;
+      pack: (price: string) => string;
+      packHint: string;
+    };
     ritual: {
       weekKicker: string;
       giftNames: { question: string; special: string };
@@ -376,7 +419,10 @@ export type Market = {
       loading: string;
       unavailable: string;
       payPix: string;
+      /** Brazil one-time pass: Pix and card on the same Stripe screen. */
+      payPixCard?: string;
       pixNote: string;
+      passNote?: string;
       confirming: string;
       /** Yearly title when the year is about half the cost of twelve months. */
       yearlySave: string;

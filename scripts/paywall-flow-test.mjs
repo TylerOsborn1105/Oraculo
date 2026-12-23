@@ -37,6 +37,8 @@ if (!paywall.includes("pricing === 'loading'") || !paywall.includes('s.loading')
 if (!paywall.includes('closeHit') || !paywall.includes('width: 44') || !paywall.includes('height: 44')) fail('close control must be at least 44x44');
 if (!paywall.includes('softCloseHit') || !paywall.includes('minHeight: 44')) fail('skip control must be at least 44px tall');
 if (!paywall.includes('leadWithOneTime') || !paywall.includes('showOneTime')) fail('Brazil one-time readings must be able to lead the paywall');
+if (!paywall.includes('brazilPass')) fail('Brazil web paywall must send primary buttons to the Pix+Card pass');
+if (!paywall.includes("target.id === 'yearly' ? 'pass_year' : 'pass_month'")) fail('Brazil yearly/monthly buttons must open pass_year / pass_month');
 
 const pt = read('src/markets/pt-BR/index.ts');
 if (!pt.includes("title: 'Pagar com Pix'") || !pt.includes("mark: 'Pix'")) fail('pt-BR one-time offer must highlight Pix');

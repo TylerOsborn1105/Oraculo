@@ -31,7 +31,9 @@ export async function getPlans(): Promise<Plan[]> {
 
 /** Returns true when the user ends up premium. Cancelling returns false without throwing. */
 export async function buyPlan(plan: Plan, opts?: { pix?: boolean; returnPath?: string }): Promise<boolean> {
-  const webPlan = opts?.pix ? (plan.id === 'yearly' ? 'pass_year' : 'pass_month') : plan.id;
+  // Brazil web never starts a card-only subscription from the paywall.
+  const brazilPass = market.id === 'pt-BR';
+  const webPlan = brazilPass || opts?.pix ? (plan.id === 'yearly' ? 'pass_year' : 'pass_month') : plan.id;
   await startCheckout(webPlan, opts?.returnPath ?? '/paywall');
   return false; // the page navigates to Stripe; premium is confirmed on return
 }

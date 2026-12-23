@@ -8,6 +8,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 import { PUSH, seasonFor, type PushCopy } from '../_shared/push.ts';
 import { eveningReminderTarget, shouldSendPairWait } from '../_shared/pushTarget.ts';
+import { calendarDateInTz, daysBetween, isDay2OrLater, secondQuestionUnlocked } from '../_shared/returnQuestion.ts';
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
@@ -62,6 +63,7 @@ type Sub = { endpoint: string; user_id: string; p256dh: string; auth: string; ma
 type Prof = {
   user_id: string; first_name: string | null; birth_date: string | null; daily_date: string | null; streak: number | null;
   gift_specials: number | null; created_at: string; streak_save_on: string | null; streak_partner: string | null;
+  free_questions_used: number | null; pwa_installed_at: string | null; last_seen_at: string | null; year_card_reading_id: string | null;
 };
 type Msg = { kind: string; body: string; url: string };
 
@@ -111,7 +113,7 @@ async function run() {
   const profiles = new Map<string, Prof>();
   for (let i = 0; i < users.length; i += 300) {
     const { data } = await supabase.from('profiles')
-      .select('user_id, first_name, birth_date, daily_date, streak, gift_specials, created_at, streak_save_on, streak_partner').in('user_id', users.slice(i, i + 300));
+      .select('user_id, first_name, birth_date, daily_date, streak, gift_specials, created_at, streak_save_on, streak_partner, free_questions_used, pwa_installed_at, last_seen_at, year_card_reading_id').in('user_id', users.slice(i, i + 300));
     for (const p of (data ?? []) as Prof[]) profiles.set(p.user_id, p);
   }
 
@@ -128,7 +130,7 @@ async function run() {
 
   // Recent sends, for the "not too often" rules.
   const { data: recent } = await supabase.from('push_log').select('user_id, kind, local_date')
-    .in('kind', ['gift', 'winback', 'pair_wait']).gte('sent_at', new Date(now.getTime() - 14 * 86400000).toISOString());
+    .in('kind', ['gift', 'winback', 'pair_wait', 'day2']).gte('sent_at', new Date(now.getTime() - 14 * 86400000).toISOString());
   const lastSent = new Map<string, string>();
   for (const r of recent ?? []) {
     const k = `${r.user_id}:${r.kind}`;
@@ -156,6 +158,11 @@ async function run() {
 
     if (invites.has(userId) && hour >= 8 && hour <= 22) {
       msg = { kind: 'invite', body: copy.invite(invites.get(userId) ?? null), url: '/' };
+    } else if (hour === 8 && p && isDay2OrLater(p.created_at, date, sub.time_zone)
+      && secondQuestionUnlocked({ createdAt: p.created_at, pwaInstalledAt: p.pwa_installed_at, today: date, timeZone: sub.time_zone })
+      && (p.free_questions_used ?? 0) < 2
+      && !lastSent.get(`${userId}:day2`)) {
+      msg = { kind: 'day2', body: copy.day2(name), url: '/ask' };
     } else if (hour === 8 && !openedToday) {
       const birthday = p?.birth_date && p.birth_date.slice(5) === date.slice(5);
       const season = seasonFor(sub.market, date);
@@ -168,10 +175,19 @@ async function run() {
       const last = lastSent.get(`${userId}:gift`);
       if (!last || last <= addDays(date, -3)) msg = { kind: 'gift', body: copy.gift, url: '/' };
     } else if (hour === 18 && p) {
-      const lastSeen = p.daily_date ?? p.created_at.slice(0, 10);
+      const lastSeenRaw = p.last_seen_at ?? p.daily_date ?? p.created_at;
+      const lastSeen = lastSeenRaw.length >= 10 && lastSeenRaw[4] === '-' && lastSeenRaw.length === 10
+        ? lastSeenRaw
+        : calendarDateInTz(lastSeenRaw, sub.time_zone);
       const last = lastSent.get(`${userId}:winback`);
-      if (lastSeen <= addDays(date, -3) && (!last || last <= addDays(date, -14))) {
-        msg = { kind: 'winback', body: pick(copy.winback, name, seed), url: '/' };
+      if (daysBetween(lastSeen, date) >= 3 && (!last || last <= addDays(date, -14))) {
+        const yearPath = sub.market === 'es-MX' ? '/carta-de-2027' : '/carta-2027';
+        const secondOpen = secondQuestionUnlocked({
+          createdAt: p.created_at, pwaInstalledAt: p.pwa_installed_at, today: date, timeZone: sub.time_zone,
+        }) && (p.free_questions_used ?? 0) < 2;
+        if (!p.year_card_reading_id) msg = { kind: 'winback', body: copy.winbackYear(name), url: yearPath };
+        else if (secondOpen) msg = { kind: 'winback', body: copy.winbackQuestion(name), url: '/ask' };
+        else msg = { kind: 'winback', body: pick(copy.winback, name, seed), url: '/' };
       }
     }
     if (!msg && p?.streak_partner && partners.has(p.streak_partner)) {

@@ -5,7 +5,8 @@ import { ActivityIndicator, Linking, Modal, Platform, Pressable, StyleSheet, Tex
 import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
-import { confirmCheckout, formatMoney, getWebPlans, startCheckout, welcomeOfferOpen, type WebPlans } from '@/lib/webBilling';
+import { confirmCheckout, formatMoney, getWebPlans, startCheckout, welcomeOfferOpen, type WebPlan, type WebPlans } from '@/lib/webBilling';
+import { SecondQuestionNote } from '@/components/SecondQuestionNote';
 import { track } from '@/lib/track';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
@@ -127,9 +128,12 @@ export default function Paywall() {
     exit();
   };
 
+  const brazilPass = Platform.OS === 'web' && market.id === 'pt-BR';
   const takeOffer = async (viaPix: boolean) => {
     setOfferBusy(true);
-    const result = await startCheckout(viaPix ? 'pass_year_offer' : 'yearly_offer', back);
+    // Brazil never opens the card-only welcome subscription. Pix and card share the one-time pass.
+    const offerPlan: WebPlan = brazilPass || viaPix ? 'pass_year_offer' : 'yearly_offer';
+    const result = await startCheckout(offerPlan, back);
     if (result === 'offer_used') {
       // The welcome price is gone for this account. Stay here, on the regular yearly price.
       setOffer(false);
@@ -149,7 +153,13 @@ export default function Paywall() {
   const leadWithOneTime = Platform.OS === 'web' && !!s.oneTime;
 
   const purchase = async (target: Plan, opts?: { pix?: boolean }) => {
-    setBusy(opts?.pix ? 'pix' : 'card');
+    setBusy(opts?.pix || brazilPass ? 'pix' : 'card');
+    if (brazilPass) {
+      const pass: WebPlan = target.id === 'yearly' ? 'pass_year' : 'pass_month';
+      const result = await startCheckout(pass, back);
+      if (result !== true) setBusy(null);
+      return;
+    }
     const ok = await buyPlan(target, { ...opts, returnPath: back });
     if (!ok) setBusy(null);
     if (ok) {
@@ -306,7 +316,19 @@ export default function Paywall() {
                   </Pressable>
                 );
               })}
-              {pix && priced && plan ? (
+              {brazilPass && priced && plan ? (
+                <>
+                  <Button
+                    label={s.payPixCard ?? s.payPix}
+                    onPress={() => purchase(plan, { pix: true })}
+                    loading={busy === 'pix'}
+                    disabled={!!busy || !plan}
+                  />
+                  <Text style={[styles.pixDetail, compact && styles.fineCompact]}>
+                    {s.passNote ?? (s.pixDetail ? s.pixDetail(passPrice, span) : s.pixPrefers(passPrice, span))}
+                  </Text>
+                </>
+              ) : pix && priced && plan ? (
                 <>
                   <Button label={s.payPix} onPress={() => purchase(plan, { pix: true })} loading={busy === 'pix'} disabled={!!busy || !plan} />
                   <Text style={[styles.pixDetail, compact && styles.fineCompact]}>
@@ -315,18 +337,22 @@ export default function Paywall() {
                   {hasTrial && s.trialCardOnly ? <Text style={[styles.fine, compact && styles.fineCompact]}>{s.trialCardOnly}</Text> : null}
                 </>
               ) : null}
-              <Button
-                label={hasTrial ? s.ctaTrial : (pix && priced && s.ctaCard ? s.ctaCard : s.cta)}
-                variant={pix && priced ? 'secondary' : 'primary'}
-                onPress={() => plan && purchase(plan)}
-                loading={busy === 'card'}
-                disabled={!!busy || !plan}
-              />
-              {priced && hasTrial ? (
+              {brazilPass ? null : (
+                <Button
+                  label={hasTrial ? s.ctaTrial : (pix && priced && s.ctaCard ? s.ctaCard : s.cta)}
+                  variant={pix && priced ? 'secondary' : 'primary'}
+                  onPress={() => plan && purchase(plan)}
+                  loading={busy === 'card'}
+                  disabled={!!busy || !plan}
+                />
+              )}
+              {priced && hasTrial && !brazilPass ? (
                 <Text style={[styles.fine, compact && styles.fineCompact]}>{s.afterTrial(money(priced.amounts.yearly, priced), money(Math.round(priced.amounts.yearly / 12), priced))}</Text>
               ) : null}
               {priced ? (
-                <Text style={[styles.fine, compact && styles.fineCompact]}>{hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain}</Text>
+                <Text style={[styles.fine, compact && styles.fineCompact]}>
+                  {brazilPass ? (s.passNote ?? s.pixNote) : (hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain)}
+                </Text>
               ) : (
                 <Text style={[styles.fine, compact && styles.fineCompact]}>{s.legal}</Text>
               )}
@@ -336,6 +362,7 @@ export default function Paywall() {
       )}
 
       {leadWithOneTime && pricing === 'ready' ? bullets : null}
+      {from === 'onboarding' || from === 'ask' ? <SecondQuestionNote question={q} /> : null}
 
       {msg ? <Body muted style={{ textAlign: 'center' }}>{msg}</Body> : null}
       <Pressable onPress={leave} accessibilityRole="button" style={styles.softCloseHit}>
@@ -369,10 +396,22 @@ export default function Paywall() {
               {offerSave ? <Body style={{ textAlign: 'center' }}>{offerSave}</Body> : null}
               <Body muted italic style={{ textAlign: 'center' }}>{market.strings.offer.once}</Body>
             </View>
-            <Button label={market.strings.offer.card} onPress={() => takeOffer(false)} loading={offerBusy} />
-            {pix ? <Button label={market.strings.offer.pix} variant="secondary" onPress={() => takeOffer(true)} disabled={offerBusy} /> : null}
+            {brazilPass ? (
+              <Button label={s.payPixCard ?? market.strings.offer.pix} onPress={() => takeOffer(true)} loading={offerBusy} />
+            ) : (
+              <>
+                <Button label={market.strings.offer.card} onPress={() => takeOffer(false)} loading={offerBusy} />
+                {pix ? <Button label={market.strings.offer.pix} variant="secondary" onPress={() => takeOffer(true)} disabled={offerBusy} /> : null}
+              </>
+            )}
             <Button label={market.strings.offer.decline} variant="link" onPress={() => { setOffer(false); exit(); }} />
-            {webPlans ? <Text style={styles.fine}>{market.strings.offer.renewNote(money(webPlans.amounts.yearly_offer, webPlans))}</Text> : null}
+            {webPlans ? (
+              <Text style={styles.fine}>
+                {brazilPass
+                  ? (s.passNote ?? market.strings.offer.renewNote(money(webPlans.amounts.yearly_offer, webPlans)))
+                  : market.strings.offer.renewNote(money(webPlans.amounts.yearly_offer, webPlans))}
+              </Text>
+            ) : null}
           </View>
         </View>
       </Modal>

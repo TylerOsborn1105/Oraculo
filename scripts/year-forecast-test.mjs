@@ -44,6 +44,7 @@ if (reading.includes("kind: 'year'")) {
 
 const home = readFileSync('src/app/index.tsx', 'utf8');
 if (!home.includes('YearForecastBanner')) fail('home must show the 2027 banner');
+if (!home.includes('YearCardBanner')) fail('home must also feature the free 2027 card');
 
 const banner = readFileSync('src/components/YearForecastBanner.tsx', 'utf8');
 if (!banner.includes('yearForecastPath')) fail('the 2027 banner must use the market path');

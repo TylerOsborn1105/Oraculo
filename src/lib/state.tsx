@@ -5,7 +5,8 @@ import { loadProfile, storeProfile, type LocalProfile } from './profile';
 import { initPurchases, isPremium } from './purchases';
 import { noteFeedbackSession } from './feedback';
 import { ensureUser } from './supabase';
-import { getRitual, type Ritual } from './api';
+import { getRitual, reportPwaInstall, type Ritual } from './api';
+import { isStandalone, onAppInstalled } from './pwa';
 import { capturePremiumParam, clearCompNotice, redeemStoredPremium } from './premiumComp';
 import { captureRef } from './track';
 import { captureTransferParam, redeemPendingTransfer } from './webBilling';
@@ -87,6 +88,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           const notice = await redeemStoredPremium();
           if (notice) setCompNotice(notice);
           await redeemPendingTransfer().catch(() => false); // arrived via "open in browser" with her code
+          if (isStandalone()) await reportPwaInstall().catch(() => null);
           refreshPush().catch(() => {});
           await initPurchases();
           // initPurchases is native-only; refreshPremium is the one billing status read on boot.
@@ -134,6 +136,18 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (ritual?.address && !profile.address) updateProfile({ address: ritual.address, addressAsked: true });
   }, [ritual, profile.address, updateProfile]);
+
+  // Home-screen install (including the Android appinstalled event) unlocks the 2nd free question once.
+  useEffect(() => {
+    const report = () => {
+      reportPwaInstall().then((r) => {
+        if (typeof r?.freeLeft === 'number') setFreeLeft(r.freeLeft);
+        refreshRitual();
+      }).catch(() => {});
+    };
+    if (isStandalone()) report();
+    return onAppInstalled(report);
+  }, [refreshRitual, setFreeLeft]);
 
   const value: AppState = {
     loading,
