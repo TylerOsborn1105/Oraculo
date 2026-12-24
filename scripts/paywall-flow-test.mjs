@@ -41,7 +41,7 @@ if (!paywall.includes('brazilPass')) fail('Brazil web paywall must send primary 
 if (!paywall.includes("target.id === 'yearly' ? 'pass_year' : 'pass_month'")) fail('Brazil yearly/monthly buttons must open pass_year / pass_month');
 
 const pt = read('src/markets/pt-BR/index.ts');
-if (!pt.includes("title: 'Pagar com Pix'") || !pt.includes("mark: 'Pix'")) fail('pt-BR one-time offer must highlight Pix');
+if (!pt.includes("title: 'Pix ou cartão'") || !pt.includes("mark: 'Pix'")) fail('pt-BR one-time offer must highlight Pix');
 if (!pt.includes('bonusKicker') || !pt.includes('loading:')) fail('pt-BR bonus and loading copy missing');
 
 const es = read('src/markets/es-MX/index.ts');
