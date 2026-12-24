@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { LEGAL_EMAIL, LEGAL_OPERATOR } from '../markets/es-MX/legalContact.mjs';
 
 const dir = 'markets/es-MX/static';
-const pages = ['privacidad.html', 'terminos.html', 'creadores.html', 'terminos-creadores.html'];
+const mxPages = ['privacidad.html', 'terminos.html', 'creadores.html', 'terminos-creadores.html'];
+const pages = [...mxPages, ...mxPages.map((name) => name.replace('.html', '-eeuu.html'))];
 for (const name of pages) {
   if (!readdirSync(dir).includes(name)) {
     console.error('missing', name);
@@ -45,4 +46,4 @@ if (spanish.includes('termos-criadores') || spanish.includes('donacida.app') || 
   failed = true;
 }
 if (failed) process.exit(1);
-console.log(pages.length, 'es-MX pages use', LEGAL_EMAIL);
+console.log(pages.length, 'Doña Lupe legal pages use', LEGAL_EMAIL);

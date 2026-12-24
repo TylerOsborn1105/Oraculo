@@ -45,13 +45,13 @@ export function YearCardUpsell() {
         <Heading size={24} style={{ textAlign: 'center' }}>{s.upsellTitle}</Heading>
         <Body muted style={{ textAlign: 'center' }}>{s.upsellBody}</Body>
         <Button
-          label={s.months(monthsPrice ? money(monthsPrice) : (market.id === 'es-MX' ? '$19 MXN' : 'R$ 4,90'))}
+          label={s.months(monthsPrice ? money(monthsPrice) : market.fallbackPrices.reading)}
           onPress={buyMonths}
           loading={busy === 'months'}
           disabled={!!busy}
         />
         <Button
-          label={s.pack(packPrice ? money(packPrice) : (market.id === 'es-MX' ? '$39 MXN' : 'R$ 9,90'))}
+          label={s.pack(packPrice ? money(packPrice) : market.fallbackPrices.pack)}
           variant="secondary"
           onPress={buyPack}
           loading={busy === 'pack'}

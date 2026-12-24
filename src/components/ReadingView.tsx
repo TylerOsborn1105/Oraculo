@@ -75,7 +75,7 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
       <View style={{ gap: space(3) }}>
         {lines.map((p, i) => <Body key={i}>{p}</Body>)}
         <Text style={styles.signature}>{market.strings.reading.signature}</Text>
-        {onAgain && market.id !== 'es-MX' ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
+        {onAgain && !market.id.startsWith('es') ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
       </View>
     );
   }

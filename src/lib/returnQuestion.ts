@@ -41,4 +41,5 @@ export function daysBetween(from: string, to: string): number {
 export const MARKET_TZ: Record<string, string> = {
   'pt-BR': 'America/Sao_Paulo',
   'es-MX': 'America/Mexico_City',
+  'es-US': 'America/Chicago',
 };

@@ -372,7 +372,7 @@ export default function Paywall() {
       {Platform.OS !== 'web' ? <Button label={s.restore} variant="link" onPress={doRestore} disabled={!!busy} /> : (
         // Paid in Instagram's browser, now in Safari or the home-screen app: restore by email in Settings.
         <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" style={styles.softCloseHit}>
-          <Text style={styles.fine}>{market.id === 'es-MX' ? 'Ya pagué en otro navegador' : 'Já paguei em outro navegador'}</Text>
+          <Text style={styles.fine}>{market.id.startsWith('es') ? 'Ya pagué en otro navegador' : 'Já paguei em outro navegador'}</Text>
         </Pressable>
       )}
       <Text style={styles.fine}>

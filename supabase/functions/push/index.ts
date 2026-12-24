@@ -181,7 +181,7 @@ async function run() {
         : calendarDateInTz(lastSeenRaw, sub.time_zone);
       const last = lastSent.get(`${userId}:winback`);
       if (daysBetween(lastSeen, date) >= 3 && (!last || last <= addDays(date, -14))) {
-        const yearPath = sub.market === 'es-MX' ? '/carta-de-2027' : '/carta-2027';
+        const yearPath = sub.market.startsWith('es') ? '/carta-de-2027' : '/carta-2027';
         const secondOpen = secondQuestionUnlocked({
           createdAt: p.created_at, pwaInstalledAt: p.pwa_installed_at, today: date, timeZone: sub.time_zone,
         }) && (p.free_questions_used ?? 0) < 2;

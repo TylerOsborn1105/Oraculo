@@ -130,7 +130,7 @@ export default function Settings() {
         </View>
       ) : null}
       <View style={styles.comp}>
-        <Text style={styles.rowLabel}>{market.id === 'es-MX' ? 'Tengo un código' : 'Tenho um código'}</Text>
+        <Text style={styles.rowLabel}>{market.id.startsWith('es') ? 'Tengo un código' : 'Tenho um código'}</Text>
         <View style={styles.compRow}>
           <TextInput
             value={compCode}
@@ -138,11 +138,11 @@ export default function Settings() {
             autoCapitalize="none"
             autoCorrect={false}
             spellCheck={false}
-            placeholder={market.id === 'es-MX' ? 'Pega tu código' : 'Cole seu código'}
+            placeholder={market.id.startsWith('es') ? 'Pega tu código' : 'Cole seu código'}
             placeholderTextColor={colors.inkFaint}
             style={styles.compInput}
             editable={!compBusy}
-            accessibilityLabel={market.id === 'es-MX' ? 'Tengo un código' : 'Tenho um código'}
+            accessibilityLabel={market.id.startsWith('es') ? 'Tengo un código' : 'Tenho um código'}
             onSubmitEditing={submitComp}
           />
           <Pressable accessibilityRole="button" onPress={submitComp} disabled={compBusy || !compCode.trim()} hitSlop={8}>

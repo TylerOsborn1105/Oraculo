@@ -6,7 +6,7 @@ import type { DeckId } from '@/decks';
  * src/markets/index.ts, and add the matching server entry in
  * supabase/functions/_shared/markets.ts. No screen code changes.
  */
-export type MarketId = 'pt-BR' | 'es-MX';
+export type MarketId = 'pt-BR' | 'es-MX' | 'es-US';
 export type Focus = 'love' | 'work' | 'family' | 'self';
 export type Relationship = 'single' | 'dating' | 'committed' | 'complicated';
 export type PartOfDay = 'morning' | 'afternoon' | 'night';
@@ -33,6 +33,8 @@ export type Market = {
   askPositions: Record<DeckId, string[]>;
   deckLabels: Record<DeckId, string>;
   specials: Special[];
+  /** Shown only until the live prices load. Keep equal to special/reading1 and specials3 in the billing function. */
+  fallbackPrices: { reading: string; pack: string };
   links: { site: string; privacy: string; terms: string; storeUrl: string };
   /** Daily notification lines, in the persona's voice. `{name}` is replaced with the user's name. */
   /**

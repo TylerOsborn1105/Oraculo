@@ -127,7 +127,7 @@ export function Choice({ label, selected, onPress }: { label: string; selected?:
 }
 
 /** The market persona's portrait, in an oval frame. Brazil keeps dona-cida.jpg. */
-const PORTRAIT = market.id === 'es-MX' ? require('../../assets/dona-lupe.jpg') : require('../../assets/dona-cida.jpg');
+const PORTRAIT = market.id.startsWith('es') ? require('../../assets/dona-lupe.jpg') : require('../../assets/dona-cida.jpg');
 export function Portrait({ size = 120 }: { size?: number }) {
   const h = size * 1.3;
   return (

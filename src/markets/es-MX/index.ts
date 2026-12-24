@@ -52,6 +52,7 @@ const market: Market = {
       blurb: 'Trabajo y dinero con la Baraja Gitana: qué te frena y qué te abre camino.',
     },
   ],
+  fallbackPrices: { reading: '$19 MXN', pack: '$39 MXN' },
   links: {
     site: 'https://donalupe.app',
     // Draft legal pages on the Mexico domain. Pending a lawyer's review (see markets/es-MX/static).
