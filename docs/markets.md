@@ -27,7 +27,7 @@ Create the project from this repo. Leave the settings that `vercel.json` already
 
 Set that variable for Production, Preview, and Development. It is a build-time value. Expo inlines it into the client, so the site serves es-MX on every host, including the project's `*.vercel.app` URL.
 
-`vercel.json` also redirects `donacida.vercel.app` to `https://donacida.app`. That rule looks at the host, so it does not fire on the Mexico project.
+`vercel.json` also redirects `donacida.vercel.app` (including the `/` root) to `https://donacida.app`. That rule looks at the host, so it does not fire on the Mexico project.
 
 ## What the variable changes
 
