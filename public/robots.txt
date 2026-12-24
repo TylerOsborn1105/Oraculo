@@ -9,5 +9,11 @@ Disallow: /diary
 Disallow: /paywall
 Disallow: /settings
 Disallow: /special
+Disallow: /arcanos
+Disallow: /previsao-2027
+Disallow: /carta-2027
+Disallow: /prediccion-2027
+Disallow: /lectura-2027
+Disallow: /carta-de-2027
 
 Sitemap: https://donacida.app/sitemap.xml

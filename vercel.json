@@ -3,6 +3,7 @@
   "installCommand": "npm install",
   "buildCommand": "node scripts/build-web.mjs",
   "outputDirectory": "dist",
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/_expo/static/(.*)",
@@ -48,6 +49,12 @@
           "value": "text/plain; charset=utf-8"
         }
       ]
+    },
+    {
+      "source": "/404.html",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
     }
   ],
   "rewrites": [
@@ -78,10 +85,35 @@
     },
     {
       "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw|fonts|boot-portrait|offline|significado|significados|tarot-gratis|robots\\.txt|sitemap\\.xml|privacidad|privacidade|terminos|termos|creadores|criadores|dona-|og-|api/|geo-legal|cc8dbfbc454df8f8237602ef0ba173e7\\.txt).*)",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
       "destination": "/index.html"
-    }
+    },
+    { "source": "/onboarding", "destination": "/index.html" },
+    { "source": "/ask", "destination": "/index.html" },
+    { "source": "/diary", "destination": "/index.html" },
+    { "source": "/paywall", "destination": "/index.html" },
+    { "source": "/settings", "destination": "/index.html" },
+    { "source": "/arcanos", "destination": "/index.html" },
+    { "source": "/special", "destination": "/index.html" },
+    { "source": "/special/:path*", "destination": "/index.html" },
+    { "source": "/previsao-2027", "destination": "/index.html" },
+    { "source": "/prediccion-2027", "destination": "/index.html" },
+    { "source": "/lectura-2027", "destination": "/index.html" },
+    { "source": "/carta-2027", "destination": "/index.html" },
+    { "source": "/carta-de-2027", "destination": "/index.html" }
   ],
   "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "donacida.vercel.app"
+        }
+      ],
+      "destination": "https://donacida.app/",
+      "permanent": true
+    },
     {
       "source": "/:path*",
       "has": [
@@ -91,6 +123,30 @@
         }
       ],
       "destination": "https://donacida.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/privacidade",
+      "missing": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/privacidade.html",
+      "permanent": true
+    },
+    {
+      "source": "/termos",
+      "missing": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/termos.html",
+      "permanent": true
+    },
+    {
+      "source": "/criadores",
+      "missing": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/criadores.html",
+      "permanent": true
+    },
+    {
+      "source": "/termos-criadores",
+      "missing": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/termos-criadores.html",
       "permanent": true
     }
   ]

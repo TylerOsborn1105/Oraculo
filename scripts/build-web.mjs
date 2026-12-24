@@ -114,6 +114,28 @@ function assertDistOffline() {
   }
 }
 
+function assertDistBrazilSeo() {
+  if (mx) return;
+  const notFound = join(root, 'dist/404.html');
+  const home = join(root, 'dist/index.html');
+  if (!existsSync(notFound)) {
+    console.error('Brazil dist is missing 404.html');
+    process.exit(1);
+  }
+  const html404 = readFileSync(notFound, 'utf8');
+  if (!html404.includes('noindex') || !html404.includes('Essa página não existe') || !html404.includes('/tarot-gratis') || !html404.includes('/significado')) {
+    console.error('Brazil 404.html must stay noindex, in pt-BR, and link home, tarot-gratis, and significado');
+    process.exit(1);
+  }
+  const index = readFileSync(home, 'utf8');
+  for (const href of ['/tarot-gratis', '/significado', '/significado/tarot', '/significado/cigano', '/termos.html', '/privacidade.html']) {
+    if (!index.includes(`href="${href}"`)) {
+      console.error(`Brazil index.html is missing crawlable link ${href}`);
+      process.exit(1);
+    }
+  }
+}
+
 function run(cmd, args) {
   const r = spawnSync(cmd, args, {
     cwd: root,
@@ -139,10 +161,11 @@ try {
   run('npx', ['expo', 'export', '--platform', 'web']);
   assertDistIcons();
   assertDistOffline();
+  assertDistBrazilSeo();
   if (mx) {
     rmSync(join(root, 'dist/significado'), { recursive: true, force: true });
     // Same filenames are not replaced by the overlay, so the Brazil copies would otherwise ship.
-    for (const name of ['privacidade.html', 'termos.html', 'termos-criadores.html', 'criadores.html', 'dona-cida.jpg', 'og-donacida.jpg']) {
+    for (const name of ['privacidade.html', 'termos.html', 'termos-criadores.html', 'criadores.html', 'dona-cida.jpg', 'og-donacida.jpg', '404.html']) {
       rmSync(join(root, 'dist', name), { force: true });
     }
     const portugueseCreators = join(root, 'dist/termos-criadores.html');
