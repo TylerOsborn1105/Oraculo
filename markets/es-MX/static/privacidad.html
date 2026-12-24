@@ -27,7 +27,8 @@
   <li><strong>Lo que nos cuentas (opcional):</strong> primer nombre, fecha de nacimiento (para el signo), el tema que más te importa y tu situación de pareja. Sirven solo para personalizar las lecturas.</li>
   <li><strong>Uso de la app:</strong> eventos sencillos como "abrió la carta del día" o "vio la pantalla de suscripción", y el código del creador que recomendó la app, si lo hay. No usamos cookies de publicidad ni herramientas de rastreo de terceros.</li>
   <li><strong>Tus preguntas y lecturas:</strong> el texto que escribes y las lecturas generadas, para entregar el servicio y mostrar tu historial.</li>
-  <li><strong>Estado de las compras:</strong> si tienes suscripción o compraste una lectura especial. En este sitio los pagos los procesa Stripe (tarjeta, precios en pesos mexicanos, MXN), que puede compartirnos tu correo para recibos y para administrar la suscripción. Nunca recibimos los datos de tu tarjeta.</li>
+  <li data-us-hide><strong>Estado de las compras:</strong> si tienes suscripción o compraste una lectura especial. En este sitio los pagos los procesa Stripe (tarjeta, precios en pesos mexicanos, MXN), que puede compartirnos tu correo para recibos y para administrar la suscripción. Nunca recibimos los datos de tu tarjeta.</li>
+  <li data-us-show hidden><strong>Estado de las compras:</strong> si tienes suscripción o compraste una lectura especial. En este sitio los pagos los procesa Stripe (tarjeta; precios en dólares, USD, si nos visitas desde Estados Unidos), que puede compartirnos tu correo para recibos y para administrar la suscripción. Nunca recibimos los datos de tu tarjeta.</li>
 </ul>
 
 <h2>2. Para qué los usamos</h2>
@@ -38,7 +39,8 @@
   <li><strong>Supabase</strong>: almacenamiento y servidor de la app.</li>
   <li><strong>Anthropic</strong>: la inteligencia artificial que escribe las lecturas recibe tu pregunta (cuando haces una), tu primer nombre, tu signo solar, el tema en foco, tu situación de pareja y las cartas sorteadas, con la posición de cada una. La fecha de nacimiento completa no se envía, solo el signo calculado a partir de ella. El identificador de tu cuenta no va junto.</li>
   <li><strong>RevenueCat</strong> y <strong>Google Play</strong>: verificación de suscripciones y compras en Android.</li>
-  <li><strong>Stripe</strong>: pagos en el sitio (tarjeta, en MXN).</li>
+  <li data-us-hide><strong>Stripe</strong>: pagos en el sitio (tarjeta, en MXN).</li>
+  <li data-us-show hidden><strong>Stripe</strong>: pagos en el sitio (tarjeta, en USD si nos visitas desde Estados Unidos).</li>
   <li><strong>Vercel</strong>: hospedaje del sitio.</li>
 </ul>
 <p>Algunos de estos proveedores tratan datos fuera de México, con las medidas previstas en la LFPDPPP.</p>
@@ -55,6 +57,8 @@
 <h2>7. Edad</h2>
 <p>La app es solo para mayores de 18 años.</p>
 
-<p class="note">Las lecturas las genera una inteligencia artificial y sirven para entretenerte y conocerte mejor. No sustituyen orientación médica, jurídica, financiera o psicológica. Si estás pasando por un momento difícil, llama a la Línea de la Vida, 800 911 2000: es gratis y contestan las 24 horas. En una emergencia, llama al 911.</p>
+<p class="note" data-us-hide>Las lecturas las genera una inteligencia artificial y sirven para entretenerte y conocerte mejor. No sustituyen orientación médica, jurídica, financiera o psicológica. Si estás pasando por un momento difícil, llama a la Línea de la Vida, 800 911 2000: es gratis y contestan las 24 horas. En una emergencia, llama al 911.</p>
+<p class="note" data-us-show hidden>Las lecturas las genera una inteligencia artificial y sirven para entretenerte y conocerte mejor. No sustituyen orientación médica, jurídica, financiera o psicológica. Si estás pasando por un momento difícil, llama o envía un mensaje de texto al 988 y presiona 2 para español: es gratis y contestan las 24 horas. En una emergencia, llama al 911.</p>
+<script src="/geo-legal.js"></script>
 </body>
 </html>

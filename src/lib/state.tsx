@@ -11,6 +11,7 @@ import { capturePremiumParam, clearCompNotice, redeemStoredPremium } from './pre
 import { captureRef } from './track';
 import { captureTransferParam, redeemPendingTransfer } from './webBilling';
 import { refreshPush } from './webpush';
+import { prefetchVisitorCountry } from './visitorCountry';
 
 const FREE_KEY = 'free_left_v1';
 // Remembered between visits so a returning person sees home at once while the real status loads behind it.
@@ -74,7 +75,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [p, free] = await Promise.all([loadProfile(), AsyncStorage.getItem(FREE_KEY), capturePremiumParam()]);
+        const [p, free] = await Promise.all([loadProfile(), AsyncStorage.getItem(FREE_KEY), capturePremiumParam(), prefetchVisitorCountry()]);
         latest.current = p;
         setProfile(p);
         await noteFeedbackSession(p.onboarded);

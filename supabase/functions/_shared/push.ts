@@ -101,7 +101,7 @@ export const PUSH: Record<string, PushCopy> = {
       : 'Tu 2.ª pregunta gratis sigue abierta. Ven a preguntar.'),
     birthday: (n) => (n ? `¡Feliz cumpleaños, ${n}! ¿Vemos qué te dicen las cartas para tu nuevo año?` : '¡Feliz cumpleaños! ¿Vemos qué te dicen las cartas para tu nuevo año?'),
     seasons: {
-      virada: { body: 'Ya viene el Año Nuevo. ¿Quieres tu Predicción para 2027?', url: '/prediccion-2027' },
+      virada: { body: 'Ya viene el Año Nuevo. ¿Quieres tu Lectura para 2027?', url: '/lectura-2027' },
       sanvalentin: { body: 'Ya viene el Día del Amor y la Amistad. ¿Y ustedes dos, qué? Haz la Lectura de Pareja.', url: '/special/casal' },
       madres: { body: 'Ya viene el Día de las Madres. Hoy quien te cuida soy yo: una lectura solo tuya.', url: '/ask' },
     },

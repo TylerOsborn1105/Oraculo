@@ -35,6 +35,21 @@ if (!note || !reply || note.trim() !== reply.trim()) {
   process.exit(1);
 }
 
+const usCopy = readFileSync('src/lib/crisisCopy.ts', 'utf8');
+const usServer = readFileSync('supabase/functions/_shared/crisisUs.ts', 'utf8');
+if (!usCopy.includes('988') || !usCopy.includes('presiona 2')) {
+  console.error('US client crisis copy must name 988 and press 2');
+  process.exit(1);
+}
+if (!usServer.includes('988') || !usServer.includes('press 2 for Spanish')) {
+  console.error('US crisis server copy must name 988 and Spanish');
+  process.exit(1);
+}
+if (!note.includes('800 911 2000')) {
+  console.error('Mexico crisis copy must keep Línea de la Vida');
+  process.exit(1);
+}
+
 const re = new RegExp(client, 'i');
 const shouldMatch = [
  "me quiero morir",

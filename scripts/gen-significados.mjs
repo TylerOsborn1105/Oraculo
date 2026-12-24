@@ -563,13 +563,14 @@ function baseSitemapUrls() {
   const xml = readFileSync(join(STATIC, 'sitemap.xml'), 'utf8');
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)].map((m) => [m[1], m[2]]);
   const keep = urls.filter(([loc]) => !loc.includes('/significados') && !loc.endsWith('/tarot-gratis'));
-  if (keep.length !== 5) throw new Error(`expected 5 existing sitemap URLs, found ${keep.length}`);
+  if (keep.length !== 6) throw new Error(`expected 6 existing sitemap URLs, found ${keep.length}`);
   const wanted = [
     'https://donalupe.app/',
     'https://donalupe.app/terminos.html',
     'https://donalupe.app/privacidad.html',
     'https://donalupe.app/creadores.html',
     'https://donalupe.app/terminos-creadores.html',
+    'https://donalupe.app/terminos-creadores-us.html',
   ];
   for (const loc of wanted) {
     if (!keep.some(([u]) => u === loc)) throw new Error(`sitemap lost ${loc}`);

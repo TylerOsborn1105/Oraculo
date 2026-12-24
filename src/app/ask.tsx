@@ -11,6 +11,7 @@ import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
 import { ApiError, readingErrorText, requestReading, type Reading } from '@/lib/api';
+import { crisisNote } from '@/lib/crisisCopy';
 import { isCrisis } from '@/lib/safety';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
@@ -95,7 +96,7 @@ export default function Ask() {
           id: `crisis-local-${Date.now()}`,
           cards: [],
           positions: [],
-          text: market.strings.reading.crisisNote,
+          text: crisisNote(),
           crisis: true,
         });
         return;

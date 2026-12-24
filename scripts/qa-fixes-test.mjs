@@ -68,7 +68,8 @@ if (!creatorTerms.includes('rel="canonical" href="https://donalupe.app/terminos-
   fail('terminos-creadores canonical missing');
 }
 
-if (!push.includes("url: '/prediccion-2027'")) fail('es-MX 2027 push must open the Spanish path');
+if (!push.includes("url: '/lectura-2027'")) fail('es-MX 2027 push must open the Spanish path');
+if (!push.includes('tu Lectura para 2027')) fail('es-MX 2027 push must say Lectura');
 if (!push.includes("url: '/previsao-2027'")) fail('pt-BR 2027 push must keep /previsao-2027');
 
 if (!reports.includes('creator_stats_market')) fail('creator stats must expose market and currency');

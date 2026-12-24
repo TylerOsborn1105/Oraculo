@@ -5,7 +5,9 @@ import { cardByKey } from '@/decks';
 import type { Reading } from '@/lib/api';
 import { shareCapturedView } from '@/lib/captureView';
 import { inviteUrl, shareOut, shareWhatsApp } from '@/lib/invite';
+import { crisisNote } from '@/lib/crisisCopy';
 import { isCrisis } from '@/lib/safety';
+import { useUsVisitor } from '@/lib/visitorCountry';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
@@ -23,6 +25,7 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
   onAllRevealed?: () => void;
 }) {
   const { ritual } = useApp();
+  useUsVisitor();
   const { width } = useWindowDimensions();
   const n = reading.cards.length;
   const perRow = n <= 3 ? n : n <= 6 ? 3 : 4;
@@ -69,7 +72,7 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
   // does the same if that reply never arrives. No share button and no paywall from here.
   // es-MX hides "Hacer otra pregunta": another question under a suicide-support note is the wrong note.
   if (crisis) {
-    const source = reading.crisis && reading.text ? reading.text : market.strings.reading.crisisNote;
+    const source = reading.crisis && reading.text ? reading.text : crisisNote();
     const lines = source.split(/\n+/).filter(Boolean);
     return (
       <View style={{ gap: space(3) }}>

@@ -376,13 +376,13 @@ const market: Market = {
     },
     year2027: {
       kicker: 'Año Nuevo',
-      title: 'Tu Predicción para 2027',
+      title: 'Tu Lectura para 2027',
       body: 'Tres cartas: el amor, el dinero y el trabajo, y la energía del año. Doña Lupe te las echa ahorita, corazón.',
-      cta: 'Sacar mi predicción',
+      cta: 'Sacar mi lectura',
       intro: 'Son tres cartas para 2027. La primera habla del amor. La segunda, del dinero y el trabajo. La tercera es tu Carta del Año: la energía que te acompaña hasta diciembre.',
       positions: ['Amor en 2027', 'Dinero y Trabajo en 2027', 'Energía de 2027'],
       draw: 'Echar las cartas de 2027',
-      loading: 'Doña Lupe está sacando tu predicción para 2027…',
+      loading: 'Doña Lupe está sacando tu lectura para 2027…',
       reopen: 'Ver mi Carta de 2027',
       cardKicker: 'Carta de 2027',
       cardTitle: 'Tu Carta de 2027',
@@ -487,11 +487,12 @@ const market: Market = {
       // The code rounds $239 / 12 = $19.92 up to $20, so say "menos de" to match the yearlyBadge.
       afterTrial: (perYear, perMonth) => `Después de la prueba, ${perYear} al año (menos de ${perMonth} al mes). Cancela cuando quieras.`,
       fairTerms:
-        'Sin plazo forzoso. Cancela en Ajustes → Administrar suscripción (se abre la página segura de Stripe) antes del día 3 y no se cobra nada.',
+        'Sin plazo forzoso. La suscripción se renueva sola al precio indicado hasta que la canceles. Cancela en Ajustes → Administrar suscripción (se abre la página segura de Stripe) antes del día 3 y no se cobra nada.',
       fairTermsPlain:
-        'Sin plazo forzoso. Cancela cuando quieras en Ajustes → Administrar suscripción (se abre la página segura de Stripe). Pago seguro con Stripe.',
+        'Sin plazo forzoso. La suscripción se renueva sola al precio y periodo indicados hasta que la canceles. Cancela cuando quieras en Ajustes → Administrar suscripción (se abre la página segura de Stripe). Pago seguro con Stripe.',
       // Only true while the yearly price stays at or under $239 MXN a year ($19.9 a month). Remove or update if the price changes.
       yearlyBadge: 'menos de $20 MXN al mes',
+      checkoutNote: 'Doña Lupe es un personaje de ficción. Lecturas de entretenimiento escritas por inteligencia artificial. Solo para mayores de 18 años.',
       pixPrefers: (price, span) => span === 'month'
         ? `¿Prefieres pagar una sola vez? 1 mes por ${price}, sin renovación automática.`
         : `¿Prefieres pagar una sola vez? 1 año por ${price}, sin renovación automática. La prueba gratis es solo con tarjeta.`,

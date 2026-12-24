@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { market } from '@/markets';
 import { ensureUser, supabase } from './supabase';
 import { track } from './track';
+import { prefetchVisitorCountry, visitorCountrySync } from './visitorCountry';
 
 export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'specials3' | 'questions3' | 'reading1' | 'readings3';
 export type WebPlans = { currency: string; locale: string; amounts: Record<WebPlan, number>; trialDays: number; pix: boolean };
@@ -18,7 +19,9 @@ export class BillingError extends Error {
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   await ensureUser();
-  const { data, error } = await supabase.functions.invoke('billing', { body: { market: market.id, ...body } });
+  if (market.id === 'es-MX') await prefetchVisitorCountry();
+  const country = market.id === 'es-MX' ? visitorCountrySync() : null;
+  const { data, error } = await supabase.functions.invoke('billing', { body: { market: market.id, ...(country ? { country } : {}), ...body } });
   if (error) {
     const ctx = (error as { context?: { json?: () => Promise<{ error?: string }> } }).context;
     if (ctx && typeof ctx.json === 'function') {
@@ -34,22 +37,27 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-let plansCache: WebPlans | null = null;
+let plansCache: { country: string | null; plans: WebPlans } | null = null;
 export async function getWebPlans(): Promise<WebPlans | null> {
   try {
-    plansCache ??= await call<WebPlans>({ action: 'plans' });
-    return plansCache;
+    if (market.id === 'es-MX') await prefetchVisitorCountry();
+    const country = market.id === 'es-MX' ? visitorCountrySync() : null;
+    if (!plansCache || plansCache.country !== country) {
+      plansCache = { country, plans: await call<WebPlans>({ action: 'plans' }) };
+    }
+    return plansCache.plans;
   } catch {
     return null;
   }
 }
 
 export function formatMoney(cents: number, p: Pick<WebPlans, 'currency' | 'locale'>) {
-  // Mexico: "$239 MXN", and "$13.25 MXN" when there are cents. Brazil keeps Intl (R$).
-  if ((p.currency || '').toLowerCase() === 'mxn') {
+  const currency = (p.currency || '').toLowerCase();
+  // Mexico: "$239 MXN". US Spanish: "$4.99 USD". The suffix keeps dollars and pesos apart.
+  if (currency === 'mxn' || currency === 'usd') {
     const amount = cents / 100;
     const body = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
-    return `$${body} MXN`;
+    return `$${body} ${currency.toUpperCase()}`;
   }
   return new Intl.NumberFormat(p.locale, { style: 'currency', currency: p.currency.toUpperCase() }).format(cents / 100);
 }

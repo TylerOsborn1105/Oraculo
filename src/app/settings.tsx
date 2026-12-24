@@ -15,11 +15,14 @@ import { disablePush, enablePush, pushState, type PushState } from '@/lib/webpus
 import { redeemPremiumCode } from '@/lib/premiumComp';
 import { invalidateWebStatus, openBillingPortal } from '@/lib/webBilling';
 import { useApp } from '@/lib/state';
+import { supportLine } from '@/lib/crisisCopy';
+import { useUsVisitor } from '@/lib/visitorCountry';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 
 export default function Settings() {
   const s = market.strings.settings;
+  useUsVisitor();
   const { profile, premium, updateProfile, refreshPremium } = useApp();
   const [msg, setMsg] = useState<string | null>(null);
   const [compMsg, setCompMsg] = useState<string | null>(null);
@@ -68,7 +71,7 @@ export default function Settings() {
     <Screen>
       <Heading size={26}>{s.disclaimerTitle}</Heading>
       <Body>{s.disclaimer}</Body>
-      <Body>{s.support}</Body>
+      <Body>{supportLine()}</Body>
       <Hairline />
 
       {Platform.OS !== 'web' ? (

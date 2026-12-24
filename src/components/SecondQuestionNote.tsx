@@ -49,7 +49,7 @@ export function SecondQuestionNote({ question }: { question?: string }) {
           <Button label={s.secondPix(price)} variant="secondary" onPress={buyNow} loading={paying} />
         ) : (
           <Button
-            label={s.secondPix(market.id === 'es-MX' ? '$19 MXN' : 'R$ 4,90')}
+            label={s.secondPix(market.id === 'es-MX' ? (plans?.currency === 'usd' ? '$2.99 USD' : '$19 MXN') : 'R$ 4,90')}
             variant="secondary"
             onPress={() => router.push({ pathname: '/paywall', params: { from: 'ask', ...(question ? { q: question } : {}) } })}
           />

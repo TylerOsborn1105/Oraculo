@@ -1,8 +1,8 @@
 // POST /functions/v1/billing — web purchases with Stripe Checkout.
 // Body:
-//   { action: 'plans', market }                                  → prices to show on the paywall
+//   { action: 'plans', market, country? }                                  → prices to show on the paywall
 //   { action: 'offer' }                                           → { eligible } for the welcome price
-//   { action: 'checkout', market, plan, specialId?, path, email? } → { url } to redirect to
+//   { action: 'checkout', market, plan, specialId?, path, email?, country? } → { url } to redirect to
 //   { action: 'confirm', sessionId }                              → records the purchase, returns status
 //   { action: 'status' }                                          → { premium, premiumUntil, specials }
 //   { action: 'transfer_code' } → { code } · { action: 'transfer_redeem', code } → moves Premium bought in another browser
@@ -18,59 +18,22 @@ import { stripe, webStatus } from '../_shared/web.ts';
 import { grantCheckout, type Plan } from '../_shared/grant.ts';
 import { brazilCheckoutPlan } from '../_shared/brazilCheckout.ts';
 import { cleanCode, redeemTransfer, transferCode } from '../_shared/transfer.ts';
+import { priceSetId, pricesFor } from '../_shared/prices.ts';
+import { visitorCountry } from '../_shared/visitor.ts';
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-
-const PRICES: Record<string, { currency: string; locale: string; amounts: Record<Plan, number>; names: Record<Plan, string> }> = {
-  'pt-BR': {
-    currency: 'brl',
-    locale: 'pt-BR',
-    amounts: { monthly: 990, yearly: 5990, yearly_offer: 3990, pass_month: 990, pass_year: 5990, pass_year_offer: 3990, special: 490, specials3: 990, questions3: 490, reading1: 490, readings3: 990 },
-    names: {
-      monthly: 'Dona Cida Premium (mensal)',
-      yearly: 'Dona Cida Premium (anual)',
-      yearly_offer: 'Dona Cida Premium (anual, oferta de boas-vindas)',
-      pass_month: 'Dona Cida Premium: 1 mês',
-      pass_year: 'Dona Cida Premium: 1 ano',
-      pass_year_offer: 'Dona Cida Premium: 1 ano (oferta de boas-vindas)',
-      special: 'Leitura especial',
-      specials3: 'Dona Cida: 3 leituras especiais',
-      questions3: '3 perguntas para a Dona Cida',
-      reading1: 'Dona Cida: 1 leitura',
-      readings3: 'Dona Cida: 3 leituras',
-    },
-  },
-  'es-MX': {
-    currency: 'mxn',
-    locale: 'es-MX',
-    // reading1 / readings3 match the Brazil one-time consultas in shape. The Mexico paywall does not offer them.
-    amounts: { monthly: 3900, yearly: 23900, yearly_offer: 15900, pass_month: 3900, pass_year: 23900, pass_year_offer: 15900, special: 1900, specials3: 3900, questions3: 1900, reading1: 1900, readings3: 3900 },
-    names: {
-      monthly: 'Doña Lupe Premium (mensual)',
-      yearly: 'Doña Lupe Premium (anual)',
-      yearly_offer: 'Doña Lupe Premium (anual, oferta de bienvenida)',
-      pass_month: 'Doña Lupe Premium: 1 mes',
-      pass_year: 'Doña Lupe Premium: 1 año',
-      pass_year_offer: 'Doña Lupe Premium: 1 año (oferta de bienvenida)',
-      special: 'Lectura especial',
-      specials3: 'Doña Lupe: 3 lecturas especiales',
-      questions3: '3 preguntas para Doña Lupe',
-      reading1: 'Doña Lupe: 1 lectura',
-      readings3: 'Doña Lupe: 3 lecturas',
-    },
-  },
-};
-// Card-statement suffix: "<account prefix>* DONA CIDA" in Brazil, "* DONA LUPE" in Mexico.
+// Card-statement suffix: "<account prefix>* DONA CIDA" in Brazil, "* DONA LUPE" in Mexico and the US.
 // Latin letters only (Stripe rejects ñ and most punctuation). 5–22 characters.
 // One-time payments: sent as payment_intent_data.statement_descriptor_suffix (below).
 const DESCRIPTOR: Record<string, string> = { 'pt-BR': 'DONA CIDA', 'es-MX': 'DONA LUPE' };
 // Mexican subscriptions: Stripe prints a subscription charge with the statement_descriptor of the saved Product
 // (Checkout's price_data.product_data cannot carry one, and a subscription has no payment_intent_data).
 // These three live-mode Products are named "Doña Lupe Premium ..." with statement_descriptor DONA LUPE and
-// metadata market=es-MX. Brazil is not listed here, so its session is built exactly as before.
+// metadata market=es-MX. USD subscriptions reuse the same Products so the statement stays DONA LUPE.
+// Brazil is not listed here, so its session is built exactly as before.
 // If Stripe ever rejects one of these ids, the session falls back to an inline product (name only).
 const MX_SUB_PRODUCTS: Partial<Record<Plan, string>> = {
   monthly: 'prod_VmlIZXfvKdG4cy',
@@ -79,6 +42,7 @@ const MX_SUB_PRODUCTS: Partial<Record<Plan, string>> = {
 };
 const TRIAL_DAYS = 3;
 const FALLBACK_ORIGIN: Record<string, string> = { 'pt-BR': 'https://donacida.app', 'es-MX': 'https://donalupe.app' };
+const LUPE_CHECKOUT_NOTE = 'Lecturas de entretenimiento escritas por IA. Doña Lupe es un personaje de ficción. Solo para mayores de 18 años.';
 
 /** Checkout and portal redirects may only return to our own sites, previews, or local dev. */
 function allowedOrigin(raw: string, market: string): string {
@@ -131,18 +95,21 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'auth' }, 401);
 
-  let body: { action?: string; market?: string; plan?: Plan; specialId?: string; path?: string; email?: string; sessionId?: string; code?: string };
+  let body: { action?: string; market?: string; plan?: Plan; specialId?: string; path?: string; email?: string; sessionId?: string; code?: string; country?: string };
   try {
     body = await req.json();
   } catch {
     return json({ error: 'bad_request' }, 400);
   }
-  const market = PRICES[body.market ?? 'pt-BR'] ? body.market ?? 'pt-BR' : 'pt-BR';
-  const P = PRICES[market];
+  const rawMarket = body.market ?? 'pt-BR';
+  const market = rawMarket === 'es-MX' || rawMarket === 'es-US' ? 'es-MX' : 'pt-BR';
+  const country = market === 'es-MX' ? visitorCountry(req, body.country) : null;
+  const setId = priceSetId(market, country);
+  const P = pricesFor(market, country);
 
   try {
     if (body.action === 'plans') {
-      return json({ currency: P.currency, locale: P.locale, amounts: P.amounts, trialDays: TRIAL_DAYS, pix: P.currency === 'brl' });
+      return json({ currency: P.currency, locale: P.locale, amounts: P.amounts, trialDays: TRIAL_DAYS, pix: P.currency === 'brl', priceSet: setId, country });
     }
 
     if (body.action === 'offer') {
@@ -198,14 +165,22 @@ Deno.serve(async (req) => {
       const path = (body.path ?? '/').startsWith('/') ? body.path ?? '/' : '/';
       const sep = path.includes('?') ? '&' : '?';
       const isSub = plan === 'monthly' || plan === 'yearly' || plan === 'yearly_offer';
-      const metadata = { user_id: user.id, plan, special_id: body.specialId ?? '', market };
+      const metadata = {
+        user_id: user.id,
+        plan,
+        special_id: body.specialId ?? '',
+        market,
+        country: country ?? '',
+        currency: P.currency,
+        price_set: setId,
+      };
       const descriptor = DESCRIPTOR[market] ?? DESCRIPTOR['pt-BR'];
       // Subscriptions have no payment_intent_data. Stripe prints the statement_descriptor of the saved Product
-      // on those invoices, so Mexico uses a saved Product (MX_SUB_PRODUCTS). Brazil keeps its inline product.
+      // on those invoices, so Mexico and US Spanish use a saved Product (MX_SUB_PRODUCTS). Brazil keeps its inline product.
       const product: { name: string } = { name: P.names[plan] };
       const savedProduct = isSub && market === 'es-MX' ? MX_SUB_PRODUCTS[plan] : undefined;
 
-      const params = {
+      const params: Record<string, unknown> = {
         mode: isSub ? 'subscription' : 'payment',
         client_reference_id: user.id,
         customer_email: body.email || undefined,
@@ -231,13 +206,18 @@ Deno.serve(async (req) => {
         success_url: `${origin}${path}${sep}checkout=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}${path}${sep}checkout=cancel`,
       };
+      if (market === 'es-MX') {
+        params.custom_text = { submit: { message: LUPE_CHECKOUT_NOTE } };
+        // USD prices are already explicit. Adaptive Pricing would convert them again.
+        if (P.currency === 'usd') params.adaptive_pricing = { enabled: false };
+      }
       let session: { url: string; id: string };
       try {
         session = await stripe('POST', 'checkout/sessions', params);
       } catch (e) {
         // Never lose a sale over the bank-statement label (or a saved Mexican Product that Stripe rejects).
         if (!savedProduct && !String(e).includes('statement_descriptor')) throw e;
-        const line = params.line_items[0];
+        const line = (params.line_items as { price_data: Record<string, unknown> }[])[0];
         session = await stripe('POST', 'checkout/sessions', {
           ...params,
           line_items: [{ ...line, price_data: { ...line.price_data, product: undefined, product_data: { name: P.names[plan] } } }],

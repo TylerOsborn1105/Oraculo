@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { LEGAL_EMAIL, LEGAL_OPERATOR } from '../markets/es-MX/legalContact.mjs';
 
 const dir = 'markets/es-MX/static';
-const pages = ['privacidad.html', 'terminos.html', 'creadores.html', 'terminos-creadores.html'];
+const pages = ['privacidad.html', 'terminos.html', 'creadores.html', 'terminos-creadores.html', 'terminos-creadores-us.html'];
 for (const name of pages) {
   if (!readdirSync(dir).includes(name)) {
     console.error('missing', name);

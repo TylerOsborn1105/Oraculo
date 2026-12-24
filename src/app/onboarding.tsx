@@ -10,6 +10,7 @@ import { ADDRESS_ORDER, AddressCard, addressLabels, useSetAddress } from '@/comp
 import { ApiError, claimInvite, readingErrorText, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
 import type { Address } from '@/lib/profile';
 import { markFirstDraw } from '@/lib/firstDraw';
+import { crisisNote } from '@/lib/crisisCopy';
 import { isCrisis } from '@/lib/safety';
 import { shouldShowPaywallAfterOnboarding } from '@/lib/onboardingGate';
 import { ReminderPrompt } from '@/components/Banners';
@@ -170,7 +171,7 @@ export default function Onboarding() {
       ]);
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
       const shown = crisis && !r.crisis
-        ? { ...r, crisis: true, cards: [], positions: [], text: market.strings.reading.crisisNote }
+        ? { ...r, crisis: true, cards: [], positions: [], text: crisisNote() }
         : r;
       // Write the reading down before anything that can remount this screen, and stay here until she leaves.
       const saved: Draft = { step: 'reading', name, birth, focus, rel, address, question, deck, reading: shown };
@@ -187,7 +188,7 @@ export default function Onboarding() {
           id: `crisis-local-${Date.now()}`,
           cards: [],
           positions: [],
-          text: market.strings.reading.crisisNote,
+          text: crisisNote(),
           crisis: true,
         };
         await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify({ step: 'reading', name, birth, focus, rel, address, question, deck, reading: shown } satisfies Draft)).catch(() => {});

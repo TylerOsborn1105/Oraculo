@@ -7,6 +7,7 @@ import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { ApiError, readingErrorText, requestReading, type Reading } from '@/lib/api';
+import { crisisNote } from '@/lib/crisisCopy';
 import { isCrisis } from '@/lib/safety';
 import { buyProduct, buySpecialBundle, getProductPrices } from '@/lib/purchases';
 import { confirmCheckout, formatMoney, getWebPlans, type WebPlans } from '@/lib/webBilling';
@@ -103,7 +104,7 @@ export default function SpecialScreen() {
           id: `crisis-local-${Date.now()}`,
           cards: [],
           positions: [],
-          text: market.strings.reading.crisisNote,
+          text: crisisNote(),
           crisis: true,
         });
       } finally {
