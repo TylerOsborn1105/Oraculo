@@ -62,12 +62,31 @@ const PRICES: Record<string, { currency: string; locale: string; amounts: Record
       readings3: 'Doña Lupe: 3 lecturas',
     },
   },
+  // US Spanish speakers, same Doña Lupe site.
+  'es-US': {
+    currency: 'usd',
+    locale: 'es-US',
+    amounts: { monthly: 599, yearly: 3499, yearly_offer: 2499, pass_month: 599, pass_year: 3499, pass_year_offer: 2499, special: 299, specials3: 599, questions3: 299, reading1: 299, readings3: 599 },
+    names: {
+      monthly: 'Doña Lupe Premium (mensual)',
+      yearly: 'Doña Lupe Premium (anual)',
+      yearly_offer: 'Doña Lupe Premium (anual, oferta de bienvenida)',
+      pass_month: 'Doña Lupe Premium: 1 mes',
+      pass_year: 'Doña Lupe Premium: 1 año',
+      pass_year_offer: 'Doña Lupe Premium: 1 año (oferta de bienvenida)',
+      special: 'Lectura especial',
+      specials3: 'Doña Lupe: 3 lecturas especiales',
+      questions3: '3 preguntas para Doña Lupe',
+      reading1: 'Doña Lupe: 1 lectura',
+      readings3: 'Doña Lupe: 3 lecturas',
+    },
+  },
 };
 // Card-statement suffix: "<account prefix>* DONA CIDA" in Brazil, "* DONA LUPE" in Mexico.
 // Latin letters only (Stripe rejects ñ and most punctuation). 5–22 characters.
 // One-time payments: sent as payment_intent_data.statement_descriptor_suffix (below).
-const DESCRIPTOR: Record<string, string> = { 'pt-BR': 'DONA CIDA', 'es-MX': 'DONA LUPE' };
-// Mexican subscriptions: Stripe prints a subscription charge with the statement_descriptor of the saved Product
+const DESCRIPTOR: Record<string, string> = { 'pt-BR': 'DONA CIDA', 'es-MX': 'DONA LUPE', 'es-US': 'DONA LUPE' };
+// Doña Lupe subscriptions (Mexico and the US; the price currency is set per session): Stripe prints a subscription charge with the statement_descriptor of the saved Product
 // (Checkout's price_data.product_data cannot carry one, and a subscription has no payment_intent_data).
 // These three live-mode Products are named "Doña Lupe Premium ..." with statement_descriptor DONA LUPE and
 // metadata market=es-MX. Brazil is not listed here, so its session is built exactly as before.
@@ -78,7 +97,7 @@ const MX_SUB_PRODUCTS: Partial<Record<Plan, string>> = {
   yearly_offer: 'prod_VmlIgOwpSzRTUu',
 };
 const TRIAL_DAYS = 3;
-const FALLBACK_ORIGIN: Record<string, string> = { 'pt-BR': 'https://donacida.app', 'es-MX': 'https://donalupe.app' };
+const FALLBACK_ORIGIN: Record<string, string> = { 'pt-BR': 'https://donacida.app', 'es-MX': 'https://donalupe.app', 'es-US': 'https://donalupe.app' };
 
 /** Checkout and portal redirects may only return to our own sites, previews, or local dev. */
 function allowedOrigin(raw: string, market: string): string {
@@ -176,7 +195,7 @@ Deno.serve(async (req) => {
         return_url: `${origin}${path}`,
         locale: market === 'pt-BR' ? 'pt-BR' : 'es-419',
       };
-      if (market === 'es-MX') {
+      if (market === 'es-MX' || market === 'es-US') {
         portalParams.configuration = Deno.env.get('STRIPE_PORTAL_CONFIG_MX') || 'bpc_1UozNnCNMzZaNdJnlZF1MGD8';
         portalParams.return_url = 'https://donalupe.app/';
       }
@@ -203,7 +222,7 @@ Deno.serve(async (req) => {
       // Subscriptions have no payment_intent_data. Stripe prints the statement_descriptor of the saved Product
       // on those invoices, so Mexico uses a saved Product (MX_SUB_PRODUCTS). Brazil keeps its inline product.
       const product: { name: string } = { name: P.names[plan] };
-      const savedProduct = isSub && market === 'es-MX' ? MX_SUB_PRODUCTS[plan] : undefined;
+      const savedProduct = isSub && (market === 'es-MX' || market === 'es-US') ? MX_SUB_PRODUCTS[plan] : undefined;
 
       const params = {
         mode: isSub ? 'subscription' : 'payment',

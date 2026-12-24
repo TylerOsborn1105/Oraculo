@@ -8,7 +8,7 @@ import { yearBlessing } from '@/lib/yearForecast';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
 
-const FILE = () => (market.id === 'es-MX' ? 'carta-de-2027-dona-lupe.jpg' : 'carta-de-2027-dona-cida.jpg');
+const FILE = () => (market.id.startsWith('es') ? 'carta-de-2027-dona-lupe.jpg' : 'carta-de-2027-dona-cida.jpg');
 
 /** Preview plus one-tap share / download for the 9:16 Carta de 2027. */
 export function YearCardShare({ card, text }: { card: DrawnCard; text: string }) {

@@ -46,6 +46,7 @@ const market: Market = {
       blurb: 'Trabalho e dinheiro no Baralho Cigano: o que trava e o que abre.',
     },
   ],
+  fallbackPrices: { reading: 'R$ 4,90', pack: 'R$ 9,90' },
   links: {
     site: 'https://donacida.app',
     privacy: 'https://donacida.app/privacidade.html',

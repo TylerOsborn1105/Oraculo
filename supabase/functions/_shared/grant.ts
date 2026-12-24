@@ -11,15 +11,17 @@ export const QUESTION_CREDITS: Partial<Record<Plan, number>> = { questions3: 3, 
 export const isSubPlan = (p: string) => p === 'monthly' || p === 'yearly' || p === 'yearly_offer';
 
 /**
- * Currency stored on a ledger row. Stripe sends it on every charge (brl or mxn).
- * If it is missing, Mexico falls back to mxn and every other market stays brl,
+ * Currency stored on a ledger row. Stripe sends it on every charge (brl, mxn or usd).
+ * If it is missing, Mexico falls back to mxn, the US to usd, and every other market stays brl,
  * which is what the original backfill assumed.
  */
 export function chargeCurrency(currency: string | null | undefined, market?: string | null): string {
   const c = (currency ?? '').trim();
   if (c) return c;
-  return market === 'es-MX' ? 'mxn' : 'brl';
+  return market === 'es-MX' ? 'mxn' : market === 'es-US' ? 'usd' : 'brl';
 }
+
+const creditMarket = (market?: string | null) => (market === 'es-MX' || market === 'es-US' ? market : 'pt-BR');
 
 export type PaidSession = {
   id: string; customer: string | null; amount_total: number; currency: string; payment_intent?: string | null;
@@ -69,14 +71,14 @@ export async function grantCheckout(db: SupabaseClient, s: PaidSession): Promise
 /** Adds question credits with one atomic increment, including the first-profile insert. */
 async function addQuestionCredits(db: SupabaseClient, userId: string, n: number, market?: string | null) {
   const { error } = await db.rpc('add_question_credits', {
-    p_user_id: userId, p_n: n, p_market: market === 'es-MX' ? 'es-MX' : 'pt-BR',
+    p_user_id: userId, p_n: n, p_market: creditMarket(market),
   });
   if (error) console.error('add_question_credits failed', error.message);
 }
 
 async function addGiftSpecials(db: SupabaseClient, userId: string, n: number, market?: string | null) {
   const { error } = await db.rpc('add_gift_specials', {
-    p_user_id: userId, p_n: n, p_market: market === 'es-MX' ? 'es-MX' : 'pt-BR',
+    p_user_id: userId, p_n: n, p_market: creditMarket(market),
   });
   if (error) console.error('add_gift_specials failed', error.message);
 }

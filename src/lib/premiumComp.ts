@@ -24,7 +24,7 @@ const COPY = {
   },
 } as const;
 
-const text = () => COPY[market.id === 'es-MX' ? 'es-MX' : 'pt-BR'];
+const text = () => COPY[market.id.startsWith('es') ? 'es-MX' : 'pt-BR'];
 
 /** Brazil's success line. Kept so existing comparisons stay valid; prefer isCompGrantedNotice. */
 export const COMP_GRANTED = COPY['pt-BR'].granted;

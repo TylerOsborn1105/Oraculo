@@ -49,8 +49,8 @@ if (!billing.includes("portalParams.return_url = 'https://donalupe.app/'")) {
 }
 if (!billing.includes('return_url: `${origin}${path}`')) fail('pt-BR portal return_url must stay origin + path');
 const portalBlock = billing.slice(billing.indexOf("if (body.action === 'portal')"), billing.indexOf("if (body.action === 'checkout')"));
-if (!portalBlock.includes("if (market === 'es-MX')")) fail('Mexico portal config must be gated on es-MX');
-if (portalBlock.indexOf('portalParams.configuration') < portalBlock.indexOf("if (market === 'es-MX')")) {
+if (!portalBlock.includes("if (market === 'es-MX' || market === 'es-US')")) fail('Doña Lupe portal config must be gated on es-MX and es-US');
+if (portalBlock.indexOf('portalParams.configuration') < portalBlock.indexOf("if (market === 'es-MX' || market === 'es-US')")) {
   fail('pt-BR portal sessions must not send a configuration id');
 }
 

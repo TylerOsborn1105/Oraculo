@@ -27,7 +27,7 @@ const T = {
 
 /** Web purchases live on one browser's anonymous account; the code moves them to another. */
 export function TransferCode() {
-  const t = T[market.id as keyof typeof T] ?? T['pt-BR'];
+  const t = T[market.id.startsWith('es') ? 'es-MX' : 'pt-BR'];
   const { refreshPremium } = useApp();
   const [mine, setMine] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);

@@ -108,6 +108,15 @@ export const PUSH: Record<string, PushCopy> = {
   },
 };
 
+// US Spanish speakers: same Doña Lupe, US holiday names.
+PUSH['es-US'] = {
+  ...PUSH['es-MX'],
+  seasons: {
+    ...PUSH['es-MX'].seasons,
+    sanvalentin: { body: 'Ya viene San Valentín. ¿Y ustedes dos, qué? Haz la Lectura de Pareja.', url: '/special/casal' },
+  },
+};
+
 /** Gregorian Easter (Anonymous algorithm). */
 function easter(y: number) {
   const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
@@ -119,6 +128,12 @@ function easter(y: number) {
 
 const md = (m: number, d: number) => `${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
+/** Friday before the 2nd Sunday of May (Mother's Day in Brazil and the US). */
+function mothersDayFriday(y: number) {
+  const firstSunday = 1 + ((7 - new Date(Date.UTC(y, 4, 1)).getUTCDay()) % 7);
+  return md(5, firstSunday + 7 - 2);
+}
+
 /** Which seasonal push (if any) goes out on this local date (YYYY-MM-DD). One day per season, a few days before. */
 export function seasonFor(market: string, localDate: string): string | null {
   const [y, m, d] = localDate.split('-').map(Number);
@@ -126,15 +141,15 @@ export function seasonFor(market: string, localDate: string): string | null {
   const fixed: Record<string, Record<string, string>> = {
     'pt-BR': { '12-27': 'virada', '06-05': 'namorados', '06-20': 'saojoao', '10-28': 'bruxas' },
     'es-MX': { '12-27': 'virada', '02-10': 'sanvalentin', '05-07': 'madres' },
+    'es-US': { '12-27': 'virada', '02-10': 'sanvalentin' },
   };
   if (fixed[market]?.[today]) return fixed[market][today];
+  if (market === 'es-US' && today === mothersDayFriday(y)) return 'madres';
   if (market === 'pt-BR') {
     const e = easter(y);
     const carnavalFri = new Date(Date.UTC(y, e.month - 1, e.day - 51)); // Friday before Carnaval Tuesday
     if (today === md(carnavalFri.getUTCMonth() + 1, carnavalFri.getUTCDate())) return 'carnaval';
-    const firstSunday = 1 + ((7 - new Date(Date.UTC(y, 4, 1)).getUTCDay()) % 7);
-    const maesFri = new Date(Date.UTC(y, 4, firstSunday + 7 - 2)); // Friday before the 2nd Sunday of May
-    if (today === md(maesFri.getUTCMonth() + 1, maesFri.getUTCDate())) return 'maes';
+    if (today === mothersDayFriday(y)) return 'maes';
   }
   return null;
 }

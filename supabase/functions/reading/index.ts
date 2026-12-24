@@ -706,7 +706,7 @@ function sunSign(iso: string | null, marketId = 'pt-BR'): string | null {
   const [, m, d] = iso.split('-').map(Number);
   let name = 'Capricorn';
   for (const [mm, dd, sign] of SIGNS) if (m < mm || (m === mm && d <= dd)) { name = sign; break; }
-  return marketId === 'es-MX' ? SIGN_ES[name] : name;
+  return marketId.startsWith('es') ? SIGN_ES[name] : name;
 }
 
 const FOCUS: Record<string, string> = { love: 'love life', work: 'work and money', family: 'family', self: 'themselves and their own path' };
@@ -721,7 +721,7 @@ function personal(p: Profile, marketId = 'pt-BR'): string {
   else bits.push('Grammatical gender: UNKNOWN. Never use a gendered adjective, participle or noun about the person, and never fall back on the masculine as a default. If their own question uses a gendered word about themselves (sozinha, cansada, sola), do not repeat it: name the feeling with a noun or a verb instead (solidão, cansaço, "sentir solidão", "esperar tanto pesa"). Rephrase with "você" / "tú" constructions. Never say "mija" or "mijo".');
   if (p.first_name) bits.push(`Their name is ${p.first_name}; use it once, naturally.`);
   const sign = sunSign(p.birth_date ?? null, marketId);
-  if (sign && marketId === 'es-MX') bits.push(`Sun sign: ${sign}. If you mention it, use exactly this Spanish name, at most once, and never in the opening sentence.`);
+  if (sign && marketId.startsWith('es')) bits.push(`Sun sign: ${sign}. If you mention it, use exactly this Spanish name, at most once, and never in the opening sentence.`);
   else if (sign) bits.push(`Sun sign: ${sign}. Mention it only if it genuinely adds something, at most once, never in the opening sentence, and always translated into the reply language.`);
   if (p.focus && FOCUS[p.focus]) bits.push(`Right now they care most about their ${FOCUS[p.focus]}.`);
   if (p.relationship && REL[p.relationship]) bits.push(`They are ${REL[p.relationship]}.`);
