@@ -491,7 +491,7 @@ const market: Market = {
       trialCardOnly: 'O teste grátis é só no cartão.',
       ctaCard: 'Assinar no cartão',
       oneTime: {
-        title: 'Pagar com Pix',
+        title: 'Pix ou cartão',
         hint: 'Pagamento único, no Pix ou no cartão. A leitura fica sua, sem renovação.',
         mark: 'Pix',
         single: (price) => `1 leitura por ${price}`,

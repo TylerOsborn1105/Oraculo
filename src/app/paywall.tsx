@@ -350,9 +350,11 @@ export default function Paywall() {
                 <Text style={[styles.fine, compact && styles.fineCompact]}>{s.afterTrial(money(priced.amounts.yearly, priced), money(Math.round(priced.amounts.yearly / 12), priced))}</Text>
               ) : null}
               {priced ? (
-                <Text style={[styles.fine, compact && styles.fineCompact]}>
-                  {brazilPass ? (s.passNote ?? s.pixNote) : (hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain)}
-                </Text>
+                brazilPass ? null : (
+                  <Text style={[styles.fine, compact && styles.fineCompact]}>
+                    {hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain}
+                  </Text>
+                )
               ) : (
                 <Text style={[styles.fine, compact && styles.fineCompact]}>{s.legal}</Text>
               )}
