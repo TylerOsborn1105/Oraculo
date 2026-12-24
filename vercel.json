@@ -58,36 +58,6 @@
     }
   ],
   "rewrites": [
-    {
-      "source": "/privacidad",
-      "has": [{ "type": "host", "value": ".*donalupe.*" }],
-      "destination": "/privacidad.html"
-    },
-    {
-      "source": "/terminos",
-      "has": [{ "type": "host", "value": ".*donalupe.*" }],
-      "destination": "/terminos.html"
-    },
-    {
-      "source": "/creadores",
-      "has": [{ "type": "host", "value": ".*donalupe.*" }],
-      "destination": "/creadores.html"
-    },
-    {
-      "source": "/terminos-creadores",
-      "has": [{ "type": "host", "value": ".*donalupe.*" }],
-      "destination": "/terminos-creadores.html"
-    },
-    {
-      "source": "/terminos-creadores-us",
-      "has": [{ "type": "host", "value": ".*donalupe.*" }],
-      "destination": "/terminos-creadores-us.html"
-    },
-    {
-      "source": "/((?!_expo|assets|favicon|cards|paper|icon|apple-touch|manifest|sw|fonts|boot-portrait|offline|significado|significados|tarot-gratis|robots\\.txt|sitemap\\.xml|privacidad|privacidade|terminos|termos|creadores|criadores|dona-|og-|api/|geo-legal|cc8dbfbc454df8f8237602ef0ba173e7\\.txt).*)",
-      "has": [{ "type": "host", "value": ".*donalupe.*" }],
-      "destination": "/index.html"
-    },
     { "source": "/onboarding", "destination": "/index.html" },
     { "source": "/ask", "destination": "/index.html" },
     { "source": "/diary", "destination": "/index.html" },
@@ -126,6 +96,50 @@
       "permanent": true
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "donalupe-five.vercel.app"
+        }
+      ],
+      "destination": "https://donalupe.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "donalupe-five.vercel.app"
+        }
+      ],
+      "destination": "https://donalupe.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "donalupe.vercel.app"
+        }
+      ],
+      "destination": "https://donalupe.app/",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "donalupe.vercel.app"
+        }
+      ],
+      "destination": "https://donalupe.app/:path*",
+      "permanent": true
+    },
+    {
       "source": "/privacidade",
       "missing": [{ "type": "host", "value": ".*donalupe.*" }],
       "destination": "/privacidade.html",
@@ -147,6 +161,36 @@
       "source": "/termos-criadores",
       "missing": [{ "type": "host", "value": ".*donalupe.*" }],
       "destination": "/termos-criadores.html",
+      "permanent": true
+    },
+    {
+      "source": "/privacidad",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/privacidad.html",
+      "permanent": true
+    },
+    {
+      "source": "/terminos",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/terminos.html",
+      "permanent": true
+    },
+    {
+      "source": "/creadores",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/creadores.html",
+      "permanent": true
+    },
+    {
+      "source": "/terminos-creadores",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/terminos-creadores.html",
+      "permanent": true
+    },
+    {
+      "source": "/terminos-creadores-us",
+      "has": [{ "type": "host", "value": ".*donalupe.*" }],
+      "destination": "/terminos-creadores-us.html",
       "permanent": true
     }
   ]

@@ -92,7 +92,9 @@ if (hash('public/icon-512-maskable.png') === hash('public/icon-512.png')) {
   fail('Brazil maskable icon must not reuse the bordered any icon');
 }
 
-if (!vercel.includes('icon|apple-touch|manifest')) fail('SPA rewrite must keep serving static icon files');
+if (JSON.parse(vercel).rewrites.some((rule) => String(rule.source).includes('icon'))) {
+  fail('SPA rewrites must keep serving static icon files');
+}
 if (!build.includes('icon-512-maskable.png')) fail('web build must assert the maskable icons landed in dist');
 if (!build.includes('markets/es-MX/static')) fail('Mexico build must keep overlaying its own static files');
 

@@ -127,10 +127,40 @@ function assertDistBrazilSeo() {
     console.error('Brazil 404.html must stay noindex, in pt-BR, and link home, tarot-gratis, and significado');
     process.exit(1);
   }
+  if (html404.includes('Doña Lupe') || html404.includes('Esta página no existe')) {
+    console.error('Brazil 404.html must not pick up the Doña Lupe page');
+    process.exit(1);
+  }
   const index = readFileSync(home, 'utf8');
   for (const href of ['/tarot-gratis', '/significado', '/significado/tarot', '/significado/cigano', '/termos.html', '/privacidade.html']) {
     if (!index.includes(`href="${href}"`)) {
       console.error(`Brazil index.html is missing crawlable link ${href}`);
+      process.exit(1);
+    }
+  }
+}
+
+function assertDistMexicoSeo() {
+  if (!mx) return;
+  const notFound = join(root, 'dist/404.html');
+  const home = join(root, 'dist/index.html');
+  if (!existsSync(notFound)) {
+    console.error('es-MX dist is missing 404.html');
+    process.exit(1);
+  }
+  const html404 = readFileSync(notFound, 'utf8');
+  if (!html404.includes('noindex') || !html404.includes('Esta página no existe') || !html404.includes('/tarot-gratis') || !html404.includes('/significados')) {
+    console.error('es-MX 404.html must stay noindex, in es-MX, and link home, tarot-gratis, and significados');
+    process.exit(1);
+  }
+  if (html404.includes('Dona Cida') || html404.includes('Essa página não existe')) {
+    console.error('es-MX 404.html must not ship the Brazil page');
+    process.exit(1);
+  }
+  const index = readFileSync(home, 'utf8');
+  for (const href of ['/tarot-gratis', '/significados', '/significados/tarot', '/significados/baraja-gitana', '/terminos.html', '/privacidad.html']) {
+    if (!index.includes(`href="${href}"`)) {
+      console.error(`es-MX index.html is missing crawlable link ${href}`);
       process.exit(1);
     }
   }
@@ -165,9 +195,10 @@ try {
   if (mx) {
     rmSync(join(root, 'dist/significado'), { recursive: true, force: true });
     // Same filenames are not replaced by the overlay, so the Brazil copies would otherwise ship.
-    for (const name of ['privacidade.html', 'termos.html', 'termos-criadores.html', 'criadores.html', 'dona-cida.jpg', 'og-donacida.jpg', '404.html']) {
+    for (const name of ['privacidade.html', 'termos.html', 'termos-criadores.html', 'criadores.html', 'dona-cida.jpg', 'og-donacida.jpg']) {
       rmSync(join(root, 'dist', name), { force: true });
     }
+    assertDistMexicoSeo();
     const portugueseCreators = join(root, 'dist/termos-criadores.html');
     if (existsSync(portugueseCreators)) {
       console.error('es-MX dist still has Portuguese termos-criadores.html');

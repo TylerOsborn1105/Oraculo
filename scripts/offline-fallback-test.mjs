@@ -96,7 +96,9 @@ assertServiceWorker(brSw, 'Brazil', { pushTitle: "data.title || 'Dona Cida'", pu
 assertServiceWorker(mxSw, 'Mexico', { pushTitle: "data.title || 'Doña Lupe'", pushTag: "dona-lupe" });
 
 if (brSw.includes('Doña Lupe') || mxSw.includes('Dona Cida')) fail('service worker push titles must stay isolated');
-if (!vercel.includes('boot-portrait|offline|significado')) fail('SPA rewrite must serve /offline.html as a static file');
+if (JSON.parse(vercel).rewrites.some((rule) => String(rule.source).includes('offline'))) {
+  fail('SPA rewrite must serve /offline.html as a static file');
+}
 if (!build.includes('markets/es-MX/static')) fail('Mexico build must keep overlaying its own static files');
 if (!build.includes('assertDistOffline')) fail('web build must assert each market ships its own offline page');
 if (!build.includes('writeFileSync(dest, item.data)')) fail('Mexico overlay must restore the Brazil public files from the pre-build snapshot');

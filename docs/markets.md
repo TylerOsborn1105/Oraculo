@@ -27,13 +27,13 @@ Create the project from this repo. Leave the settings that `vercel.json` already
 
 Set that variable for Production, Preview, and Development. It is a build-time value. Expo inlines it into the client, so the site serves es-MX on every host, including the project's `*.vercel.app` URL.
 
-`vercel.json` also redirects `donacida.vercel.app` (including the `/` root) to `https://donacida.app`. That rule looks at the host, so it does not fire on the Mexico project.
+`vercel.json` also redirects `donacida.vercel.app` (including the `/` root) to `https://donacida.app`, and `donalupe-five.vercel.app` (including the `/` root) to `https://donalupe.app`. Those rules look at the host, so each one fires only on its own project alias.
 
 ## What the variable changes
 
 1. `src/markets/index.ts` returns es-MX before the hostname or the browser language. `LAUNCH_MARKETS` stays `['pt-BR']`, so a Spanish browser on donacida.app, or on any host that is not in the list, still gets Dona Cida when the variable is unset.
 2. `app.config.js` sets the web name, language, description, and favicon. With the variable unset it returns the `app.json` config unchanged. A future native build for Mexico would use the same variable and pick up `markets/es-MX/brand/icon.png` and the adaptive-icon foreground. The committed `app.json` stays Dona Cida.
-3. `scripts/build-web.mjs` runs `scripts/gen-significados.mjs` (Spanish card pages into `markets/es-MX/static/significados/` and the Mexico `sitemap.xml`), then copies `markets/es-MX/static/` over `public/` for that build (Spanish `index.html`, manifest, service worker, offline fallback page, icons including the padded maskable home-screen icons, portrait, `robots.txt`, `sitemap.xml`, `privacidad.html`, `terminos.html`, `creadores.html`, `terminos-creadores.html`, the `/significados` pages, `/tarot-gratis`, and the IndexNow key file). It exports the web app, then removes `dist/significado` plus the Brazil-only files the overlay does not replace (`privacidade.html`, `termos.html`, `termos-criadores.html`, `criadores.html`, `dona-cida.jpg`, `og-donacida.jpg`). Those stay in the Brazil build. The script puts `public/` back afterwards. On a host whose name contains `donalupe`, `/privacidad`, `/terminos`, `/creadores`, and `/terminos-creadores` rewrite to the `.html` files. Other hosts are unchanged. `/significados` and `/tarot-gratis` are excluded from the SPA rewrite. `/offline.html` is excluded too, so each market can serve its own offline fallback. Static icons (`icon-192.png`, `icon-512.png`, `icon-192-maskable.png`, `icon-512-maskable.png`) are excluded too, because the rewrite already skips paths that start with `icon`. The IndexNow key file is served as `text/plain` and is not part of the Brazil build.
+3. `scripts/build-web.mjs` runs `scripts/gen-significados.mjs` (Spanish card pages into `markets/es-MX/static/significados/` and the Mexico `sitemap.xml`), then copies `markets/es-MX/static/` over `public/` for that build (Spanish `index.html`, `404.html`, manifest, service worker, offline fallback page, icons including the padded maskable home-screen icons, portrait, `robots.txt`, `sitemap.xml`, `privacidad.html`, `terminos.html`, `creadores.html`, `terminos-creadores.html`, `terminos-creadores-us.html`, the `/significados` pages, `/tarot-gratis`, and the IndexNow key file). It exports the web app, then removes `dist/significado` plus the Brazil-only files the overlay does not replace (`privacidade.html`, `termos.html`, `termos-criadores.html`, `criadores.html`, `dona-cida.jpg`, `og-donacida.jpg`). Those stay in the Brazil build. Mexico keeps its own `404.html`. The script puts `public/` back afterwards. On a host whose name contains `donalupe`, `/privacidad`, `/terminos`, `/creadores`, `/terminos-creadores`, and `/terminos-creadores-us` 308 to the `.html` files. Unknown paths on both markets return that market's `404.html`. App routes rewrite to `/index.html`. `/significados`, `/tarot-gratis`, `/offline.html`, and the static icons are real files in `dist`. The IndexNow key file is served as `text/plain` and is not part of the Brazil build.
 
 Without the variable, the build still runs `scripts/gen-significado.mjs` and then `expo export`, which is what the Brazil project was already doing.
 
@@ -47,6 +47,8 @@ EXPO_PUBLIC_FORCE_MARKET=es-MX node scripts/build-web.mjs   # Mexico static site
 node scripts/crisis-test.mjs
 node scripts/pwa-install-test.mjs
 node scripts/offline-fallback-test.mjs
+node scripts/seo-brazil-test.mjs
+node scripts/seo-mexico-test.mjs
 node --experimental-strip-types scripts/sse-chunk-stream-test.mjs
 npm run typecheck && npm run lint
 ```
