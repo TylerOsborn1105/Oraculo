@@ -131,6 +131,22 @@
       @media (prefers-reduced-motion: reduce) {
         .boot-mark { animation: none; opacity: 0.8; }
       }
+      /* Crawlable copy stays in the HTML; the splash covers it until the app paints. */
+      #inicio-estatico {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 32px 22px 64px;
+        font-family: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+        color: #211B17;
+        line-height: 1.55;
+      }
+      #inicio-estatico h1 {
+        font-weight: 400;
+        font-size: 2rem;
+        color: #7E2A26;
+        margin: 0 0 0.6rem;
+      }
+      #inicio-estatico a { color: #7E2A26; }
       @font-face{font-family:'EBGaramond_400Regular';src:url('/fonts/EBGaramond_400Regular.02acf14d.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
       @font-face{font-family:'EBGaramond_400Regular_Italic';src:url('/fonts/EBGaramond_400Regular_Italic.7d662348.woff2') format('woff2');font-weight:400;font-style:italic;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
       @font-face{font-family:'EBGaramond_500Medium';src:url('/fonts/EBGaramond_500Medium.c3e06419.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
@@ -145,8 +161,15 @@
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript>
       Necesitas activar JavaScript para usar Doña Lupe.
+      Doña Lupe es una app de Tarot y Baraja Gitana: carta del día y primera pregunta gratis.
+      Las lecturas las escribe una inteligencia artificial, con la voz de un personaje. Solo para mayores de 18 años.
       <a href="/tarot-gratis">Tarot gratis</a> ·
-      <a href="/significados">Significado de las cartas</a>
+      <a href="/significados">Significado de las cartas</a> ·
+      <a href="/significados/tarot">Tarot</a> ·
+      <a href="/significados/baraja-gitana">Baraja Gitana</a> ·
+      <a href="/terminos.html">Términos</a> ·
+      <a href="/privacidad.html">Privacidad</a> ·
+      <a href="/creadores.html">Para creadores</a>
     </noscript>
     <div id="boot" role="status" aria-label="Cargando a Doña Lupe">
       <div class="boot-oval"><img src="/boot-portrait.webp" alt="" width="86" height="112" /></div>
@@ -155,5 +178,11 @@
     </div>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
+    <main id="inicio-estatico">
+      <h1>Doña Lupe — Tarot y Baraja Gitana</h1>
+      <p>Soy Doña Lupe, un personaje. Te echo el Tarot y la Baraja Gitana en el celular: la carta del día y la primera pregunta son gratis. Los textos los escribe una inteligencia artificial, con mi voz, para reflexionar y entretenerte. No sustituyen a un médico, a un abogado ni a quien cuida tu dinero. Solo para mayores de 18 años.</p>
+      <p>Para probar sin pagar, abre el <a href="/tarot-gratis">tarot gratis en línea</a>. Para estudiar las cartas antes de sacarlas, lee el <a href="/significados">significado de las cartas</a>, el <a href="/significados/tarot">Tarot con 78 cartas</a> y la <a href="/significados/baraja-gitana">Baraja Gitana con 36 cartas</a>.</p>
+      <p><a href="/">Abrir la app</a> · <a href="/terminos.html">Términos de uso</a> · <a href="/privacidad.html">Privacidad</a> · <a href="/creadores.html">Para creadores</a></p>
+    </main>
   </body>
 </html>

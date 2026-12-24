@@ -72,7 +72,10 @@ if (!usTerms.includes('#ad') || !usTerms.includes('$15 USD')) fail('US creator t
 if (!usTerms.includes('PayPal, Wise o transferencia bancaria')) fail('US creator payout method must stay configurable');
 
 const vercel = readFileSync('vercel.json', 'utf8');
-if (!vercel.includes('api/')) fail('SPA rewrite must leave /api/geo alone');
+const vercelJson = JSON.parse(vercel);
+if (vercelJson.rewrites.some((rule) => String(rule.source).includes('api') || String(rule.destination).includes('/api'))) {
+  fail('SPA rewrites must leave /api/geo alone');
+}
 if (!vercel.includes('terminos-creadores-us')) fail('US creator terms rewrite missing');
 
 const reminder = readFileSync('supabase/functions/renewal-reminder/index.ts', 'utf8');

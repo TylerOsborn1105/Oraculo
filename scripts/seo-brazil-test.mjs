@@ -21,10 +21,7 @@ const mxHome = read('markets/es-MX/static/index.html');
 if (vercel.trailingSlash !== false) fail('trailingSlash must be false so SEO URLs drop the final slash');
 
 const catchAll = vercel.rewrites.find((rule) => String(rule.source).includes('?!_expo'));
-if (!catchAll) fail('Mexico SPA catch-all rewrite missing');
-if (!catchAll.has?.some((rule) => rule.type === 'host' && String(rule.value).includes('donalupe'))) {
-  fail('SPA catch-all must stay limited to Doña Lupe hosts');
-}
+if (catchAll) fail('SPA catch-all rewrite must stay removed so unknown URLs return 404');
 
 const spa = ['/onboarding', '/ask', '/diary', '/paywall', '/settings', '/arcanos', '/special/:path*', '/previsao-2027', '/carta-2027'];
 for (const source of spa) {
@@ -62,7 +59,7 @@ if (!home.includes('Tarot e Baralho Cigano') || !home.includes('inteligência ar
 if (home.includes('name="description"')) {
   fail('homepage source must leave the meta description to the Expo export so it is not duplicated');
 }
-if (mxHome.includes('inicio-estatico') || mxHome.includes('Dona Cida')) {
+if (mxHome.includes('Dona Cida') || mxHome.includes('href="/significado"')) {
   fail('Mexico homepage must stay Doña Lupe');
 }
 
