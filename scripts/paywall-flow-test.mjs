@@ -51,6 +51,8 @@ if (/^\s*(payPix|pixNote|title|hint|ctaCard):[^\n]*Pix/m.test(esPay) || esPay.in
 }
 if (!es.includes('bonusKicker') || !es.includes('loading:')) fail('es-MX bonus and loading copy missing');
 if (!es.includes('Está lista para usarla')) fail('es-MX bonus copy must stay in Mexican Spanish');
+if (!es.includes('checkoutNote:')) fail('es-MX paywall must carry the AI entertainment disclaimer');
+if (!paywall.includes('s.checkoutNote')) fail('paywall must show the disclaimer under the CTA');
 
 for (const file of ['public/index.html', 'markets/es-MX/static/index.html']) {
   const html = read(file);

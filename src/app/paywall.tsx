@@ -10,6 +10,7 @@ import { SecondQuestionNote } from '@/components/SecondQuestionNote';
 import { track } from '@/lib/track';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
+import { useUsVisitor } from '@/lib/visitorCountry';
 import { colors, fonts, radius, space } from '@/theme';
 
 function Lozenge({ color = colors.oxblood }: { color?: string }) {
@@ -34,6 +35,7 @@ function plansFromWeb(p: WebPlans): Plan[] {
 
 export default function Paywall() {
   const s = market.strings.paywall;
+  const usVisitor = useUsVisitor();
   const { height: windowH } = useWindowDimensions();
   // Short phones keep the type a step smaller so the price and the first button stay easy to see.
   const compact = windowH < 800;
@@ -305,9 +307,9 @@ export default function Paywall() {
                         {title}
                         {!priced && p.id === 'yearly' ? <Text style={[styles.best, on && { color: colors.paper }]}>{`   ${s.bestValue}`}</Text> : null}
                       </Text>
-                      {p.id === 'yearly' && s.yearlyBadge ? (
+                      {p.id === 'yearly' && (priced?.currency === 'usd' ? 'menos de $3 USD al mes' : s.yearlyBadge) ? (
                         <View style={[styles.badge, on && styles.badgeOn]}>
-                          <Text style={[styles.badgeText, on && styles.badgeTextOn]}>{s.yearlyBadge}</Text>
+                          <Text style={[styles.badgeText, on && styles.badgeTextOn]}>{priced?.currency === 'usd' ? 'menos de $3 USD al mes' : s.yearlyBadge}</Text>
                         </View>
                       ) : null}
                       {detail ? <Text style={[styles.planSub, on && { color: colors.paperDeep }]}>{detail}</Text> : null}
@@ -346,6 +348,9 @@ export default function Paywall() {
                   disabled={!!busy || !plan}
                 />
               )}
+              {s.checkoutNote ? (
+                <Text style={[styles.fine, compact && styles.fineCompact]}>{s.checkoutNote}</Text>
+              ) : null}
               {priced && hasTrial && !brazilPass ? (
                 <Text style={[styles.fine, compact && styles.fineCompact]}>{s.afterTrial(money(priced.amounts.yearly, priced), money(Math.round(priced.amounts.yearly / 12), priced))}</Text>
               ) : null}
@@ -353,6 +358,7 @@ export default function Paywall() {
                 brazilPass ? null : (
                   <Text style={[styles.fine, compact && styles.fineCompact]}>
                     {hasTrial && priced.trialDays === 3 ? s.fairTerms : s.fairTermsPlain}
+                    {usVisitor ? ' Si contratas el plan anual, te mandamos un recordatorio antes de la renovación, con el monto y cómo cancelar.' : ''}
                   </Text>
                 )
               ) : (

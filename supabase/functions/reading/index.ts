@@ -14,6 +14,8 @@ import {
   specialsPackCredits,
 } from '../_shared/ipRateLimit.ts';
 import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_shared/markets.ts';
+import { US_CRISIS_INSTRUCTION, US_CRISIS_REPLY } from '../_shared/crisisUs.ts';
+import { isUsVisitor, visitorCountry } from '../_shared/visitor.ts';
 import { genderUnknown, systemBlocks } from '../_shared/prompt.ts';
 import { askTask, dailyTask, specialTask, yearCardTask, yearForecastTask } from '../_shared/readingTasks.ts';
 import {
@@ -739,14 +741,18 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'auth' }, 401);
 
-  let body: { kind?: string; market?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile; code?: string; with?: string; stream?: boolean; stream_chunks?: boolean };
+  let body: { kind?: string; market?: string; country?: string; deck?: Deck; question?: string; specialId?: string; profile?: Profile; code?: string; with?: string; stream?: boolean; stream_chunks?: boolean };
   try {
     body = await req.json();
   } catch {
     return json({ error: 'bad_request' }, 400);
   }
   const marketId = body.market && MARKETS[body.market] ? body.market : 'pt-BR';
-  const m = MARKETS[marketId];
+  const country = marketId === 'es-MX' ? visitorCountry(req, body.country) : null;
+  const base = MARKETS[marketId];
+  const m = marketId === 'es-MX' && isUsVisitor(country)
+    ? { ...base, crisis: US_CRISIS_INSTRUCTION, crisisReply: US_CRISIS_REPLY }
+    : base;
   const today = todayIn(m.timeZone);
   const wantStream = body.stream === true;
   const wantChunks = wantStream && body.stream_chunks === true;

@@ -125,7 +125,8 @@ if (!es.includes("title: 'Tu Carta de 2027'")) fail('es-MX year card title missi
 if (es.includes('mija') || es.includes('mijo')) fail('es-MX copy must not use mija/mijo');
 if (!pt.includes('Pix ou cartão')) fail('Brazil copy must name Pix and card together');
 
-const prices = billing.slice(billing.indexOf("'pt-BR':"), billing.indexOf("'es-MX':"));
+const priceTable = read('supabase/functions/_shared/prices.ts');
+const prices = priceTable.slice(priceTable.indexOf("'pt-BR':"), priceTable.indexOf("'es-MX':"));
 if (!prices.includes('pass_year: 5990') || !prices.includes('pass_month: 990') || !prices.includes('pass_year_offer: 3990')) {
   fail('Brazil pass prices must stay R$59,90 / R$9,90 / R$39,90');
 }

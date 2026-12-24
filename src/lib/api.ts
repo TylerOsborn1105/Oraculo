@@ -1,4 +1,5 @@
 import { market } from '@/markets';
+import { prefetchVisitorCountry, visitorCountrySync } from './visitorCountry';
 import type { DeckId, DrawnCard } from '@/decks';
 import { ARCANA_COUNT, isMajorKey, majorsIn } from './arcana';
 import { noteFeedbackReading } from './feedback';
@@ -124,8 +125,14 @@ async function readLiveReading(res: Response, hooks?: ReadingHooks): Promise<Rea
   }
 }
 
+async function readingBody(body: Body): Promise<Body & { market: string; country?: string }> {
+  if (market.id === 'es-MX') await prefetchVisitorCountry();
+  const country = market.id === 'es-MX' ? visitorCountrySync() : null;
+  return { ...body, market: market.id, ...(country ? { country } : {}) };
+}
+
 async function invokeReading(body: Body): Promise<Reading> {
-  const { data, error } = await supabase.functions.invoke('reading', { body: { ...body, market: market.id } });
+  const { data, error } = await supabase.functions.invoke('reading', { body: await readingBody(body) });
   if (error) {
     const ctx = (error as { context?: Response }).context;
     let code: ApiErrorCode = 'generic';
@@ -158,7 +165,7 @@ export async function requestReading(body: Body, hooks?: ReadingHooks): Promise<
           apikey: SUPABASE_KEY,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ ...body, market: market.id, stream: true, stream_chunks: true }),
+        body: JSON.stringify({ ...(await readingBody(body)), stream: true, stream_chunks: true }),
       });
       const ct = res.headers.get('content-type') ?? '';
       // Rollout race: an older function still answers JSON even when stream was asked.

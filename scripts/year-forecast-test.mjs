@@ -23,7 +23,8 @@ if (!blessing.includes('coração aberto') || !blessing.includes('Vai com calma'
 const pt = readFileSync('src/markets/pt-BR/index.ts', 'utf8');
 const es = readFileSync('src/markets/es-MX/index.ts', 'utf8');
 if (!pt.includes("title: 'Sua Previsão para 2027'")) fail('pt-BR home title missing');
-if (!es.includes("title: 'Tu Predicción para 2027'")) fail('es-MX home title missing');
+if (!es.includes("title: 'Tu Lectura para 2027'")) fail('es-MX home title missing');
+if (es.includes('Tu Predicción para 2027') || es.includes('Sacar mi predicción')) fail('es-MX must not keep Predicción wording');
 if (!pt.includes("'Amor em 2027'") || !pt.includes("'Dinheiro e Trabalho em 2027'") || !pt.includes("'Energia de 2027'")) {
   fail('pt-BR 2027 positions missing');
 }
@@ -48,8 +49,9 @@ if (!home.includes('YearCardBanner')) fail('home must also feature the free 2027
 
 const banner = readFileSync('src/components/YearForecastBanner.tsx', 'utf8');
 if (!banner.includes('yearForecastPath')) fail('the 2027 banner must use the market path');
-if (!readFileSync('src/lib/yearForecast.ts', 'utf8').includes("'/prediccion-2027'")) fail('es-MX must expose /prediccion-2027');
-if (!readFileSync('src/app/prediccion-2027.tsx', 'utf8').includes('previsao-2027')) fail('Spanish route must reuse the 2027 screen');
+if (!readFileSync('src/lib/yearForecast.ts', 'utf8').includes("'/lectura-2027'")) fail('es-MX must expose /lectura-2027');
+if (!readFileSync('src/app/prediccion-2027.tsx', 'utf8').includes('previsao-2027')) fail('old Spanish route must still reuse the 2027 screen');
+if (!readFileSync('src/app/lectura-2027.tsx', 'utf8').includes('previsao-2027')) fail('lectura-2027 must reuse the 2027 screen');
 if (!reading.includes('readings_one_year_forecast') && !reading.includes('existingYear')) {
   fail('parallel 2027 draws must return the reading that already exists');
 }

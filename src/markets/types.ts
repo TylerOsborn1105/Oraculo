@@ -452,6 +452,8 @@ export type Market = {
       };
       /** Punchy yearly line, e.g. under R$5 a month. Omitted where it isn't true. */
       yearlyBadge?: string;
+      /** Short AI / fictional / 18+ / entertainment line under the pay button. */
+      checkoutNote?: string;
       softClose: string;
     };
     settings: {
