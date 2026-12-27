@@ -102,8 +102,32 @@ function assertDistOffline() {
     console.error('dist sw.js is missing the network-first offline fallback');
     process.exit(1);
   }
-  if (!sw.includes("CACHE_PREFIX + 'v2'")) {
-    console.error('dist sw.js must use the refreshed offline cache name');
+  if (!sw.includes("CACHE_PREFIX + 'v8'")) {
+    console.error('dist sw.js must use the refreshed app-file cache name');
+    process.exit(1);
+  }
+  if (!sw.includes('async function offlineNavigation(request)') || !sw.includes('await migrateOldCaches();')) {
+    console.error('dist sw.js must await the offline fallback and retry migration after online navigations');
+    process.exit(1);
+  }
+  if (!sw.includes('if (!copiedAll) continue;')) {
+    console.error('dist sw.js must keep an old cache when migration writes fail');
+    process.exit(1);
+  }
+  if (!sw.includes('function isGoneStatus(status)') || !sw.includes('status === 404 || status === 410')) {
+    console.error('dist sw.js must delete cached hashed files only on HTTP 404 or 410');
+    process.exit(1);
+  }
+  if (!sw.includes('async function migrateOldCaches()') || !sw.includes('async function snapshotHashedKeys()')) {
+    console.error('dist sw.js must migrate older caches and snapshot files before cleanup');
+    process.exit(1);
+  }
+  if (!sw.includes('async function cacheFirst(request)') || !sw.includes("data.type !== 'CACHE_URLS'")) {
+    console.error('dist sw.js must keep hashed app files for later home-screen opens');
+    process.exit(1);
+  }
+  if (!sw.includes('A full or blocked cache must not break a successful download') || !sw.includes('HASHED_APP_FILE')) {
+    console.error('dist sw.js must keep serving files when a cache write fails, and must cache hashed files only');
     process.exit(1);
   }
   const distPortrait = readFileSync(portraitPath);

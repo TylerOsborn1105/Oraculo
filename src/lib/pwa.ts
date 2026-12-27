@@ -24,7 +24,50 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   add('link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' });
   add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
   add('meta', { name: 'apple-mobile-web-app-title', content: market.persona.name });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    // First open downloads the app; persist hashed files as they arrive so a later
+    // home-screen open can reuse them even if the phone has dropped the HTTP cache.
+    const hashedAppFile = /^\/(?:_expo\/static|assets|fonts)\/.+(?:[.-][a-f0-9]{8,})(?:@\dx)?\.[a-z0-9]+$/i;
+    const pending = new Set<string>([`${window.location.origin}/`]);
+    const flushPending = () => {
+      navigator.serviceWorker.ready.then((reg) => {
+        const worker = reg.active;
+        if (!worker || pending.size === 0) return;
+        const urls = [...pending];
+        pending.clear();
+        worker.postMessage({ type: 'CACHE_URLS', urls });
+      }).catch(() => {});
+    };
+    const rememberUrl = (href: string) => {
+      try {
+        const parsed = new URL(href, window.location.origin);
+        if (parsed.origin !== window.location.origin) return;
+        if (parsed.pathname === '/' || hashedAppFile.test(parsed.pathname)) {
+          pending.add(parsed.origin + parsed.pathname);
+          flushPending();
+        }
+      } catch {
+        // Ignore malformed resource names.
+      }
+    };
+    const scanResources = () => {
+      rememberUrl(`${window.location.origin}/`);
+      for (const entry of performance.getEntriesByType('resource')) rememberUrl(entry.name);
+    };
+    scanResources();
+    if (document.readyState === 'complete') scanResources();
+    else window.addEventListener('load', scanResources);
+    navigator.serviceWorker.addEventListener('controllerchange', scanResources);
+    try {
+      const observer = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) rememberUrl(entry.name);
+      });
+      observer.observe({ type: 'resource', buffered: true });
+    } catch {
+      // Older browsers still persist files from the load scan and later fetches.
+    }
+  }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferred = e as InstallEvent;
