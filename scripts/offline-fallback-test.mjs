@@ -41,18 +41,23 @@ function assertServiceWorker(sw, label, expected) {
   if (!sw.includes('cache.addAll(PRECACHE)')) fail(`${label} SW must precache on install`);
   if (!sw.includes('self.skipWaiting()')) fail(`${label} SW must skipWaiting on install`);
   if (!sw.includes('self.clients.claim()')) fail(`${label} SW must claim clients on activate`);
-  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v7'")) fail(`${label} SW must bump the cache so installed clients pick up the safer migration`);
+  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v8'")) fail(`${label} SW must bump the cache so installed clients pick up the safer offline fallback`);
   if (!sw.includes('key.startsWith(CACHE_PREFIX)')) fail(`${label} SW must clean old offline caches on activate`);
   if (!sw.includes('async function migrateOldCaches()')) fail(`${label} SW must copy older caches forward before deleting them`);
   if (!sw.includes('If the old cache cannot be read, keep it.')) fail(`${label} SW must keep an old cache when migration cannot finish`);
   if (!sw.includes('if (!copiedAll) continue;')) fail(`${label} SW must delete an old cache only after every entry is copied`);
-  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'") || sw.includes("CACHE_PREFIX + 'v3'") || sw.includes("CACHE_PREFIX + 'v4'") || sw.includes("CACHE_PREFIX + 'v5'") || sw.includes("CACHE_PREFIX + 'v6'")) {
+  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'") || sw.includes("CACHE_PREFIX + 'v3'") || sw.includes("CACHE_PREFIX + 'v4'") || sw.includes("CACHE_PREFIX + 'v5'") || sw.includes("CACHE_PREFIX + 'v6'") || sw.includes("CACHE_PREFIX + 'v7'")) {
     fail(`${label} SW must not keep a previous cache name`);
   }
   if (!sw.includes("request.mode === 'navigate'")) fail(`${label} SW must treat navigations separately`);
-  if (!sw.includes('fetch(request)') || !sw.includes('caches.match(OFFLINE_URL)')) {
+  if (!sw.includes('fetch(request)') || !sw.includes('async function offlineNavigation(request)')) {
     fail(`${label} SW must stay network-first for navigations and keep the offline page fallback`);
   }
+  if (!sw.includes('await matchCurrentThenNewest(OFFLINE_URL)')) {
+    fail(`${label} SW must await the offline page lookup instead of returning a Promise`);
+  }
+  if (!sw.includes('await migrateOldCaches();')) fail(`${label} SW must retry migration after a successful online navigation`);
+  if (!sw.includes('async function matchCurrentThenNewest(key)')) fail(`${label} SW must prefer the current cache, then the newest saved app`);
   if (!sw.includes('A saved copy is only used when the network is gone')) {
     fail(`${label} SW must not serve a stale cached page while the network is available`);
   }

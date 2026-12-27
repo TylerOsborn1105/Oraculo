@@ -1,6 +1,6 @@
 // Service worker: installability, web push, offline fallback, and a persistent cache of hashed app files.
 const CACHE_PREFIX = 'oraculo-offline-';
-const CACHE = CACHE_PREFIX + 'v7';
+const CACHE = CACHE_PREFIX + 'v8';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/boot-portrait.webp'];
 const HASHED_APP_FILE = /^\/(?:_expo\/static|assets|fonts)\/.+(?:[.-][a-f0-9]{8,})(?:@\dx)?\.[a-z0-9]+$/i;
@@ -55,11 +55,55 @@ async function putInCache(request, response) {
   }
 }
 
+async function matchInCache(cacheName, key) {
+  try {
+    const cache = await caches.open(cacheName);
+    return await cache.match(key);
+  } catch (e) {
+    return undefined;
+  }
+}
+
+async function olderCacheNames() {
+  try {
+    const keys = await caches.keys();
+    return keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).sort().reverse();
+  } catch (e) {
+    return [];
+  }
+}
+
+async function matchCurrentThenNewest(key) {
+  const current = await matchInCache(CACHE, key);
+  if (current) return current;
+  for (const name of await olderCacheNames()) {
+    const hit = await matchInCache(name, key);
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
+async function offlineNavigation(request) {
+  const key = navigationCacheKey(request.url);
+  const saved = await matchCurrentThenNewest(key);
+  if (saved) return saved;
+  if (key !== '/') {
+    const home = await matchCurrentThenNewest('/');
+    if (home) return home;
+  }
+  const offline = await matchCurrentThenNewest(OFFLINE_URL);
+  if (offline) return offline;
+  return new Response('Sem conexão', {
+    status: 503,
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}
+
 async function cacheFirst(request) {
-  const cached = await caches.match(request, { ignoreSearch: true });
+  const key = sameOriginPath(request.url) || request;
+  const cached = await matchCurrentThenNewest(key);
   if (cached) return cached;
   const response = await fetch(request);
-  const key = sameOriginPath(request.url) || request;
   await putInCache(key, response.clone());
   return response;
 }
@@ -122,6 +166,7 @@ async function rememberNavigation(request, response, staleKeys) {
   if (isShell) await pruneStaleAppFiles(html, staleKeys);
   const key = isShell ? '/' : navigationCacheKey(request.url);
   await putInCache(key, response.clone());
+  await migrateOldCaches();
 }
 
 async function cacheUrls(urls) {
@@ -130,7 +175,7 @@ async function cacheUrls(urls) {
     if (!path) return;
     if (!isHashedAppFile(url) && path !== '/' && path !== '/index.html') return;
     const key = path === '/index.html' ? '/' : path;
-    const existing = await caches.match(key);
+    const existing = await matchInCache(CACHE, key);
     if (existing) return;
     try {
       const response = await fetch(key);
@@ -219,9 +264,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(navigationCacheKey(request.url)).then((cached) => (
-          cached || caches.match('/') || caches.match(OFFLINE_URL)
-        ))),
+        .catch(() => offlineNavigation(request)),
     );
     return;
   }
@@ -229,7 +272,7 @@ self.addEventListener('fetch', (event) => {
   // Hashed JS, images, and fonts are saved when they are fetched, including lazy chunks.
   if (isHashedAppFile(request.url)) {
     event.respondWith(
-      cacheFirst(request).catch(() => caches.match(request).then((cached) => cached || Response.error())),
+      cacheFirst(request).catch(() => matchCurrentThenNewest(sameOriginPath(request.url) || request).then((cached) => cached || Response.error())),
     );
     return;
   }
@@ -237,7 +280,7 @@ self.addEventListener('fetch', (event) => {
   // Only the offline page and its portrait may fall back to the precache.
   if (isPrecacheUrl(request.url)) {
     event.respondWith(
-      fetch(request).catch(() => caches.match(request, { ignoreSearch: true })),
+      fetch(request).catch(() => matchCurrentThenNewest(sameOriginPath(request.url) || OFFLINE_URL).then((cached) => cached || Response.error())),
     );
   }
 });
