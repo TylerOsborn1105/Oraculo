@@ -102,8 +102,12 @@ function assertDistOffline() {
     console.error('dist sw.js is missing the network-first offline fallback');
     process.exit(1);
   }
-  if (!sw.includes("CACHE_PREFIX + 'v6'")) {
+  if (!sw.includes("CACHE_PREFIX + 'v7'")) {
     console.error('dist sw.js must use the refreshed app-file cache name');
+    process.exit(1);
+  }
+  if (!sw.includes('if (!copiedAll) continue;')) {
+    console.error('dist sw.js must keep an old cache when migration writes fail');
     process.exit(1);
   }
   if (!sw.includes('function isGoneStatus(status)') || !sw.includes('status === 404 || status === 410')) {

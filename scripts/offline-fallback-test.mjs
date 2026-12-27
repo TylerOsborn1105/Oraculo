@@ -41,10 +41,12 @@ function assertServiceWorker(sw, label, expected) {
   if (!sw.includes('cache.addAll(PRECACHE)')) fail(`${label} SW must precache on install`);
   if (!sw.includes('self.skipWaiting()')) fail(`${label} SW must skipWaiting on install`);
   if (!sw.includes('self.clients.claim()')) fail(`${label} SW must claim clients on activate`);
-  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v6'")) fail(`${label} SW must bump the cache so installed clients pick up the safer existence check`);
+  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v7'")) fail(`${label} SW must bump the cache so installed clients pick up the safer migration`);
   if (!sw.includes('key.startsWith(CACHE_PREFIX)')) fail(`${label} SW must clean old offline caches on activate`);
   if (!sw.includes('async function migrateOldCaches()')) fail(`${label} SW must copy older caches forward before deleting them`);
-  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'") || sw.includes("CACHE_PREFIX + 'v3'") || sw.includes("CACHE_PREFIX + 'v4'") || sw.includes("CACHE_PREFIX + 'v5'")) {
+  if (!sw.includes('If the old cache cannot be read, keep it.')) fail(`${label} SW must keep an old cache when migration cannot finish`);
+  if (!sw.includes('if (!copiedAll) continue;')) fail(`${label} SW must delete an old cache only after every entry is copied`);
+  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'") || sw.includes("CACHE_PREFIX + 'v3'") || sw.includes("CACHE_PREFIX + 'v4'") || sw.includes("CACHE_PREFIX + 'v5'") || sw.includes("CACHE_PREFIX + 'v6'")) {
     fail(`${label} SW must not keep a previous cache name`);
   }
   if (!sw.includes("request.mode === 'navigate'")) fail(`${label} SW must treat navigations separately`);

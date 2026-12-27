@@ -1,6 +1,6 @@
 // Service worker: installability, web push, offline fallback, and a persistent cache of hashed app files.
 const CACHE_PREFIX = 'oraculo-offline-';
-const CACHE = CACHE_PREFIX + 'v6';
+const CACHE = CACHE_PREFIX + 'v7';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/boot-portrait.webp'];
 const HASHED_APP_FILE = /^\/(?:_expo\/static|assets|fonts)\/.+(?:[.-][a-f0-9]{8,})(?:@\dx)?\.[a-z0-9]+$/i;
@@ -140,21 +140,45 @@ async function cacheUrls(urls) {
 }
 
 async function migrateOldCaches() {
-  const dest = await caches.open(CACHE);
-  const keys = await caches.keys();
+  let dest;
+  let keys;
+  try {
+    dest = await caches.open(CACHE);
+    keys = await caches.keys();
+  } catch (e) {
+    return;
+  }
   for (const key of keys) {
     if (!key.startsWith(CACHE_PREFIX) || key === CACHE) continue;
-    const src = await caches.open(key);
-    for (const request of await src.keys()) {
-      const existing = await dest.match(request);
-      if (existing) continue;
-      const response = await src.match(request);
-      if (!response) continue;
-      try {
-        await dest.put(request, response);
-      } catch (e) {}
+    let copiedAll = true;
+    try {
+      const src = await caches.open(key);
+      const requests = await src.keys();
+      for (const request of requests) {
+        const existing = await dest.match(request);
+        if (existing) continue;
+        const response = await src.match(request);
+        if (!response) {
+          copiedAll = false;
+          continue;
+        }
+        try {
+          await dest.put(request, response);
+        } catch (e) {
+          copiedAll = false;
+          continue;
+        }
+        const stored = await dest.match(request);
+        if (!stored) copiedAll = false;
+      }
+    } catch (e) {
+      // If the old cache cannot be read, keep it.
+      copiedAll = false;
     }
-    await caches.delete(key);
+    if (!copiedAll) continue;
+    try {
+      await caches.delete(key);
+    } catch (e) {}
   }
 }
 
