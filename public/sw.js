@@ -1,6 +1,6 @@
 // Service worker: installability, web push, offline fallback, and a persistent cache of hashed app files.
 const CACHE_PREFIX = 'oraculo-offline-';
-const CACHE = CACHE_PREFIX + 'v5';
+const CACHE = CACHE_PREFIX + 'v6';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/boot-portrait.webp'];
 const HASHED_APP_FILE = /^\/(?:_expo\/static|assets|fonts)\/.+(?:[.-][a-f0-9]{8,})(?:@\dx)?\.[a-z0-9]+$/i;
@@ -73,15 +73,19 @@ async function snapshotHashedKeys() {
   }
 }
 
+function isGoneStatus(status) {
+  return status === 404 || status === 410;
+}
+
 async function hashedFileStillExists(path) {
   try {
     const head = await fetch(path, { method: 'HEAD', cache: 'no-store' });
-    if (head.ok) return true;
-    if (head.status !== 405 && head.status !== 501) return false;
+    if (isGoneStatus(head.status)) return false;
+    if (head.status !== 405 && head.status !== 501) return true;
     const get = await fetch(path, { method: 'GET', cache: 'no-store' });
-    return get.ok;
+    return !isGoneStatus(get.status);
   } catch (e) {
-    // If the check itself fails, keep the file rather than delete the version now loading.
+    // Network errors, 429, 5xx, and other unexpected statuses must keep the cached file.
     return true;
   }
 }

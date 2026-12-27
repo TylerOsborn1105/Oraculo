@@ -102,8 +102,12 @@ function assertDistOffline() {
     console.error('dist sw.js is missing the network-first offline fallback');
     process.exit(1);
   }
-  if (!sw.includes("CACHE_PREFIX + 'v5'")) {
+  if (!sw.includes("CACHE_PREFIX + 'v6'")) {
     console.error('dist sw.js must use the refreshed app-file cache name');
+    process.exit(1);
+  }
+  if (!sw.includes('function isGoneStatus(status)') || !sw.includes('status === 404 || status === 410')) {
+    console.error('dist sw.js must delete cached hashed files only on HTTP 404 or 410');
     process.exit(1);
   }
   if (!sw.includes('async function migrateOldCaches()') || !sw.includes('async function snapshotHashedKeys()')) {

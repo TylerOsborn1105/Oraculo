@@ -41,10 +41,10 @@ function assertServiceWorker(sw, label, expected) {
   if (!sw.includes('cache.addAll(PRECACHE)')) fail(`${label} SW must precache on install`);
   if (!sw.includes('self.skipWaiting()')) fail(`${label} SW must skipWaiting on install`);
   if (!sw.includes('self.clients.claim()')) fail(`${label} SW must claim clients on activate`);
-  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v5'")) fail(`${label} SW must bump the cache so installed clients pick up the safer cleanup`);
+  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v6'")) fail(`${label} SW must bump the cache so installed clients pick up the safer existence check`);
   if (!sw.includes('key.startsWith(CACHE_PREFIX)')) fail(`${label} SW must clean old offline caches on activate`);
   if (!sw.includes('async function migrateOldCaches()')) fail(`${label} SW must copy older caches forward before deleting them`);
-  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'") || sw.includes("CACHE_PREFIX + 'v3'") || sw.includes("CACHE_PREFIX + 'v4'")) {
+  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'") || sw.includes("CACHE_PREFIX + 'v3'") || sw.includes("CACHE_PREFIX + 'v4'") || sw.includes("CACHE_PREFIX + 'v5'")) {
     fail(`${label} SW must not keep a previous cache name`);
   }
   if (!sw.includes("request.mode === 'navigate'")) fail(`${label} SW must treat navigations separately`);
@@ -68,6 +68,12 @@ function assertServiceWorker(sw, label, expected) {
   }
   if (!sw.includes('async function snapshotHashedKeys()')) fail(`${label} SW must snapshot hashed files before a navigation finishes`);
   if (!sw.includes('async function hashedFileStillExists(path)')) fail(`${label} SW must keep unchanged hashed files that still exist`);
+  if (!sw.includes('function isGoneStatus(status)') || !sw.includes('status === 404 || status === 410')) {
+    fail(`${label} SW must delete a cached hashed file only on HTTP 404 or 410`);
+  }
+  if (!sw.includes('Network errors, 429, 5xx, and other unexpected statuses must keep the cached file')) {
+    fail(`${label} SW must keep cached files when the existence check is inconclusive`);
+  }
   if (!sw.includes("data.type !== 'CACHE_URLS'")) fail(`${label} SW must accept hashed file URLs from the page`);
   if (/supabase|stripe/.test(sw)) fail(`${label} SW must not cache API hosts`);
   if (!sw.includes("addEventListener('push'") || !sw.includes("addEventListener('notificationclick'")) {
