@@ -1,4 +1,4 @@
-// Offline fallback isolation: each market ships its own SW page, copy, and portrait.
+// Offline fallback isolation and repeat-open app-file caching for both markets.
 // Run: node scripts/offline-fallback-test.mjs
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -41,17 +41,24 @@ function assertServiceWorker(sw, label, expected) {
   if (!sw.includes('cache.addAll(PRECACHE)')) fail(`${label} SW must precache on install`);
   if (!sw.includes('self.skipWaiting()')) fail(`${label} SW must skipWaiting on install`);
   if (!sw.includes('self.clients.claim()')) fail(`${label} SW must claim clients on activate`);
-  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v2'")) fail(`${label} SW must bump the offline cache so installed clients refresh`);
+  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v3'")) fail(`${label} SW must bump the cache so installed clients pick up app-file caching`);
   if (!sw.includes('key.startsWith(CACHE_PREFIX)')) fail(`${label} SW must clean old offline caches on activate`);
-  if (sw.includes("CACHE_PREFIX + 'v1'")) fail(`${label} SW must not keep the previous offline cache name`);
+  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'")) {
+    fail(`${label} SW must not keep a previous cache name`);
+  }
   if (!sw.includes("request.mode === 'navigate'")) fail(`${label} SW must treat navigations separately`);
-  if (!sw.includes('fetch(request).catch(() => caches.match(OFFLINE_URL))')) {
-    fail(`${label} SW must stay network-first for navigations`);
+  if (!sw.includes('fetch(request)') || !sw.includes('caches.match(OFFLINE_URL)')) {
+    fail(`${label} SW must stay network-first for navigations and keep the offline page fallback`);
   }
-  if (/cache\.(put|add)\(/.test(sw.replace('cache.addAll(PRECACHE)', ''))) {
-    fail(`${label} SW must not write extra runtime cache entries`);
+  if (!sw.includes('A saved copy is only used when the network is gone')) {
+    fail(`${label} SW must not serve a stale cached page while the network is available`);
   }
-  if (/_expo|supabase|stripe|\/assets\//.test(sw)) fail(`${label} SW must not cache app bundles or API hosts`);
+  if (!sw.includes('const APP_FILE = /^\\/(_expo\\/static|assets|fonts)\\//;')) {
+    fail(`${label} SW must cache hashed app files, images, and fonts`);
+  }
+  if (!sw.includes('async function cacheFirst(request)')) fail(`${label} SW must reuse saved app files on later opens`);
+  if (!sw.includes("data.type !== 'CACHE_URLS'")) fail(`${label} SW must accept the first-open file list from the page`);
+  if (/supabase|stripe/.test(sw)) fail(`${label} SW must not cache API hosts`);
   if (!sw.includes("addEventListener('push'") || !sw.includes("addEventListener('notificationclick'")) {
     fail(`${label} SW must keep the web push handlers`);
   }
@@ -96,6 +103,9 @@ assertServiceWorker(brSw, 'Brazil', { pushTitle: "data.title || 'Dona Cida'", pu
 assertServiceWorker(mxSw, 'Mexico', { pushTitle: "data.title || 'Doña Lupe'", pushTag: "dona-lupe" });
 
 if (brSw.includes('Doña Lupe') || mxSw.includes('Dona Cida')) fail('service worker push titles must stay isolated');
+const pwa = read('src/lib/pwa.ts');
+if (!pwa.includes("type: 'CACHE_URLS'")) fail('web client must persist first-open app files into the service worker cache');
+if (!pwa.includes('_expo\\/static|assets|fonts')) fail('web client must persist hashed app files, images, and fonts');
 if (JSON.parse(vercel).rewrites.some((rule) => String(rule.source).includes('offline'))) {
   fail('SPA rewrite must serve /offline.html as a static file');
 }

@@ -24,7 +24,31 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
   add('link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' });
   add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' });
   add('meta', { name: 'apple-mobile-web-app-title', content: market.persona.name });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    // First open downloads the app; persist those files so a later home-screen open can reuse them
+    // even if the phone has dropped the ordinary HTTP cache.
+    const persistAppFiles = () => {
+      navigator.serviceWorker.ready.then((reg) => {
+        const worker = reg.active;
+        if (!worker) return;
+        const urls = new Set<string>([`${window.location.origin}/`]);
+        for (const entry of performance.getEntriesByType('resource')) {
+          try {
+            const parsed = new URL(entry.name);
+            if (parsed.origin !== window.location.origin) continue;
+            if (/^\/(_expo\/static|assets|fonts)\//.test(parsed.pathname)) urls.add(parsed.href);
+          } catch {
+            // Ignore malformed resource names.
+          }
+        }
+        worker.postMessage({ type: 'CACHE_URLS', urls: [...urls] });
+      }).catch(() => {});
+    };
+    if (document.readyState === 'complete') persistAppFiles();
+    else window.addEventListener('load', persistAppFiles);
+    navigator.serviceWorker.addEventListener('controllerchange', persistAppFiles);
+  }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferred = e as InstallEvent;
