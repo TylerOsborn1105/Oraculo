@@ -41,9 +41,9 @@ function assertServiceWorker(sw, label, expected) {
   if (!sw.includes('cache.addAll(PRECACHE)')) fail(`${label} SW must precache on install`);
   if (!sw.includes('self.skipWaiting()')) fail(`${label} SW must skipWaiting on install`);
   if (!sw.includes('self.clients.claim()')) fail(`${label} SW must claim clients on activate`);
-  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v3'")) fail(`${label} SW must bump the cache so installed clients pick up app-file caching`);
+  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v4'")) fail(`${label} SW must bump the cache so installed clients pick up the safer app-file cache`);
   if (!sw.includes('key.startsWith(CACHE_PREFIX)')) fail(`${label} SW must clean old offline caches on activate`);
-  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'")) {
+  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'") || sw.includes("CACHE_PREFIX + 'v3'")) {
     fail(`${label} SW must not keep a previous cache name`);
   }
   if (!sw.includes("request.mode === 'navigate'")) fail(`${label} SW must treat navigations separately`);
@@ -53,11 +53,16 @@ function assertServiceWorker(sw, label, expected) {
   if (!sw.includes('A saved copy is only used when the network is gone')) {
     fail(`${label} SW must not serve a stale cached page while the network is available`);
   }
-  if (!sw.includes('const APP_FILE = /^\\/(_expo\\/static|assets|fonts)\\//;')) {
-    fail(`${label} SW must cache hashed app files, images, and fonts`);
-  }
+  if (!sw.includes('function navigationCacheKey(url)')) fail(`${label} SW must cache pages without tracking query strings`);
+  if (!sw.includes('HASHED_APP_FILE')) fail(`${label} SW must cache hashed app files, images, and fonts`);
+  if (sw.includes('/fonts/NOTICE.txt')) fail(`${label} SW must not special-case or cache-first the unhashed font notice`);
   if (!sw.includes('async function cacheFirst(request)')) fail(`${label} SW must reuse saved app files on later opens`);
-  if (!sw.includes("data.type !== 'CACHE_URLS'")) fail(`${label} SW must accept the first-open file list from the page`);
+  if (!sw.includes('A full or blocked cache must not break a successful download')) {
+    fail(`${label} SW must return a successful download even if saving it fails`);
+  }
+  if (!sw.includes('including lazy chunks')) fail(`${label} SW must save hashed files when they are fetched`);
+  if (!sw.includes('async function pruneStaleAppFiles(html)')) fail(`${label} SW must drop hashed files from a previous deploy`);
+  if (!sw.includes("data.type !== 'CACHE_URLS'")) fail(`${label} SW must accept hashed file URLs from the page`);
   if (/supabase|stripe/.test(sw)) fail(`${label} SW must not cache API hosts`);
   if (!sw.includes("addEventListener('push'") || !sw.includes("addEventListener('notificationclick'")) {
     fail(`${label} SW must keep the web push handlers`);
@@ -105,7 +110,8 @@ assertServiceWorker(mxSw, 'Mexico', { pushTitle: "data.title || 'Doña Lupe'", p
 if (brSw.includes('Doña Lupe') || mxSw.includes('Dona Cida')) fail('service worker push titles must stay isolated');
 const pwa = read('src/lib/pwa.ts');
 if (!pwa.includes("type: 'CACHE_URLS'")) fail('web client must persist first-open app files into the service worker cache');
-if (!pwa.includes('_expo\\/static|assets|fonts')) fail('web client must persist hashed app files, images, and fonts');
+if (!pwa.includes('hashedAppFile')) fail('web client must persist hashed app files, images, and fonts');
+if (!pwa.includes('PerformanceObserver')) fail('web client must persist lazy app files as they load');
 if (JSON.parse(vercel).rewrites.some((rule) => String(rule.source).includes('offline'))) {
   fail('SPA rewrite must serve /offline.html as a static file');
 }

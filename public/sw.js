@@ -1,9 +1,10 @@
 // Service worker: installability, web push, offline fallback, and a persistent cache of hashed app files.
 const CACHE_PREFIX = 'oraculo-offline-';
-const CACHE = CACHE_PREFIX + 'v3';
+const CACHE = CACHE_PREFIX + 'v4';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/boot-portrait.webp'];
-const APP_FILE = /^\/(_expo\/static|assets|fonts)\//;
+const HASHED_APP_FILE = /^\/(?:_expo\/static|assets|fonts)\/.+(?:[.-][a-f0-9]{8,})(?:@\dx)?\.[a-z0-9]+$/i;
+const ENTRY_FILE = /\/_expo\/static\/js\/web\/entry-[a-z0-9]+\.js/;
 
 function sameOriginPath(url) {
   try {
@@ -20,38 +21,75 @@ function isPrecacheUrl(url) {
   return !!path && PRECACHE.includes(path);
 }
 
-function isAppFileUrl(url) {
+function isHashedAppFile(url) {
   const path = sameOriginPath(url);
-  return !!path && APP_FILE.test(path);
+  return !!path && HASHED_APP_FILE.test(path);
 }
 
 function isCacheableResponse(response) {
   return response && response.ok && response.type === 'basic';
 }
 
+function navigationCacheKey(url) {
+  const path = sameOriginPath(url) || '/';
+  return path;
+}
+
 async function putInCache(request, response) {
   if (!isCacheableResponse(response)) return;
-  const cache = await caches.open(CACHE);
-  await cache.put(request, response);
+  try {
+    const cache = await caches.open(CACHE);
+    await cache.put(request, response);
+  } catch (e) {
+    // A full or blocked cache must not break a successful download.
+  }
 }
 
 async function cacheFirst(request) {
-  const cached = await caches.match(request);
+  const cached = await caches.match(request, { ignoreSearch: true });
   if (cached) return cached;
   const response = await fetch(request);
-  await putInCache(request, response.clone());
+  const key = sameOriginPath(request.url) || request;
+  await putInCache(key, response.clone());
   return response;
 }
 
-async function cacheUrls(urls) {
+async function pruneStaleAppFiles(html) {
+  const nextEntry = html.match(ENTRY_FILE);
+  if (!nextEntry) return;
   const cache = await caches.open(CACHE);
+  const previous = await cache.match('/');
+  if (!previous) return;
+  const previousHtml = await previous.clone().text();
+  const previousEntry = previousHtml.match(ENTRY_FILE);
+  if (!previousEntry || previousEntry[0] === nextEntry[0]) return;
+  const keys = await cache.keys();
+  await Promise.all(keys.map((request) => {
+    if (!isHashedAppFile(request.url)) return Promise.resolve();
+    return cache.delete(request);
+  }));
+}
+
+async function rememberNavigation(request, response) {
+  if (!isCacheableResponse(response)) return;
+  const html = await response.clone().text();
+  const isShell = ENTRY_FILE.test(html);
+  if (isShell) await pruneStaleAppFiles(html);
+  const key = isShell ? '/' : navigationCacheKey(request.url);
+  await putInCache(key, response.clone());
+}
+
+async function cacheUrls(urls) {
   await Promise.all(urls.map(async (url) => {
-    if (!isAppFileUrl(url) && sameOriginPath(url) !== '/' && sameOriginPath(url) !== '/index.html') return;
-    const existing = await cache.match(url);
+    const path = sameOriginPath(url);
+    if (!path) return;
+    if (!isHashedAppFile(url) && path !== '/' && path !== '/index.html') return;
+    const key = path === '/index.html' ? '/' : path;
+    const existing = await caches.match(key);
     if (existing) return;
     try {
-      const response = await fetch(url);
-      if (isCacheableResponse(response)) await cache.put(url, response);
+      const response = await fetch(key);
+      if (isCacheableResponse(response)) await putInCache(key, response);
     } catch (e) {}
   }));
 }
@@ -92,18 +130,19 @@ self.addEventListener('fetch', (event) => {
       fetch(request)
         .then((response) => {
           if (isCacheableResponse(response)) {
-            const copy = response.clone();
-            event.waitUntil(putInCache(request, copy));
+            event.waitUntil(rememberNavigation(request, response.clone()));
           }
           return response;
         })
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('/') || caches.match(OFFLINE_URL))),
+        .catch(() => caches.match(navigationCacheKey(request.url)).then((cached) => (
+          cached || caches.match('/') || caches.match(OFFLINE_URL)
+        ))),
     );
     return;
   }
 
-  // Hashed JS, images, and fonts can be reused on the next home-screen open.
-  if (isAppFileUrl(request.url)) {
+  // Hashed JS, images, and fonts are saved when they are fetched, including lazy chunks.
+  if (isHashedAppFile(request.url)) {
     event.respondWith(
       cacheFirst(request).catch(() => caches.match(request).then((cached) => cached || Response.error())),
     );

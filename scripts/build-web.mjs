@@ -102,12 +102,16 @@ function assertDistOffline() {
     console.error('dist sw.js is missing the network-first offline fallback');
     process.exit(1);
   }
-  if (!sw.includes("CACHE_PREFIX + 'v3'")) {
+  if (!sw.includes("CACHE_PREFIX + 'v4'")) {
     console.error('dist sw.js must use the refreshed app-file cache name');
     process.exit(1);
   }
   if (!sw.includes('async function cacheFirst(request)') || !sw.includes("data.type !== 'CACHE_URLS'")) {
     console.error('dist sw.js must keep hashed app files for later home-screen opens');
+    process.exit(1);
+  }
+  if (!sw.includes('A full or blocked cache must not break a successful download') || !sw.includes('HASHED_APP_FILE')) {
+    console.error('dist sw.js must keep serving files when a cache write fails, and must cache hashed files only');
     process.exit(1);
   }
   const distPortrait = readFileSync(portraitPath);
