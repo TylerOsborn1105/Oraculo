@@ -1,10 +1,11 @@
 // Service worker: installability, web push, offline fallback, and a persistent cache of hashed app files.
 const CACHE_PREFIX = 'oraculo-offline-';
-const CACHE = CACHE_PREFIX + 'v4';
+const CACHE = CACHE_PREFIX + 'v5';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE = [OFFLINE_URL, '/boot-portrait.webp'];
 const HASHED_APP_FILE = /^\/(?:_expo\/static|assets|fonts)\/.+(?:[.-][a-f0-9]{8,})(?:@\dx)?\.[a-z0-9]+$/i;
 const ENTRY_FILE = /\/_expo\/static\/js\/web\/entry-[a-z0-9]+\.js/;
+const HASHED_IN_HTML = /\/(?:_expo\/static|assets|fonts)\/[^"' )\s]+/g;
 
 function sameOriginPath(url) {
   try {
@@ -35,6 +36,15 @@ function navigationCacheKey(url) {
   return path;
 }
 
+function hashedPathsInHtml(html) {
+  const keep = new Set();
+  const matches = html.match(HASHED_IN_HTML) || [];
+  for (const path of matches) {
+    if (HASHED_APP_FILE.test(path)) keep.add(path);
+  }
+  return keep;
+}
+
 async function putInCache(request, response) {
   if (!isCacheableResponse(response)) return;
   try {
@@ -54,7 +64,29 @@ async function cacheFirst(request) {
   return response;
 }
 
-async function pruneStaleAppFiles(html) {
+async function snapshotHashedKeys() {
+  try {
+    const cache = await caches.open(CACHE);
+    return (await cache.keys()).filter((request) => isHashedAppFile(request.url));
+  } catch (e) {
+    return [];
+  }
+}
+
+async function hashedFileStillExists(path) {
+  try {
+    const head = await fetch(path, { method: 'HEAD', cache: 'no-store' });
+    if (head.ok) return true;
+    if (head.status !== 405 && head.status !== 501) return false;
+    const get = await fetch(path, { method: 'GET', cache: 'no-store' });
+    return get.ok;
+  } catch (e) {
+    // If the check itself fails, keep the file rather than delete the version now loading.
+    return true;
+  }
+}
+
+async function pruneStaleAppFiles(html, staleKeys) {
   const nextEntry = html.match(ENTRY_FILE);
   if (!nextEntry) return;
   const cache = await caches.open(CACHE);
@@ -63,18 +95,27 @@ async function pruneStaleAppFiles(html) {
   const previousHtml = await previous.clone().text();
   const previousEntry = previousHtml.match(ENTRY_FILE);
   if (!previousEntry || previousEntry[0] === nextEntry[0]) return;
-  const keys = await cache.keys();
-  await Promise.all(keys.map((request) => {
-    if (!isHashedAppFile(request.url)) return Promise.resolve();
-    return cache.delete(request);
+
+  // Only consider files that were already cached before this navigation started.
+  // Files saved for the version now loading are left alone, even if cleanup is slow.
+  const keep = hashedPathsInHtml(html);
+  await Promise.all((staleKeys || []).map(async (request) => {
+    const path = sameOriginPath(request.url);
+    if (!path || keep.has(path)) return;
+    if (path.indexOf('/entry-') !== -1 && path !== nextEntry[0]) {
+      await cache.delete(request);
+      return;
+    }
+    if (await hashedFileStillExists(path)) return;
+    await cache.delete(request);
   }));
 }
 
-async function rememberNavigation(request, response) {
+async function rememberNavigation(request, response, staleKeys) {
   if (!isCacheableResponse(response)) return;
   const html = await response.clone().text();
   const isShell = ENTRY_FILE.test(html);
-  if (isShell) await pruneStaleAppFiles(html);
+  if (isShell) await pruneStaleAppFiles(html, staleKeys);
   const key = isShell ? '/' : navigationCacheKey(request.url);
   await putInCache(key, response.clone());
 }
@@ -94,6 +135,25 @@ async function cacheUrls(urls) {
   }));
 }
 
+async function migrateOldCaches() {
+  const dest = await caches.open(CACHE);
+  const keys = await caches.keys();
+  for (const key of keys) {
+    if (!key.startsWith(CACHE_PREFIX) || key === CACHE) continue;
+    const src = await caches.open(key);
+    for (const request of await src.keys()) {
+      const existing = await dest.match(request);
+      if (existing) continue;
+      const response = await src.match(request);
+      if (!response) continue;
+      try {
+        await dest.put(request, response);
+      } catch (e) {}
+    }
+    await caches.delete(key);
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
@@ -104,11 +164,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)),
-      ))
-      .then(() => self.clients.claim()),
+    migrateOldCaches().then(() => self.clients.claim()),
   );
 });
 
@@ -126,11 +182,12 @@ self.addEventListener('fetch', (event) => {
   // Pages stay network-first, so a deploy is never trapped behind a stale shell.
   // A saved copy is only used when the network is gone.
   if (request.mode === 'navigate') {
+    const snapshotPromise = snapshotHashedKeys();
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (isCacheableResponse(response)) {
-            event.waitUntil(rememberNavigation(request, response.clone()));
+            event.waitUntil(snapshotPromise.then((staleKeys) => rememberNavigation(request, response.clone(), staleKeys)));
           }
           return response;
         })

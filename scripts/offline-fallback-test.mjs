@@ -41,9 +41,10 @@ function assertServiceWorker(sw, label, expected) {
   if (!sw.includes('cache.addAll(PRECACHE)')) fail(`${label} SW must precache on install`);
   if (!sw.includes('self.skipWaiting()')) fail(`${label} SW must skipWaiting on install`);
   if (!sw.includes('self.clients.claim()')) fail(`${label} SW must claim clients on activate`);
-  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v4'")) fail(`${label} SW must bump the cache so installed clients pick up the safer app-file cache`);
+  if (!sw.includes("const CACHE = CACHE_PREFIX + 'v5'")) fail(`${label} SW must bump the cache so installed clients pick up the safer cleanup`);
   if (!sw.includes('key.startsWith(CACHE_PREFIX)')) fail(`${label} SW must clean old offline caches on activate`);
-  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'") || sw.includes("CACHE_PREFIX + 'v3'")) {
+  if (!sw.includes('async function migrateOldCaches()')) fail(`${label} SW must copy older caches forward before deleting them`);
+  if (sw.includes("CACHE_PREFIX + 'v1'") || sw.includes("CACHE_PREFIX + 'v2'") || sw.includes("CACHE_PREFIX + 'v3'") || sw.includes("CACHE_PREFIX + 'v4'")) {
     fail(`${label} SW must not keep a previous cache name`);
   }
   if (!sw.includes("request.mode === 'navigate'")) fail(`${label} SW must treat navigations separately`);
@@ -61,7 +62,12 @@ function assertServiceWorker(sw, label, expected) {
     fail(`${label} SW must return a successful download even if saving it fails`);
   }
   if (!sw.includes('including lazy chunks')) fail(`${label} SW must save hashed files when they are fetched`);
-  if (!sw.includes('async function pruneStaleAppFiles(html)')) fail(`${label} SW must drop hashed files from a previous deploy`);
+  if (!sw.includes('async function pruneStaleAppFiles(html, staleKeys)')) fail(`${label} SW must drop hashed files from a previous deploy`);
+  if (!sw.includes('Files saved for the version now loading are left alone')) {
+    fail(`${label} SW cleanup must not delete hashed files for the version now loading`);
+  }
+  if (!sw.includes('async function snapshotHashedKeys()')) fail(`${label} SW must snapshot hashed files before a navigation finishes`);
+  if (!sw.includes('async function hashedFileStillExists(path)')) fail(`${label} SW must keep unchanged hashed files that still exist`);
   if (!sw.includes("data.type !== 'CACHE_URLS'")) fail(`${label} SW must accept hashed file URLs from the page`);
   if (/supabase|stripe/.test(sw)) fail(`${label} SW must not cache API hosts`);
   if (!sw.includes("addEventListener('push'") || !sw.includes("addEventListener('notificationclick'")) {
