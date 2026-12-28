@@ -544,7 +544,8 @@ export async function makeFriendShareImage(opts: {
 
     const generic = !!opts.generic || !opts.cardKey;
     const img = opts.cardKey ? await loadImage(cardSrc(opts.cardKey)) : null;
-    const cw = 430;
+    const namesPreview = (opts.cardNames ?? []).filter(Boolean);
+    const cw = namesPreview.length > 1 ? 340 : 430;
     const ch = cw * 1.68;
     const cx = (FW - cw) / 2;
     const cy = 158;
