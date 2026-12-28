@@ -12,6 +12,7 @@ import { FeedbackCard } from '@/components/FeedbackCard';
 import { DailyReturn, GiftCard, StreakSaveNote, WeekStrip } from '@/components/Ritual';
 import { SharedStreak } from '@/components/SharedStreak';
 import { ArcanaRing } from '@/components/ArcanaRing';
+import { ShareFriendButton } from '@/components/ShareFriendButton';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { hasFirstDrawBadge, markFirstDraw } from '@/lib/firstDraw';
@@ -311,6 +312,7 @@ export default function Home() {
             {daily.id !== 'streaming' ? <DailyReturn streak={daily.streak ?? streak} nextIn={daily.next?.in ?? ritual?.next?.in} nextKind={daily.next?.kind ?? ritual?.next?.kind} /> : null}
             {daily.id !== 'streaming' ? (
               <>
+                <ShareFriendButton cards={daily.cards} what="daily" />
                 <Button
                   label={inv.whatsapp}
                   onPress={() => {

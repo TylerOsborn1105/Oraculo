@@ -276,6 +276,13 @@ const market: Market = {
       shareGift: 'Contar pra alguém',
       copied: 'Link copiado. É só colar no WhatsApp.',
       storyCta: 'Tire as suas cartas',
+      friendShare: 'Manda pra uma amiga 💬',
+      friendTeaser: 'O recado é só o começo. Vem ouvir o seu, meu bem.',
+      friendMessage: (cardName) => (cardName
+        ? `Tirei ${cardName} com a Dona Cida. Vem tirar a sua também, meu bem:`
+        : 'Tirei as cartas com a Dona Cida. Vem tirar as suas também, meu bem:'),
+      friendCopied: 'Link copiado. O WhatsApp Web já abriu pra você mandar.',
+      friendFallbackName: 'uma carta',
     },
     offer: {
       kicker: 'Oferta de boas-vindas',

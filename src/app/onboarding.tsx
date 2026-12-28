@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DeckToggle } from '@/components/DeckToggle';
+import { ShareFriendButton } from '@/components/ShareFriendButton';
 import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen, WaxSeal } from '@/components/ui';
 import type { DeckId } from '@/decks';
@@ -390,6 +391,7 @@ export default function Onboarding() {
         {dailyBusy && !dailyCard ? <Text style={styles.loading}>{market.strings.home.dailyLoading}</Text> : null}
         {dailyCard ? (
           <>
+            {dailyRevealed ? <ShareFriendButton cards={dailyCard.cards} what="onboarding-daily" /> : null}
             {dailyRevealed ? <ReminderPrompt /> : null}
             <Button label={s.next} onPress={finishOnboarding} />
           </>
