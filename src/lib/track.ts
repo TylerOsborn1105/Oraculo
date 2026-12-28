@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { market } from '@/markets';
-import { ensureUser, supabase } from './supabase';
+import { ensureUser, looksLikeBot, supabase } from './supabase';
 
 // First-party funnel events (Supabase `events` table). No third-party SDKs, no cookies.
 const REF_KEY = 'ref_v1';
@@ -69,13 +69,16 @@ export async function captureRef() {
     if (q.get('ref') === 'share') {
       const sid = (q.get('sid') ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
       const seenKey = `share_visit_${sid || 'share'}`;
+      const sendVisit = () => track('share_visit', { sid: sid || undefined, platform: Platform.OS });
       try {
         if (!sessionStorage.getItem(seenKey)) {
           sessionStorage.setItem(seenKey, '1');
-          track('share_visit', { sid: sid || undefined, platform: Platform.OS });
+          // Automated visits get no account until a tap. Log the share visit on that first tap.
+          if (looksLikeBot) window.addEventListener('pointerdown', sendVisit, { once: true, capture: true });
+          else sendVisit();
         }
       } catch {
-        track('share_visit', { sid: sid || undefined, platform: Platform.OS });
+        sendVisit();
       }
     }
   }

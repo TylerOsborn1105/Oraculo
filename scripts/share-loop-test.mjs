@@ -39,7 +39,8 @@ if (!loop.includes('navigator.canShare')) fail('mobile path must check canShare 
 if (!loop.includes('wa.me/?text=')) fail('mobile fallback must use wa.me');
 if (!loop.includes('web.whatsapp.com/send')) fail('desktop must open WhatsApp Web');
 if (!loop.includes("AbortError")) fail('share-sheet cancel must be handled');
-if (!loop.includes('if (busy) return')) fail('repeated taps must be ignored');
+if (!loop.includes('if (busy) return') && !loop.includes('if (busy || Date.now() < coolUntil)')) fail('repeated taps must be ignored');
+if (!loop.includes('market.links.site')) fail('share links must open the market site');
 
 if (!track.includes("shareRef === 'share'")) fail('captureRef must keep ?ref=share');
 if (!track.includes("track('share_visit'")) fail('share visits must be logged');

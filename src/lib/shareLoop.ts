@@ -6,6 +6,7 @@ import { track } from './track';
 export type FriendShareResult = 'shared' | 'fallback' | 'copied' | 'cancelled' | 'none';
 
 let busy = false;
+let coolUntil = 0;
 
 function sidNow() {
   const alphabet = 'abcdefghijkmnopqrstuvwxyz23456789';
@@ -16,9 +17,8 @@ function sidNow() {
 
 /** Canonical site for this market, with ?ref=share so visits and sign-ups can be counted. */
 export function friendShareUrl(sid?: string) {
-  const local = Platform.OS === 'web' && typeof window !== 'undefined'
-    && /^(localhost|127\.0\.0\.1)$/i.test(window.location.hostname);
-  const base = local ? window.location.origin : market.links.site.replace(/\/$/, '');
+  // Shared cards open the market's own site: donacida.app or donalupe.app.
+  const base = market.links.site.replace(/\/$/, '');
   const q = new URLSearchParams({ ref: 'share' });
   if (sid) q.set('sid', sid);
   return `${base}/?${q.toString()}`;
@@ -97,7 +97,7 @@ export async function shareFriend(opts: {
   what: string;
   image?: Blob | null;
 }): Promise<FriendShareResult> {
-  if (busy) return 'none';
+  if (busy || Date.now() < coolUntil) return 'none';
   busy = true;
   const sid = sidNow();
   const url = friendShareUrl(sid);
@@ -165,5 +165,6 @@ export async function shareFriend(opts: {
     }
   } finally {
     busy = false;
+    coolUntil = Date.now() + 1200;
   }
 }
