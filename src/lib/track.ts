@@ -14,8 +14,31 @@ const QUEUE_KEY = 'event_queue_v1';
 let ref: string | null = null;
 let shareSid: string | null = null;
 let flushing = false;
+let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let queueChain: Promise<void> = Promise.resolve();
 
-type QueuedEvent = { name: string; props: Record<string, unknown>; ref: string | null; market: string };
+function withQueue<T>(fn: () => Promise<T>): Promise<T> {
+  const next = queueChain.then(fn, fn);
+  queueChain = next.then(() => undefined, () => undefined);
+  return next;
+}
+
+function eventId() {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function asQueued(row: Partial<QueuedEvent> & { name?: string }): QueuedEvent | null {
+  if (!row || typeof row.name !== 'string') return null;
+  return {
+    id: typeof row.id === 'string' && row.id ? row.id : eventId(),
+    name: row.name,
+    props: row.props && typeof row.props === 'object' ? row.props : {},
+    ref: row.ref ?? null,
+    market: typeof row.market === 'string' ? row.market : market.id,
+  };
+}
+
+type QueuedEvent = { id: string; name: string; props: Record<string, unknown>; ref: string | null; market: string };
 
 /** A friend's link: ?i=<their code>, optionally &p=casal (couple reading) and &n=<their first name>. */
 export type InviteContext = { code: string; kind: 'friend' | 'casal'; name: string | null };
@@ -116,8 +139,12 @@ function withShareSid(props: Record<string, unknown>) {
 async function readQueue(): Promise<QueuedEvent[]> {
   try {
     const raw = await AsyncStorage.getItem(QUEUE_KEY);
-    const parsed = raw ? JSON.parse(raw) as QueuedEvent[] : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed = raw ? JSON.parse(raw) as Partial<QueuedEvent>[] : [];
+    if (!Array.isArray(parsed)) return [];
+    const rows = parsed.map(asQueued).filter((row): row is QueuedEvent => !!row);
+    // Older queued rows had no id. Persist one so a later flush can drop the same row.
+    if (parsed.some((row) => !row?.id)) await writeQueue(rows);
+    return rows;
   } catch {
     return [];
   }
@@ -128,9 +155,20 @@ async function writeQueue(rows: QueuedEvent[]) {
 }
 
 async function enqueue(row: QueuedEvent) {
-  const rows = await readQueue();
-  rows.push(row);
-  await writeQueue(rows);
+  await withQueue(async () => {
+    const rows = await readQueue();
+    if (rows.some((queued) => queued.id === row.id)) return;
+    rows.push(row);
+    await writeQueue(rows);
+  });
+}
+
+function scheduleFlushRetry() {
+  if (retryTimer) return;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    void flushEventQueue();
+  }, 900);
 }
 
 function offlineNow() {
@@ -161,29 +199,47 @@ async function insertEvent(row: QueuedEvent, keepalive = false) {
   if (error) throw error;
 }
 
-/** Send queued events after the phone is back online. Never throws. */
+/** Send queued events after the phone is back online. Never throws. One insert per queued id. */
 export async function flushEventQueue() {
   if (flushing || offlineNow()) return;
   flushing = true;
   try {
-    const rows = await readQueue();
-    if (!rows.length) return;
-    const left: QueuedEvent[] = [];
-    for (const row of rows) {
+    for (;;) {
+      const row = await withQueue(async () => {
+        const rows = await readQueue();
+        return rows[0] ?? null;
+      });
+      if (!row) return;
       try {
         await insertEvent(row);
       } catch {
-        left.push(row);
+        scheduleFlushRetry();
+        return;
       }
+      await withQueue(async () => {
+        const rows = await readQueue();
+        await writeQueue(rows.filter((queued) => queued.id !== row.id));
+      });
     }
-    await writeQueue(left);
   } finally {
     flushing = false;
   }
 }
 
+function kickFlush() {
+  void flushEventQueue();
+  // The radio can lag the browser `online` event. Try again shortly if anything is still queued.
+  scheduleFlushRetry();
+}
+
 if (Platform.OS === 'web' && typeof window !== 'undefined') {
-  window.addEventListener('online', () => { void flushEventQueue(); });
+  window.addEventListener('online', kickFlush);
+  window.addEventListener('focus', kickFlush);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') kickFlush();
+    });
+  }
 }
 
 /**
@@ -191,7 +247,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
  * and is sent after reconnect. Never throws.
  */
 export async function trackNow(name: string, props: Record<string, unknown> = {}, opts?: { keepalive?: boolean }) {
-  const row: QueuedEvent = { name, props: withShareSid(props), ref, market: market.id };
+  const row: QueuedEvent = { id: eventId(), name, props: withShareSid(props), ref, market: market.id };
   try {
     if (offlineNow()) {
       await enqueue(row);

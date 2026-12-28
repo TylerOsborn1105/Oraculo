@@ -280,7 +280,12 @@ const market: Market = {
       friendTeaser: 'Isso é só o começo. Vem, que eu tiro as suas cartas, meu bem.',
       friendMessage: (cardNames) => {
         if (cardNames.length === 1) return `A Dona Cida tirou esta carta: ${cardNames[0]}. Entra e tira a sua, meu bem:`;
-        if (cardNames.length > 1) return `A Dona Cida tirou estas cartas: ${cardNames.join(', ')}. Entra e tira as suas, meu bem:`;
+        if (cardNames.length > 1) {
+          const listed = cardNames.length === 2
+            ? `${cardNames[0]} e ${cardNames[1]}`
+            : `${cardNames.slice(0, -1).join(', ')} e ${cardNames[cardNames.length - 1]}`;
+          return `A Dona Cida tirou estas cartas: ${listed}. Entra e tira as suas, meu bem:`;
+        }
         return 'A Dona Cida tirou as cartas. Entra e tira as suas, meu bem:';
       },
       friendCopied: 'Copiei o link. Sua mensagem já está pronta no WhatsApp Web.',

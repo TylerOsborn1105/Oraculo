@@ -26,7 +26,9 @@ export function ShareFriendButton({
   const generic = !names.length;
   const genKey = `${cardName}|${firstKey}|${reversed ? 1 : 0}|${generic ? 1 : 0}`;
   const image = pack.key === genKey ? pack.blob : null;
-  const compact = width < 360;
+  const compact = width < 400;
+  // Keep the speech-bubble emoji on the same line as the last word, even when the label wraps.
+  const label = market.strings.invite.friendShare.replace(/ (\S+)$/u, '\u00A0$1');
 
   useEffect(() => {
     let cancel = false;
@@ -60,10 +62,10 @@ export function ShareFriendButton({
   return (
     <View style={{ gap: space(2) }}>
       <Button
-        label={market.strings.invite.friendShare}
+        label={label}
         onPress={onPress}
         loading={busy}
-        nowrap
+        wrap
         compact={compact}
       />
       {note ? <Body muted italic style={{ textAlign: 'center' }}>{note}</Body> : null}
