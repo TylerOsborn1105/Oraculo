@@ -85,8 +85,8 @@ export function Ornament({ width = 220, color = colors.ink }: { width?: number; 
 }
 
 export function Button({
-  label, onPress, variant = 'primary', loading, disabled, mark, nowrap, compact,
-}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'link'; loading?: boolean; disabled?: boolean; mark?: string; nowrap?: boolean; compact?: boolean }) {
+  label, onPress, variant = 'primary', loading, disabled, mark, nowrap, compact, wrap,
+}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'link'; loading?: boolean; disabled?: boolean; mark?: string; nowrap?: boolean; compact?: boolean; wrap?: boolean }) {
   const isPrimary = variant === 'primary';
   const isLink = variant === 'link';
   const showMark = !!mark && !isLink;
@@ -96,7 +96,7 @@ export function Button({
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [
-        isLink ? styles.link : [styles.btn, isPrimary ? styles.btnPrimary : styles.btnSecondary],
+        isLink ? styles.link : [styles.btn, isPrimary ? styles.btnPrimary : styles.btnSecondary, compact && styles.btnCompactPad],
         (pressed || disabled) && { opacity: 0.75 },
       ]}
     >
@@ -111,8 +111,14 @@ export function Button({
         </View>
       ) : (
         <Text
-          numberOfLines={nowrap ? 1 : undefined}
-          style={[isLink ? styles.linkText : styles.btnText, !isPrimary && !isLink && { color: colors.ink }, nowrap && styles.btnNowrap, compact && styles.btnCompact]}
+          numberOfLines={nowrap && !wrap ? 1 : undefined}
+          style={[
+            isLink ? styles.linkText : styles.btnText,
+            !isPrimary && !isLink && { color: colors.ink },
+            nowrap && !wrap && styles.btnNowrap,
+            compact && styles.btnCompact,
+            wrap && styles.btnWrap,
+          ]}
         >
           {label}
         </Text>
@@ -227,7 +233,9 @@ const styles = StyleSheet.create({
   btnSecondary: { borderWidth: 1, borderColor: colors.ink },
   btnText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 18, letterSpacing: 1.2, textAlign: 'center' },
   btnNowrap: { flexShrink: 0 },
-  btnCompact: { fontSize: 15, letterSpacing: 0.4 },
+  btnCompact: { fontSize: 15, letterSpacing: 0.3 },
+  btnCompactPad: { paddingHorizontal: space(3) },
+  btnWrap: { flexShrink: 1, width: '100%', textAlign: 'center' },
   markRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) },
   mark: { borderRadius: 2, paddingHorizontal: space(2), paddingVertical: 2 },
   markOn: { backgroundColor: colors.paper },
