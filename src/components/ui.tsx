@@ -85,8 +85,8 @@ export function Ornament({ width = 220, color = colors.ink }: { width?: number; 
 }
 
 export function Button({
-  label, onPress, variant = 'primary', loading, disabled, mark,
-}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'link'; loading?: boolean; disabled?: boolean; mark?: string }) {
+  label, onPress, variant = 'primary', loading, disabled, mark, nowrap, compact,
+}: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'link'; loading?: boolean; disabled?: boolean; mark?: string; nowrap?: boolean; compact?: boolean }) {
   const isPrimary = variant === 'primary';
   const isLink = variant === 'link';
   const showMark = !!mark && !isLink;
@@ -110,7 +110,12 @@ export function Button({
           <Text style={[styles.btnText, !isPrimary && { color: colors.ink }, styles.markLabel]}>{label}</Text>
         </View>
       ) : (
-        <Text style={[isLink ? styles.linkText : styles.btnText, !isPrimary && !isLink && { color: colors.ink }]}>{label}</Text>
+        <Text
+          numberOfLines={nowrap ? 1 : undefined}
+          style={[isLink ? styles.linkText : styles.btnText, !isPrimary && !isLink && { color: colors.ink }, nowrap && styles.btnNowrap, compact && styles.btnCompact]}
+        >
+          {label}
+        </Text>
       )}
     </Pressable>
   );
@@ -221,6 +226,8 @@ const styles = StyleSheet.create({
   btnPrimary: { backgroundColor: colors.oxblood },
   btnSecondary: { borderWidth: 1, borderColor: colors.ink },
   btnText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 18, letterSpacing: 1.2, textAlign: 'center' },
+  btnNowrap: { flexShrink: 0 },
+  btnCompact: { fontSize: 15, letterSpacing: 0.4 },
   markRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space(2) },
   mark: { borderRadius: 2, paddingHorizontal: space(2), paddingVertical: 2 },
   markOn: { backgroundColor: colors.paper },

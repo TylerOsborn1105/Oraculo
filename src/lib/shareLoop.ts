@@ -1,9 +1,9 @@
 import { Linking, Platform, Share } from 'react-native';
 import type { DrawnCard } from '@/decks';
 import { market } from '@/markets';
-import { track } from './track';
+import { trackNow } from './track';
 
-export type FriendShareResult = 'shared' | 'fallback' | 'copied' | 'cancelled' | 'none';
+export type FriendShareResult = 'shared' | 'fallback' | 'copied' | 'copy_failed' | 'cancelled' | 'none';
 
 let busy = false;
 let coolUntil = 0;
@@ -24,17 +24,21 @@ export function friendShareUrl(sid?: string) {
   return `${base}/?${q.toString()}`;
 }
 
-export function friendCardName(cards: DrawnCard[] | undefined | null) {
-  const names = (cards ?? [])
+export function friendCardNames(cards: DrawnCard[] | undefined | null) {
+  return (cards ?? [])
     .map((c) => market.deckNames[c.key])
     .filter((n): n is string => !!n);
-  if (!names.length) return market.strings.invite.friendFallbackName;
+}
+
+export function friendCardName(cards: DrawnCard[] | undefined | null) {
+  const names = friendCardNames(cards);
+  if (!names.length) return market.strings.invite.friendGenericTitle;
   if (names.length === 1) return names[0];
   return names.slice(0, 3).join(' · ');
 }
 
-export function friendShareMessage(cardName: string | null) {
-  return market.strings.invite.friendMessage(cardName);
+export function friendShareMessage(cards: DrawnCard[] | undefined | null) {
+  return market.strings.invite.friendMessage(friendCardNames(cards).slice(0, 3));
 }
 
 function isMobileShareTarget() {
@@ -49,11 +53,18 @@ function isMobileShareTarget() {
 function openHref(href: string) {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const opened = window.open(href, '_blank');
-    if (opened) opened.opener = null;
-    else window.location.assign(href);
-    return;
+    if (opened) {
+      opened.opener = null;
+      return 'tab' as const;
+    }
+    return 'same' as const;
   }
   Linking.openURL(href).catch(() => {});
+  return 'tab' as const;
+}
+
+function assignHref(href: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.assign(href);
 }
 
 async function copyText(text: string) {
@@ -88,6 +99,15 @@ function canShareFiles(file: File) {
   }
 }
 
+async function recordClick(what: string, sid: string, keepalive: boolean) {
+  await trackNow('share_click', {
+    what,
+    platform: Platform.OS,
+    sid,
+    mobile: isMobileShareTarget(),
+  }, { keepalive: keepalive || Platform.OS === 'web' });
+}
+
 /**
  * Share a teaser card after a reading. Never throws. Repeated taps while a share is
  * in flight are ignored. Cancel on the share sheet is a quiet no-op.
@@ -101,20 +121,15 @@ export async function shareFriend(opts: {
   busy = true;
   const sid = sidNow();
   const url = friendShareUrl(sid);
-  const cardName = friendCardName(opts.cards);
-  const text = friendShareMessage(opts.cards?.length ? cardName : null);
+  const names = friendCardNames(opts.cards);
+  const text = friendShareMessage(opts.cards);
   const payload = `${text}\n${url}`;
   const first = opts.cards?.[0];
+  const generic = !names.length;
 
   try {
-    track('share_click', {
-      what: opts.what,
-      platform: Platform.OS,
-      sid,
-      mobile: isMobileShareTarget(),
-    });
-
     if (Platform.OS !== 'web') {
+      await recordClick(opts.what, sid, false);
       try {
         await Share.share({ message: payload });
         return 'shared';
@@ -124,20 +139,28 @@ export async function shareFriend(opts: {
     }
 
     if (!isMobileShareTarget()) {
-      await copyText(url);
-      openHref(`https://web.whatsapp.com/send?text=${encodeURIComponent(payload)}`);
-      return 'copied';
+      const copied = await copyText(url);
+      const href = `https://web.whatsapp.com/send?text=${encodeURIComponent(payload)}`;
+      const how = openHref(href);
+      // A blocked popup opens WhatsApp in this tab. Record the click before leaving.
+      await recordClick(opts.what, sid, how === 'same');
+      if (how === 'same') assignHref(href);
+      return copied ? 'copied' : 'copy_failed';
     }
+
+    await recordClick(opts.what, sid, false);
 
     let image = opts.image ?? null;
     if (!image) {
       const { makeFriendShareImage } = await import('./storyImage');
       image = await makeFriendShareImage({
-        cardName,
+        cardName: generic ? market.strings.invite.friendGenericTitle : friendCardName(opts.cards),
+        cardNames: names,
         cardKey: first?.key ?? null,
         reversed: first?.reversed,
         teaser: market.strings.invite.friendTeaser,
         url,
+        generic,
       });
     }
 
@@ -154,11 +177,15 @@ export async function shareFriend(opts: {
       }
     }
 
-    openHref(`https://wa.me/?text=${encodeURIComponent(payload)}`);
+    const href = `https://wa.me/?text=${encodeURIComponent(payload)}`;
+    const how = openHref(href);
+    if (how === 'same') assignHref(href);
     return 'fallback';
   } catch {
     try {
-      openHref(`https://wa.me/?text=${encodeURIComponent(payload)}`);
+      const href = `https://wa.me/?text=${encodeURIComponent(payload)}`;
+      const how = openHref(href);
+      if (how === 'same') assignHref(href);
       return 'fallback';
     } catch {
       return 'none';

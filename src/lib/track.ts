@@ -1,14 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import { market } from '@/markets';
-import { ensureUser, looksLikeBot, supabase } from './supabase';
+import { SUPABASE_KEY, SUPABASE_URL } from './config';
+import { ensureUser, getAccessToken, looksLikeBot, supabase } from './supabase';
 
 // First-party funnel events (Supabase `events` table). No third-party SDKs, no cookies.
 const REF_KEY = 'ref_v1';
+const SID_KEY = 'share_sid_v1';
 const FIRST_KEY = 'first_open_v1';
 const INVITE_KEY = 'invite_v1';
 const PAIR_KEY = 'pair_v1';
+const QUEUE_KEY = 'event_queue_v1';
 let ref: string | null = null;
+let shareSid: string | null = null;
+let flushing = false;
+
+type QueuedEvent = { name: string; props: Record<string, unknown>; ref: string | null; market: string };
 
 /** A friend's link: ?i=<their code>, optionally &p=casal (couple reading) and &n=<their first name>. */
 export type InviteContext = { code: string; kind: 'friend' | 'casal'; name: string | null };
@@ -43,6 +50,16 @@ export async function captureRef() {
     // Friend-share growth loop: ?ref=share (optional &sid=). First touch only, same as a creator code.
     const shareRef = q.get('ref');
     if (!fromUrl && shareRef === 'share') fromUrl = 'share';
+    const incomingSid = (q.get('sid') ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 16).toLowerCase();
+    const storedSid = await AsyncStorage.getItem(SID_KEY).catch(() => null);
+    // First share sid wins, same as the first creator code. A later link never overwrites it.
+    const creatorAlready = !!(stored && stored !== 'share' && stored !== 'invite');
+    if (!storedSid && !creatorAlready && shareRef === 'share' && incomingSid) {
+      await AsyncStorage.setItem(SID_KEY, incomingSid).catch(() => {});
+      shareSid = incomingSid;
+    } else {
+      shareSid = storedSid;
+    }
     // Streak pairing. Stored even for someone who already opened the app. Never becomes the creator ref.
     const par = q.get('par');
     if (par && /^[a-z0-9]{5,12}$/i.test(par)) {
@@ -82,19 +99,114 @@ export async function captureRef() {
       }
     }
   }
+  void flushEventQueue();
 }
 
 /** The creator code this person arrived with (first touch), if any. */
 export const creatorRef = () => (ref && ref !== 'invite' && ref !== 'share' ? ref : null);
 
+/** The first share id this person arrived with, if any. */
+export const firstShareSid = () => shareSid;
+
+function withShareSid(props: Record<string, unknown>) {
+  if (shareSid && props.sid == null && ref === 'share') return { ...props, sid: shareSid };
+  return props;
+}
+
+async function readQueue(): Promise<QueuedEvent[]> {
+  try {
+    const raw = await AsyncStorage.getItem(QUEUE_KEY);
+    const parsed = raw ? JSON.parse(raw) as QueuedEvent[] : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeQueue(rows: QueuedEvent[]) {
+  await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(rows.slice(-80))).catch(() => {});
+}
+
+async function enqueue(row: QueuedEvent) {
+  const rows = await readQueue();
+  rows.push(row);
+  await writeQueue(rows);
+}
+
+function offlineNow() {
+  return Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+async function insertEvent(row: QueuedEvent, keepalive = false) {
+  const userId = await ensureUser();
+  if (keepalive && Platform.OS === 'web' && typeof fetch === 'function') {
+    const token = await getAccessToken();
+    const res = await fetch(`${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/events`, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ user_id: userId, name: row.name, props: row.props, ref: row.ref, market: row.market }),
+    });
+    if (!res.ok) throw new Error('event insert failed');
+    return;
+  }
+  const { error } = await supabase.from('events').insert({
+    user_id: userId, name: row.name, props: row.props, ref: row.ref, market: row.market,
+  });
+  if (error) throw error;
+}
+
+/** Send queued events after the phone is back online. Never throws. */
+export async function flushEventQueue() {
+  if (flushing || offlineNow()) return;
+  flushing = true;
+  try {
+    const rows = await readQueue();
+    if (!rows.length) return;
+    const left: QueuedEvent[] = [];
+    for (const row of rows) {
+      try {
+        await insertEvent(row);
+      } catch {
+        left.push(row);
+      }
+    }
+    await writeQueue(left);
+  } finally {
+    flushing = false;
+  }
+}
+
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  window.addEventListener('online', () => { void flushEventQueue(); });
+}
+
+/**
+ * Insert one event and wait. Offline or a failed insert goes on a local queue
+ * and is sent after reconnect. Never throws.
+ */
+export async function trackNow(name: string, props: Record<string, unknown> = {}, opts?: { keepalive?: boolean }) {
+  const row: QueuedEvent = { name, props: withShareSid(props), ref, market: market.id };
+  try {
+    if (offlineNow()) {
+      await enqueue(row);
+      return false;
+    }
+    await insertEvent(row, !!opts?.keepalive);
+    void flushEventQueue();
+    return true;
+  } catch {
+    await enqueue(row);
+    return false;
+  }
+}
+
 /** Fire-and-forget. Never throws, never blocks the UI. */
 export function track(name: string, props: Record<string, unknown> = {}) {
-  (async () => {
-    try {
-      const userId = await ensureUser();
-      await supabase.from('events').insert({ user_id: userId, name, props, ref, market: market.id });
-    } catch {
-      /* analytics must never break the app */
-    }
-  })();
+  void trackNow(name, props);
 }

@@ -226,7 +226,9 @@ export default function Onboarding() {
         onMeta: (partial) => {
           if (partial.cards?.[0]) {
             setDailyFresh(fresh);
-            setDailyRevealed(!fresh);
+            // A fresh card starts face-down. Once she has flipped it, later stream
+            // updates must not hide the share button by marking it unrevealed again.
+            setDailyRevealed((was) => was || !fresh);
             setDailyCard({ ...partial, text: partial.text || '' });
           }
         },
@@ -236,7 +238,7 @@ export default function Onboarding() {
       await markFirstDraw();
       if (fresh) track('daily_open', { onboarding: true, streak: d.streak });
       setDailyFresh(fresh);
-      setDailyRevealed(!fresh);
+      setDailyRevealed((was) => was || !fresh);
       setDailyCard(d);
     } catch (e) {
       dailyStarted.current = false;
