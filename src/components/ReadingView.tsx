@@ -12,6 +12,7 @@ import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
+import { ShareFriendButton } from './ShareFriendButton';
 import { CardTitle, TarotCard } from './TarotCard';
 import { Body, Button, DropCapBody, Kicker, Ornament, Paper, roman } from './ui';
 
@@ -118,6 +119,7 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
       </View>
 
       {streaming ? null : after}
+      {streaming ? null : <ShareFriendButton cards={reading.cards} what={label ? 'daily' : 'reading'} />}
       {streaming || hideShare || hideWhatsApp ? null : (
         <Button
           label={market.strings.invite.whatsapp}

@@ -450,8 +450,153 @@ export async function makeYearCardImage(opts: {
   }
 }
 
+/**
+ * 1080x1350 WhatsApp chat card: card name, one teaser line, and the domain.
+ * Never draws the reading letter. Missing art still yields a paper card with the name.
+ */
+export async function makeFriendShareImage(opts: {
+  cardName: string;
+  cardKey?: string | null;
+  reversed?: boolean;
+  teaser: string;
+  url: string;
+}): Promise<Blob | null> {
+  if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
+  try {
+    await Promise.all([
+      document.fonts.load(`60px ${fonts.display}`),
+      document.fonts.load(`40px ${fonts.caps}`),
+      document.fonts.load(`italic 40px ${fonts.bodyItalic}`),
+      document.fonts.load(`italic 40px ${fonts.displayItalic}`),
+      document.fonts.load(`40px ${fonts.body}`),
+    ]).catch(() => {});
+    const FW = 1080;
+    const FH = 1350;
+    const canvas = document.createElement('canvas');
+    canvas.width = FW;
+    canvas.height = FH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    ctx.fillStyle = NIGHT;
+    ctx.fillRect(0, 0, FW, FH);
+    const M = 48;
+    ctx.fillStyle = colors.paper;
+    ctx.fillRect(M, M, FW - 2 * M, FH - 2 * M);
+    const paper = await loadImage('/paper.png');
+    if (paper) {
+      ctx.globalAlpha = 0.9;
+      ctx.drawImage(paper, M, M, FW - 2 * M, FH - 2 * M);
+      ctx.globalAlpha = 1;
+    }
+    const vignette = ctx.createRadialGradient(FW / 2, FH * 0.42, FW * 0.32, FW / 2, FH * 0.42, FH * 0.7);
+    vignette.addColorStop(0, 'rgba(138,106,62,0)');
+    vignette.addColorStop(1, 'rgba(110,80,40,0.42)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(M, M, FW - 2 * M, FH - 2 * M);
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(M - 16, M - 16, FW - 2 * M + 32, FH - 2 * M + 32);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(M - 26, M - 26, FW - 2 * M + 52, FH - 2 * M + 52);
+    ctx.strokeStyle = colors.ink;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(M + 14, M + 14, FW - 2 * M - 28, FH - 2 * M - 28);
+    for (const [cx, cy] of [[M - 21, M - 21], [FW - M + 21, M - 21], [M - 21, FH - M + 21], [FW - M + 21, FH - M + 21]]) {
+      diamond(ctx, cx, cy, 11, GOLD);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = colors.oxblood;
+    ctx.font = `42px ${fonts.caps}`;
+    ctx.fillText(market.persona.name.toUpperCase(), FW / 2, 128);
+
+    const img = opts.cardKey ? await loadImage(cardSrc(opts.cardKey)) : null;
+    const cw = 430;
+    const ch = cw * 1.68;
+    const cx = (FW - cw) / 2;
+    const cy = 158;
+    if (opts.cardKey) {
+      drawCard(ctx, img, { key: opts.cardKey, reversed: !!opts.reversed }, cx, cy, cw, ch);
+    } else {
+      ctx.fillStyle = colors.paperDeep;
+      ctx.fillRect(cx, cy, cw, ch);
+      ctx.strokeStyle = colors.ink;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(cx, cy, cw, ch);
+      diamond(ctx, FW / 2, cy + ch / 2, 28);
+    }
+
+    let y = cy + ch + 70;
+    ctx.fillStyle = colors.ink;
+    let nameSize = 56;
+    const name = (opts.cardName || market.strings.invite.friendFallbackName).trim();
+    let nameLines: string[] = [];
+    for (; nameSize >= 32; nameSize -= 2) {
+      ctx.font = `${nameSize}px ${fonts.display}`;
+      nameLines = wrap(ctx, name, FW - 220, 3);
+      if (nameLines.length * nameSize * 1.15 <= 150) break;
+    }
+    for (const line of nameLines) {
+      ctx.fillText(line, FW / 2, y);
+      y += nameSize * 1.15;
+    }
+
+    y += 18;
+    ctx.strokeStyle = colors.ink;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(FW / 2 - 180, y);
+    ctx.lineTo(FW / 2 - 28, y);
+    ctx.moveTo(FW / 2 + 28, y);
+    ctx.lineTo(FW / 2 + 180, y);
+    ctx.stroke();
+    diamond(ctx, FW / 2, y, 12);
+
+    y += 64;
+    const teaser = `“${opts.teaser}”`;
+    let teaserSize = 40;
+    let teaserLines: string[] = [];
+    const footerTop = FH - 168;
+    for (; teaserSize >= 28; teaserSize -= 2) {
+      ctx.font = `italic ${teaserSize}px ${fonts.displayItalic}`;
+      teaserLines = wrap(ctx, teaser, FW - 220, 3);
+      if (teaserLines.length * teaserSize * 1.28 <= footerTop - y - 36) break;
+    }
+    ctx.fillStyle = colors.ink;
+    for (const line of teaserLines) {
+      ctx.fillText(line, FW / 2, y);
+      y += teaserSize * 1.28;
+    }
+
+    const host = (() => {
+      try { return new URL(opts.url).host.replace(/^www\./, ''); } catch { return market.links.site.replace(/^https?:\/\//, ''); }
+    })();
+    ctx.fillStyle = colors.oxblood;
+    ctx.fillRect(M + 14, footerTop, FW - 2 * M - 28, 108);
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(M + 24, footerTop + 8, FW - 2 * M - 48, 92);
+    ctx.fillStyle = colors.paper;
+    ctx.font = `36px ${fonts.caps}`;
+    ctx.fillText(market.strings.invite.storyCta.toUpperCase(), FW / 2, footerTop + 48);
+    ctx.font = `34px ${fonts.body}`;
+    ctx.fillStyle = '#E9D9B4';
+    ctx.fillText(host, FW / 2, footerTop + 86);
+
+    return await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+  } catch {
+    return null;
+  }
+}
+
 // QA hook: /?debugstory exposes the generator so the image can be checked in a browser.
-if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location.search.includes('debugstory')) {
-  (window as unknown as { __makeStory: typeof makeStoryImage; __makeYearCard: typeof makeYearCardImage }).__makeStory = makeStoryImage;
+if (Platform.OS === 'web' && typeof window !== 'undefined' && (window.location.search.includes('debugstory') || window.location.search.includes('debugshare'))) {
+  (window as unknown as {
+    __makeStory: typeof makeStoryImage;
+    __makeYearCard: typeof makeYearCardImage;
+    __makeFriendShare: typeof makeFriendShareImage;
+  }).__makeStory = makeStoryImage;
   (window as unknown as { __makeYearCard: typeof makeYearCardImage }).__makeYearCard = makeYearCardImage;
+  (window as unknown as { __makeFriendShare: typeof makeFriendShareImage }).__makeFriendShare = makeFriendShareImage;
 }

@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ShareFriendButton } from '@/components/ShareFriendButton';
 import { Body, Button, Colophon, Heading, Kicker, Ornament, Screen } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { getDiary, type DiaryEntry } from '@/lib/api';
@@ -69,6 +70,8 @@ export default function Diary() {
                 <View style={{ marginTop: space(3), gap: space(3) }}>
                   <Body>{e.text}</Body>
                   {c ? (
+                    <>
+                    <ShareFriendButton cards={e.cards} what="diary" />
                     <Button
                       label={market.strings.invite.whatsapp}
                       onPress={() => {
@@ -87,6 +90,7 @@ export default function Diary() {
                         );
                       }}
                     />
+                    </>
                   ) : null}
                 </View>
               ) : null}

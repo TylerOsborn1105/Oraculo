@@ -40,6 +40,9 @@ export async function captureRef() {
     const q = new URLSearchParams(window.location.search);
     const c = q.get('c');
     if (c && /^[a-z0-9_-]{2,30}$/i.test(c)) fromUrl = c.toLowerCase();
+    // Friend-share growth loop: ?ref=share (optional &sid=). First touch only, same as a creator code.
+    const shareRef = q.get('ref');
+    if (!fromUrl && shareRef === 'share') fromUrl = 'share';
     // Streak pairing. Stored even for someone who already opened the app. Never becomes the creator ref.
     const par = q.get('par');
     if (par && /^[a-z0-9]{5,12}$/i.test(par)) {
@@ -61,10 +64,25 @@ export async function captureRef() {
       ? new URL(document.referrer).hostname : undefined;
     track('first_open', { platform: Platform.OS, referrer });
   }
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('ref') === 'share') {
+      const sid = (q.get('sid') ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 16);
+      const seenKey = `share_visit_${sid || 'share'}`;
+      try {
+        if (!sessionStorage.getItem(seenKey)) {
+          sessionStorage.setItem(seenKey, '1');
+          track('share_visit', { sid: sid || undefined, platform: Platform.OS });
+        }
+      } catch {
+        track('share_visit', { sid: sid || undefined, platform: Platform.OS });
+      }
+    }
+  }
 }
 
 /** The creator code this person arrived with (first touch), if any. */
-export const creatorRef = () => (ref && ref !== 'invite' ? ref : null);
+export const creatorRef = () => (ref && ref !== 'invite' && ref !== 'share' ? ref : null);
 
 /** Fire-and-forget. Never throws, never blocks the UI. */
 export function track(name: string, props: Record<string, unknown> = {}) {

@@ -7,6 +7,7 @@ import { AddressCard } from '@/components/AddressCard';
 import { SecondQuestionNote } from '@/components/SecondQuestionNote';
 import { ReminderPrompt } from '@/components/Banners';
 import { ReadingView } from '@/components/ReadingView';
+import { ShareFriendButton } from '@/components/ShareFriendButton';
 import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
@@ -230,6 +231,7 @@ export default function Ask() {
         </>
       )}
       {out ? <SecondQuestionNote question={question.trim()} /> : null}
+      {out ? <ShareFriendButton what="ask-limit" /> : null}
     </Screen>
   );
 }

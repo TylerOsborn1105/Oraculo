@@ -7,6 +7,7 @@ import { Body, Button, Heading, Kicker, Portrait, Screen, WaxSeal } from '@/comp
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
 import { confirmCheckout, formatMoney, getWebPlans, startCheckout, welcomeOfferOpen, type WebPlan, type WebPlans } from '@/lib/webBilling';
 import { SecondQuestionNote } from '@/components/SecondQuestionNote';
+import { ShareFriendButton } from '@/components/ShareFriendButton';
 import { track } from '@/lib/track';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
@@ -371,6 +372,7 @@ export default function Paywall() {
 
       {leadWithOneTime && pricing === 'ready' ? bullets : null}
       {from === 'onboarding' || from === 'ask' ? <SecondQuestionNote question={q} /> : null}
+      <ShareFriendButton what="paywall" />
 
       {msg ? <Body muted style={{ textAlign: 'center' }}>{msg}</Body> : null}
       <Pressable onPress={leave} accessibilityRole="button" style={styles.softCloseHit}>

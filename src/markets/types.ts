@@ -232,6 +232,12 @@ export type Market = {
       shareGift: string;
       copied: string;
       storyCta: string;
+      /** Warm growth-loop button after a reading. */
+      friendShare: string;
+      friendTeaser: string;
+      friendMessage: (cardName: string | null) => string;
+      friendCopied: string;
+      friendFallbackName: string;
     };
     offer: {
       kicker: string;
