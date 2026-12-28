@@ -277,12 +277,16 @@ const market: Market = {
       copied: 'Link copiado. É só colar no WhatsApp.',
       storyCta: 'Tire as suas cartas',
       friendShare: 'Manda pra uma amiga 💬',
-      friendTeaser: 'O recado é só o começo. Vem ouvir o seu, meu bem.',
-      friendMessage: (cardName) => (cardName
-        ? `Tirei ${cardName} com a Dona Cida. Vem tirar a sua também, meu bem:`
-        : 'Tirei as cartas com a Dona Cida. Vem tirar as suas também, meu bem:'),
-      friendCopied: 'Link copiado. O WhatsApp Web já abriu pra você mandar.',
+      friendTeaser: 'Isso é só o começo. Vem, que eu tiro as suas cartas, meu bem.',
+      friendMessage: (cardNames) => {
+        if (cardNames.length === 1) return `A Dona Cida tirou esta carta: ${cardNames[0]}. Entra e tira a sua, meu bem:`;
+        if (cardNames.length > 1) return `A Dona Cida tirou estas cartas: ${cardNames.join(', ')}. Entra e tira as suas, meu bem:`;
+        return 'A Dona Cida tirou as cartas. Entra e tira as suas, meu bem:';
+      },
+      friendCopied: 'Copiei o link. Sua mensagem já está pronta no WhatsApp Web.',
+      friendCopyFail: 'Não consegui copiar o link, mas sua mensagem já está pronta no WhatsApp Web.',
       friendFallbackName: 'uma carta',
+      friendGenericTitle: 'Suas cartas te esperam',
     },
     offer: {
       kicker: 'Oferta de boas-vindas',

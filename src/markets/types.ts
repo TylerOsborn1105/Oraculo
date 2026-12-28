@@ -235,9 +235,11 @@ export type Market = {
       /** Warm growth-loop button after a reading. */
       friendShare: string;
       friendTeaser: string;
-      friendMessage: (cardName: string | null) => string;
+      friendMessage: (cardNames: string[]) => string;
       friendCopied: string;
+      friendCopyFail: string;
       friendFallbackName: string;
+      friendGenericTitle: string;
     };
     offer: {
       kicker: string;

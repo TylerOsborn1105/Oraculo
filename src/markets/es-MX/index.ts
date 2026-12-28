@@ -270,12 +270,16 @@ const market: Market = {
       copied: 'Liga copiada. Solo pégala en WhatsApp.',
       storyCta: 'Ven, te echo las cartas',
       friendShare: 'Mándaselo a una amiga 💬',
-      friendTeaser: 'El recado apenas empieza. Ven a oír el tuyo, corazón.',
-      friendMessage: (cardName) => (cardName
-        ? `Saqué ${cardName} con Doña Lupe. Ven a sacar la tuya también, corazón:`
-        : 'Le pedí a Doña Lupe que me echara las cartas. Ven a sacar las tuyas, corazón:'),
-      friendCopied: 'Liga copiada. WhatsApp Web ya se abrió para que la mandes.',
+      friendTeaser: 'Esto apenas empieza. Ven y te echo las cartas, corazón.',
+      friendMessage: (cardNames) => {
+        if (cardNames.length === 1) return `Doña Lupe me sacó esta carta: ${cardNames[0]}. Entra y saca la tuya:`;
+        if (cardNames.length > 1) return `Doña Lupe me sacó estas cartas: ${cardNames.join(', ')}. Entra y saca las tuyas:`;
+        return 'Doña Lupe me echó las cartas. Entra y saca las tuyas:';
+      },
+      friendCopied: 'Copié la liga. Tu mensaje ya está listo en WhatsApp Web.',
+      friendCopyFail: 'No pude copiar la liga, pero tu mensaje ya está listo en WhatsApp Web.',
       friendFallbackName: 'una carta',
+      friendGenericTitle: 'Tus cartas te esperan',
     },
     offer: {
       kicker: 'Oferta de bienvenida',

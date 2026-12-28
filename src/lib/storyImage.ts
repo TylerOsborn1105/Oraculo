@@ -454,12 +454,43 @@ export async function makeYearCardImage(opts: {
  * 1080x1350 WhatsApp chat card: card name, one teaser line, and the domain.
  * Never draws the reading letter. Missing art still yields a paper card with the name.
  */
+function drawCardBack(ctx: CanvasRenderingContext2D, x: number, y: number, cw: number, ch: number) {
+  ctx.fillStyle = colors.oxblood;
+  ctx.fillRect(x, y, cw, ch);
+  ctx.strokeStyle = colors.paper;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 14, y + 14, cw - 28, ch - 28);
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 24, y + 24, cw - 48, ch - 48);
+  const cx = x + cw / 2;
+  const cy = y + ch / 2;
+  const r = cw * 0.18;
+  ctx.strokeStyle = colors.paper;
+  ctx.lineWidth = 1.4;
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r * 1.15, cy + Math.sin(a) * r * 1.15);
+    ctx.lineTo(cx + Math.cos(a) * r * (i % 2 ? 1.6 : 2.1), cy + Math.sin(a) * r * (i % 2 ? 1.6 : 2.1));
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  diamond(ctx, cx, cy, r * 0.42, colors.paper);
+  ctx.strokeStyle = 'rgba(29,26,23,0.55)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, cw, ch);
+}
+
 export async function makeFriendShareImage(opts: {
   cardName: string;
+  cardNames?: string[];
   cardKey?: string | null;
   reversed?: boolean;
   teaser: string;
   url: string;
+  generic?: boolean;
 }): Promise<Blob | null> {
   if (Platform.OS !== 'web' || typeof document === 'undefined') return null;
   try {
@@ -511,38 +542,53 @@ export async function makeFriendShareImage(opts: {
     ctx.font = `42px ${fonts.caps}`;
     ctx.fillText(market.persona.name.toUpperCase(), FW / 2, 128);
 
+    const generic = !!opts.generic || !opts.cardKey;
     const img = opts.cardKey ? await loadImage(cardSrc(opts.cardKey)) : null;
     const cw = 430;
     const ch = cw * 1.68;
     const cx = (FW - cw) / 2;
     const cy = 158;
-    if (opts.cardKey) {
+    if (opts.cardKey && !generic) {
       drawCard(ctx, img, { key: opts.cardKey, reversed: !!opts.reversed }, cx, cy, cw, ch);
     } else {
-      ctx.fillStyle = colors.paperDeep;
-      ctx.fillRect(cx, cy, cw, ch);
-      ctx.strokeStyle = colors.ink;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(cx, cy, cw, ch);
-      diamond(ctx, FW / 2, cy + ch / 2, 28);
+      drawCardBack(ctx, cx, cy, cw, ch);
     }
 
-    let y = cy + ch + 70;
+    let y = cy + ch + 78;
     ctx.fillStyle = colors.ink;
-    let nameSize = 56;
-    const name = (opts.cardName || market.strings.invite.friendFallbackName).trim();
-    let nameLines: string[] = [];
-    for (; nameSize >= 32; nameSize -= 2) {
-      ctx.font = `${nameSize}px ${fonts.display}`;
-      nameLines = wrap(ctx, name, FW - 220, 3);
-      if (nameLines.length * nameSize * 1.15 <= 150) break;
-    }
-    for (const line of nameLines) {
-      ctx.fillText(line, FW / 2, y);
+    const names = (opts.cardNames ?? []).filter(Boolean);
+    if (generic || !names.length) {
+      const title = market.strings.invite.friendGenericTitle;
+      let titleSize = 52;
+      for (; titleSize >= 32; titleSize -= 2) {
+        ctx.font = `${titleSize}px ${fonts.display}`;
+        if (ctx.measureText(title).width <= FW - 220) break;
+      }
+      ctx.fillText(title, FW / 2, y);
+      y += titleSize * 1.2;
+    } else if (names.length === 1) {
+      let nameSize = 56;
+      const name = names[0];
+      for (; nameSize >= 28; nameSize -= 2) {
+        ctx.font = `${nameSize}px ${fonts.display}`;
+        if (ctx.measureText(name).width <= FW - 200) break;
+      }
+      ctx.fillText(name, FW / 2, y);
       y += nameSize * 1.15;
+    } else {
+      // One card name per line, shrunk to fit, so a name never breaks mid-word.
+      let nameSize = 40;
+      for (; nameSize >= 24; nameSize -= 2) {
+        ctx.font = `${nameSize}px ${fonts.display}`;
+        if (names.every((n) => ctx.measureText(n).width <= FW - 200)) break;
+      }
+      for (const name of names.slice(0, 3)) {
+        ctx.fillText(name, FW / 2, y);
+        y += nameSize * 1.18;
+      }
     }
 
-    y += 18;
+    y += 28;
     ctx.strokeStyle = colors.ink;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -557,11 +603,11 @@ export async function makeFriendShareImage(opts: {
     const teaser = `“${opts.teaser}”`;
     let teaserSize = 40;
     let teaserLines: string[] = [];
-    const footerTop = FH - 168;
+    const footerTop = FH - 188;
     for (; teaserSize >= 28; teaserSize -= 2) {
       ctx.font = `italic ${teaserSize}px ${fonts.displayItalic}`;
       teaserLines = wrap(ctx, teaser, FW - 220, 3);
-      if (teaserLines.length * teaserSize * 1.28 <= footerTop - y - 36) break;
+      if (teaserLines.length * teaserSize * 1.28 <= footerTop - y - 48) break;
     }
     ctx.fillStyle = colors.ink;
     for (const line of teaserLines) {

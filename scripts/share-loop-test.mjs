@@ -34,7 +34,9 @@ if (es.includes('link copiado') || es.includes('Link copiado')) fail('es-MX must
 if (!types.includes('friendShare: string')) fail('Market type must include friendShare');
 
 if (!loop.includes("ref: 'share'")) fail('share URL must carry ?ref=share');
-if (!loop.includes("track('share_click'")) fail('share clicks must use track()');
+if (!loop.includes("trackNow('share_click'")) fail('share clicks must use trackNow()');
+if (!loop.includes('copy_failed')) fail('desktop copy failure must be reported');
+if (!loop.includes("how === 'same'")) fail('same-tab WhatsApp must wait to record the click');
 if (!loop.includes('navigator.canShare')) fail('mobile path must check canShare files');
 if (!loop.includes('wa.me/?text=')) fail('mobile fallback must use wa.me');
 if (!loop.includes('web.whatsapp.com/send')) fail('desktop must open WhatsApp Web');
@@ -45,6 +47,16 @@ if (!loop.includes('market.links.site')) fail('share links must open the market 
 if (!track.includes("shareRef === 'share'")) fail('captureRef must keep ?ref=share');
 if (!track.includes("track('share_visit'")) fail('share visits must be logged');
 if (!track.includes("ref !== 'share'")) fail('share must not be treated as a creator code');
+if (!track.includes('share_sid_v1')) fail('first share sid must be stored');
+if (!track.includes('event_queue_v1')) fail('offline share clicks must be queued');
+if (!track.includes('keepalive')) fail('same-tab share clicks must use keepalive');
+if (!onboarding.includes('was || !fresh')) fail('onboarding daily reveal must survive the finished reading');
+if (!es.includes('Tus cartas te esperan')) fail('es-MX generic teaser title missing');
+if (!pt.includes('Suas cartas te esperam')) fail('pt-BR generic teaser title missing');
+if (!es.includes('No pude copiar la liga')) fail('es-MX copy-fail toast missing');
+if (!pt.includes('Não consegui copiar o link')) fail('pt-BR copy-fail toast missing');
+if (!es.includes('Esto apenas empieza')) fail('es-MX teaser line missing');
+if (!button.includes('nowrap')) fail('share button must keep the emoji on the same line');
 
 if (!story.includes('makeFriendShareImage')) fail('teaser PNG generator missing');
 if (!story.includes("canvas.toBlob((b) => resolve(b), 'image/png')")) fail('friend card must be a PNG');
