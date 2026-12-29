@@ -91,8 +91,15 @@ for (const [file, canonical] of legal) {
 }
 
 const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-if (locs.length !== 124) fail(`Mexico sitemap must keep 124 URLs, found ${locs.length}`);
-if (new Set(locs).size !== 124) fail('Mexico sitemap URLs must stay unique');
+if (locs.length !== 127) fail(`Mexico sitemap must keep 127 URLs, found ${locs.length}`);
+if (new Set(locs).size !== 127) fail('Mexico sitemap URLs must stay unique');
+for (const loc of [
+  'https://donalupe.app/tarot-del-amor-gratis',
+  'https://donalupe.app/combinaciones-baraja-gitana',
+  'https://donalupe.app/baraja-gitana-36-cartas',
+]) {
+  if (!locs.includes(loc)) fail(`Mexico sitemap missing ${loc}`);
+}
 if (!sitemap.includes('<lastmod>2026-12-24</lastmod>')) fail('sitemap lastmod was not refreshed');
 for (const loc of [
   'https://donalupe.app/',

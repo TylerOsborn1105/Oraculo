@@ -224,6 +224,12 @@ try {
     }
     rmSync(join(root, 'dist/combinacoes-baralho-cigano'), { recursive: true, force: true });
     rmSync(join(root, 'dist/tarot-do-amor-gratis'), { recursive: true, force: true });
+    for (const rel of ['tarot-del-amor-gratis', 'combinaciones-baraja-gitana', 'baraja-gitana-36-cartas']) {
+      if (!existsSync(join(root, 'dist', rel, 'index.html'))) {
+        console.error(`es-MX dist is missing /${rel}`);
+        process.exit(1);
+      }
+    }
     assertDistMexicoSeo();
     const portugueseCreators = join(root, 'dist/termos-criadores.html');
     if (existsSync(portugueseCreators)) {

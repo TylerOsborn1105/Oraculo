@@ -57,6 +57,11 @@ same(
   { source: 'google', via: 'utm', medium: 'organic', content: 'significado-cigano-36-cruz' },
   'organic Google CTAs must be captured as google / organic / page',
 );
+same(
+  detectAcq({ search: '?utm_source=google&utm_medium=organic&utm_content=significados-baraja-gitana-la-cruz' }),
+  { source: 'google', via: 'utm', medium: 'organic', content: 'significados-baraja-gitana-la-cruz' },
+  'Mexico organic Google CTAs must be captured as google / organic / page',
+);
 assert(detectAcq({ search: '?utm_source=newsletter' }) == null, 'unknown utm_source must not become a channel');
 
 // Medium and content are sanitized; junk is dropped rather than stored raw.
