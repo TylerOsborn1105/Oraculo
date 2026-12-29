@@ -19,6 +19,7 @@ import { grantCheckout, type Plan } from '../_shared/grant.ts';
 import { brazilCheckoutPlan } from '../_shared/brazilCheckout.ts';
 import { cleanCode, redeemTransfer, transferCode } from '../_shared/transfer.ts';
 import { priceSetId, pricesFor } from '../_shared/prices.ts';
+import { leadPlanFor, resolvePriceCohort } from '../_shared/priceCohort.ts';
 import { visitorCountry } from '../_shared/visitor.ts';
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -95,7 +96,7 @@ Deno.serve(async (req) => {
   const user = auth?.user;
   if (!user) return json({ error: 'auth' }, 401);
 
-  let body: { action?: string; market?: string; plan?: Plan; specialId?: string; path?: string; email?: string; sessionId?: string; code?: string; country?: string };
+  let body: { action?: string; market?: string; plan?: Plan; specialId?: string; path?: string; email?: string; sessionId?: string; code?: string; country?: string; amount?: unknown; price?: unknown; price_cohort?: unknown; priceCohort?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -105,11 +106,24 @@ Deno.serve(async (req) => {
   const market = rawMarket === 'es-MX' || rawMarket === 'es-US' ? 'es-MX' : 'pt-BR';
   const country = market === 'es-MX' ? visitorCountry(req, body.country) : null;
   const setId = priceSetId(market, country);
-  const P = pricesFor(market, country);
+  // Client-sent amount / price / cohort are ignored. The stored cohort decides.
+  const cohort = await resolvePriceCohort(supabase, user.id, market, req);
+  const P = pricesFor(market, country, cohort);
+  const leadPlan = leadPlanFor(market, cohort);
 
   try {
     if (body.action === 'plans') {
-      return json({ currency: P.currency, locale: P.locale, amounts: P.amounts, trialDays: TRIAL_DAYS, pix: P.currency === 'brl', priceSet: setId, country });
+      return json({
+        currency: P.currency,
+        locale: P.locale,
+        amounts: P.amounts,
+        trialDays: TRIAL_DAYS,
+        pix: P.currency === 'brl',
+        priceSet: setId,
+        country,
+        priceCohort: cohort,
+        leadPlan,
+      });
     }
 
     if (body.action === 'offer') {
@@ -173,6 +187,7 @@ Deno.serve(async (req) => {
         country: country ?? '',
         currency: P.currency,
         price_set: setId,
+        price_cohort: cohort,
       };
       const descriptor = DESCRIPTOR[market] ?? DESCRIPTOR['pt-BR'];
       // Subscriptions have no payment_intent_data. Stripe prints the statement_descriptor of the saved Product

@@ -1,5 +1,5 @@
 import { market } from '@/markets';
-import { formatMoney, getWebPlans, getWebStatus, invalidateWebStatus, startCheckout } from './webBilling';
+import { formatMoney, getWebPlans, getWebStatus, invalidateWebStatus, leadPlanOf, startCheckout } from './webBilling';
 
 export const ENTITLEMENT = 'premium';
 
@@ -23,10 +23,9 @@ export type Plan = {
 export async function getPlans(): Promise<Plan[]> {
   const p = await getWebPlans();
   if (!p) return [];
-  return [
-    { id: 'yearly', price: formatMoney(p.amounts.yearly, p), monthlyEquivalent: formatMoney(Math.round(p.amounts.yearly / 12), p), trialDays: p.trialDays, pkg: null },
-    { id: 'monthly', price: formatMoney(p.amounts.monthly, p), pkg: null },
-  ];
+  const yearly = { id: 'yearly' as const, price: formatMoney(p.amounts.yearly, p), monthlyEquivalent: formatMoney(Math.round(p.amounts.yearly / 12), p), trialDays: p.trialDays, pkg: null };
+  const monthly = { id: 'monthly' as const, price: formatMoney(p.amounts.monthly, p), pkg: null };
+  return leadPlanOf(p) === 'monthly' ? [monthly, yearly] : [yearly, monthly];
 }
 
 /** Returns true when the user ends up premium. Cancelling returns false without throwing. */

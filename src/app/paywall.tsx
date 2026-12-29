@@ -5,7 +5,7 @@ import { ActivityIndicator, Linking, Modal, Platform, Pressable, StyleSheet, Tex
 import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Portrait, Screen, WaxSeal } from '@/components/ui';
 import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
-import { confirmCheckout, formatMoney, getWebPlans, startCheckout, welcomeOfferOpen, type WebPlan, type WebPlans } from '@/lib/webBilling';
+import { confirmCheckout, cohortOf, formatMoney, getWebPlans, leadPlanOf, startCheckout, welcomeOfferOpen, type WebPlan, type WebPlans } from '@/lib/webBilling';
 import { SecondQuestionNote } from '@/components/SecondQuestionNote';
 import { ShareFriendButton } from '@/components/ShareFriendButton';
 import { loadGoalFlow, personalizedPaywall } from '@/lib/goalFlow';
@@ -33,11 +33,19 @@ function moneyHold(cents: number, plans: WebPlans) {
   return money(cents, plans).replace(/^(R\$|\$)\s+/, '$1\u00a0');
 }
 
+/** "menos de R$5 por mês" is only true while the yearly plan is under R$60. */
+function yearlyBadgeText(plans: WebPlans | null, fallback?: string) {
+  if (!plans) return fallback ?? null;
+  if (plans.currency === 'usd') return 'menos de $3 USD al mes';
+  if (plans.currency === 'brl' && Math.round(plans.amounts.yearly / 12) >= 500) return null;
+  return fallback ?? null;
+}
+
 function plansFromWeb(p: WebPlans): Plan[] {
-  return [
-    { id: 'yearly', price: formatMoney(p.amounts.yearly, p), monthlyEquivalent: formatMoney(Math.round(p.amounts.yearly / 12), p), trialDays: p.trialDays, pkg: null },
-    { id: 'monthly', price: formatMoney(p.amounts.monthly, p), pkg: null },
-  ];
+  const yearly: Plan = { id: 'yearly', price: formatMoney(p.amounts.yearly, p), monthlyEquivalent: formatMoney(Math.round(p.amounts.yearly / 12), p), trialDays: p.trialDays, pkg: null };
+  const monthly: Plan = { id: 'monthly', price: formatMoney(p.amounts.monthly, p), pkg: null };
+  // v2 Brazil leads with monthly. Everyone else keeps yearly first.
+  return leadPlanOf(p) === 'monthly' ? [monthly, yearly] : [yearly, monthly];
 }
 
 export default function Paywall() {
@@ -84,10 +92,6 @@ export default function Paywall() {
   }, [checkout, sessionId, refreshPremium, refreshRitual, q]);
 
   useEffect(() => {
-    track('paywall_view', { from: from ?? 'direct' });
-  }, [from]);
-
-  useEffect(() => {
     if (from !== 'goal') return;
     let cancel = false;
     loadGoalFlow().then((saved) => {
@@ -118,13 +122,15 @@ export default function Paywall() {
         if (!p) return false;
         const next = plansFromWeb(p);
         setPlans(next);
-        if (!next.find((x) => x.id === 'yearly')) setSelected(next[0].id);
+        setSelected(leadPlanOf(p));
+        track('paywall_view', { from: from ?? 'direct', price_cohort: cohortOf(p) });
         return true;
       }
       const native = await getPlans();
       if (cancel) return false;
       setPlans(native);
-      if (native.length && !native.find((x) => x.id === 'yearly')) setSelected(native[0].id);
+      if (native.length) setSelected(native.find((x) => x.id === 'yearly') ? 'yearly' : native[0].id);
+      track('paywall_view', { from: from ?? 'direct', price_cohort: 'v1' });
       return native.length > 0;
     };
     // A slow first auth used to resolve as "no plans" and flash the unavailable line. Keep the
@@ -138,10 +144,13 @@ export default function Paywall() {
           return;
         }
       }
-      if (!cancel) setPricing('empty');
+      if (!cancel) {
+        setPricing('empty');
+        track('paywall_view', { from: from ?? 'direct' });
+      }
     })();
     return () => { cancel = true; };
-  }, []);
+  }, [from]);
 
   const exit = () => (from === 'onboarding' || from === 'goal' || !router.canGoBack() ? router.replace('/') : router.back());
 
@@ -195,7 +204,7 @@ export default function Paywall() {
     const ok = await buyPlan(target, { ...opts, returnPath: back });
     if (!ok) setBusy(null);
     if (ok) {
-      if (Platform.OS !== 'web') track('purchase', { plan: target.id, via: 'play' });
+      if (Platform.OS !== 'web') track('purchase', { plan: target.id, via: 'play', price_cohort: 'v1' });
       await refreshPremium();
       exit();
     }
@@ -352,9 +361,9 @@ export default function Paywall() {
                         {title}
                         {!priced && p.id === 'yearly' ? <Text style={[styles.best, on && { color: colors.paper }]}>{`   ${s.bestValue}`}</Text> : null}
                       </Text>
-                      {p.id === 'yearly' && (priced?.currency === 'usd' ? 'menos de $3 USD al mes' : s.yearlyBadge) ? (
+                      {p.id === 'yearly' && yearlyBadgeText(priced, s.yearlyBadge) ? (
                         <View style={[styles.badge, on && styles.badgeOn]}>
-                          <Text style={[styles.badgeText, on && styles.badgeTextOn]}>{priced?.currency === 'usd' ? 'menos de $3 USD al mes' : s.yearlyBadge}</Text>
+                          <Text style={[styles.badgeText, on && styles.badgeTextOn]}>{yearlyBadgeText(priced, s.yearlyBadge)}</Text>
                         </View>
                       ) : null}
                       {detail ? <Text style={[styles.planSub, on && { color: colors.paperDeep }]}>{detail}</Text> : null}

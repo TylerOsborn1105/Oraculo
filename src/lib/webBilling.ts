@@ -7,7 +7,25 @@ import { track } from './track';
 import { prefetchVisitorCountry, visitorCountrySync } from './visitorCountry';
 
 export type WebPlan = 'monthly' | 'yearly' | 'yearly_offer' | 'pass_month' | 'pass_year' | 'pass_year_offer' | 'special' | 'specials3' | 'questions3' | 'reading1' | 'readings3';
-export type WebPlans = { currency: string; locale: string; amounts: Record<WebPlan, number>; trialDays: number; pix: boolean };
+export type PriceCohort = 'v1' | 'v2_2027';
+export type WebPlans = {
+  currency: string;
+  locale: string;
+  amounts: Record<WebPlan, number>;
+  trialDays: number;
+  pix: boolean;
+  priceCohort?: PriceCohort;
+  leadPlan?: 'monthly' | 'yearly';
+};
+
+export function cohortOf(plans: Pick<WebPlans, 'priceCohort'> | null | undefined): PriceCohort {
+  return plans?.priceCohort === 'v2_2027' ? 'v2_2027' : 'v1';
+}
+
+export function leadPlanOf(plans: Pick<WebPlans, 'leadPlan' | 'priceCohort'> | null | undefined): 'monthly' | 'yearly' {
+  if (plans?.leadPlan === 'monthly' || plans?.leadPlan === 'yearly') return plans.leadPlan;
+  return cohortOf(plans) === 'v2_2027' ? 'monthly' : 'yearly';
+}
 export type WebStatus = { premium: boolean; premiumUntil: string | null; specials: Record<string, number>; comp?: boolean };
 
 export class BillingError extends Error {
@@ -75,8 +93,10 @@ export async function welcomeOfferOpen(): Promise<boolean | null> {
 /** Sends the browser to Stripe Checkout. Comes back to `path` with ?checkout=success&session_id=… */
 export async function startCheckout(plan: WebPlan, path: string, specialId?: string): Promise<true | false | 'offer_used'> {
   try {
-    track('checkout_start', { plan, specialId });
+    const plans = await getWebPlans();
+    track('checkout_start', { plan, specialId, price_cohort: cohortOf(plans) });
     invalidateWebStatus();
+    // Amount and cohort stay on the server. The client only names the plan.
     const { url } = await call<{ url: string }>({ action: 'checkout', plan, specialId, path });
     if (url && typeof window !== 'undefined') {
       window.location.href = url;
@@ -94,7 +114,8 @@ export async function confirmCheckout(sessionId: string): Promise<(WebStatus & {
     clearCheckoutParams();
     invalidateWebStatus();
     if (r?.ok) {
-      track('purchase', { plan: r.plan, via: 'stripe' });
+      const plans = plansCache?.plans ?? await getWebPlans();
+      track('purchase', { plan: r.plan, via: 'stripe', price_cohort: cohortOf(plans) });
       // A buyer is the most motivated person to keep the app: bring the home-screen banner back.
       AsyncStorage.removeItem('install_dismissed_at').catch(() => {});
     }

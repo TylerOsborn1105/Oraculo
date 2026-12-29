@@ -30,6 +30,7 @@ import { nextShared, type SharedSnap } from '../_shared/sharedStreak.ts';
 import { applyPersonalDraw, giftForDay, livePersonalStreak, nextGiftAfter, saveAvailable, shiftDate } from '../_shared/streakSave.ts';
 import { makeLiveDeltaSink, sseEncode, type LiveDeltaSink } from '../_shared/sseDelta.ts';
 import { secret, webStatus } from '../_shared/web.ts';
+import { resolvePriceCohort } from '../_shared/priceCohort.ts';
 
 const FREE_QUESTIONS = Number(Deno.env.get('FREE_QUESTIONS') ?? '1');
 const PREMIUM_DAILY_CAP = Number(Deno.env.get('PREMIUM_DAILY_CAP') ?? '40');
@@ -781,6 +782,9 @@ Deno.serve(async (req) => {
   const { data: existing } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
   const profile = existing ?? { user_id: user.id, market: marketId, free_questions_used: 0, daily_date: null, daily_reading_id: null, created_at: new Date().toISOString() };
   if (!existing) await supabase.from('profiles').insert(profile);
+  // Stamp / resolve the Brazil price cohort on the server. The client cannot set it.
+  const priceCohort = await resolvePriceCohort(supabase, user.id, marketId, req);
+  profile.price_cohort = priceCohort;
 
   // ---------- Save onboarding answers ----------
   if (body.kind === 'profile') {
