@@ -52,6 +52,11 @@ same(detectAcq({ search: '?utm_source=tiktok' })?.source, 'tiktok', 'tiktok is a
 same(detectAcq({ search: '?utm_source=youtube' })?.source, 'youtube', 'youtube is allowlisted');
 same(detectAcq({ search: '?utm_source=kwai' })?.source, 'kwai', 'kwai is allowlisted');
 same(detectAcq({ search: '?utm_source=whatsapp' })?.source, 'whatsapp', 'whatsapp is allowlisted');
+same(
+  detectAcq({ search: '?utm_source=google&utm_medium=organic&utm_content=significado-cigano-36-cruz' }),
+  { source: 'google', via: 'utm', medium: 'organic', content: 'significado-cigano-36-cruz' },
+  'organic Google CTAs must be captured as google / organic / page',
+);
 assert(detectAcq({ search: '?utm_source=newsletter' }) == null, 'unknown utm_source must not become a channel');
 
 // Medium and content are sanitized; junk is dropped rather than stored raw.

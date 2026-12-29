@@ -15,6 +15,7 @@ import { ApiError, readingErrorText, requestReading, type Reading } from '@/lib/
 import { crisisNote } from '@/lib/crisisCopy';
 import { isCrisis } from '@/lib/safety';
 import { defaultDeckOf } from '@/lib/goalFlow';
+import { loadReadingIntent } from '@/lib/readingIntent';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { confirmCheckout, formatMoney, getWebPlans, startCheckout, type WebPlans } from '@/lib/webBilling';
@@ -33,6 +34,16 @@ export default function Ask() {
   );
   const deck: DeckId = deckPick ?? defaultDeckOf(profile.deckPref);
   const [question, setQuestion] = useState(typeof params.q === 'string' ? params.q.slice(0, 300) : '');
+  useEffect(() => {
+    if (params.deck === 'cigano' || params.deck === 'tarot') return;
+    let cancel = false;
+    loadReadingIntent().then((intent) => {
+      if (cancel || !intent) return;
+      if (intent.deck) setDeckPick(intent.deck);
+      if (intent.q) setQuestion((prev) => prev || intent.q || '');
+    });
+    return () => { cancel = true; };
+  }, [params.deck]);
   const [loading, setLoading] = useState(returning);
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);

@@ -9,6 +9,7 @@ import { getRitual, reportPwaInstall, type Ritual } from './api';
 import { isStandalone, onAppInstalled } from './pwa';
 import { capturePremiumParam, clearCompNotice, redeemStoredPremium } from './premiumComp';
 import { captureRef } from './track';
+import { captureReadingIntent } from './readingIntent';
 import { loadGoalFlow } from './goalFlow';
 import { captureTransferParam, redeemPendingTransfer } from './webBilling';
 import { refreshPush } from './webpush';
@@ -86,6 +87,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         await noteFeedbackSession(p.onboarded);
         if (free != null) setFree(Number(free));
         await captureRef();
+        await captureReadingIntent();
         await captureTransferParam();
         // First visit: the welcome screen doesn't need the session. Open it while auth finishes.
         // Returning visitors wait for premium and today's ritual so the paywall gate stays accurate.
