@@ -17,7 +17,10 @@ export const MXN_LEGACY_AMOUNTS: Record<Plan, number> = {
   special: 1900, specials3: 3900, questions3: 1900, reading1: 1900, readings3: 3900,
 };
 
-/** Mexico catalog for accounts created after MXN_NEW_USER_PRICES_AFTER. */
+/** push_config key for the Mexico new-user cutoff. Empty, missing, or "off" keeps legacy prices. */
+export const MXN_CUTOFF_KEY = 'mxn_new_user_prices_after';
+
+/** Mexico catalog for accounts created after the new-user cutoff. */
 export const MXN_NEW_AMOUNTS: Record<Plan, number> = {
   monthly: 5900, yearly: 25900, yearly_offer: 19900, pass_month: 5900, pass_year: 25900, pass_year_offer: 19900,
   special: 2900, specials3: 4900, questions3: 2900, reading1: 2900, readings3: 4900,
@@ -121,9 +124,28 @@ export function mxnPriceSet(generation: PriceGeneration): PriceSet {
   };
 }
 
+function cutoffInstant(raw: string | null | undefined): string | null {
+  const value = (raw ?? '').trim();
+  if (!value || value.toLowerCase() === 'off') return null;
+  return Number.isFinite(Date.parse(value)) ? value : null;
+}
+
+/**
+ * Prefer the push_config row. A present row that is empty, "off", or unreadable
+ * turns the gate off. The env var is used only when the row is missing.
+ */
+export function resolveMxnCutoffIso(opts: {
+  configPresent: boolean;
+  configValue?: string | null;
+  envValue?: string | null;
+}): string | null {
+  if (opts.configPresent) return cutoffInstant(opts.configValue);
+  return cutoffInstant(opts.envValue);
+}
+
 /**
  * New MXN prices apply only when a cutoff is configured and this account is new.
- * Missing cutoff, missing created_at, or an offer already shown before the cutoff
+ * Missing cutoff, "off", missing created_at, or an offer already shown before the cutoff
  * keeps the legacy amounts so nobody already promised a price is charged more.
  */
 export function mxnPriceGeneration(opts: {
@@ -131,7 +153,8 @@ export function mxnPriceGeneration(opts: {
   offerShownAt?: string | null;
   cutoffIso?: string | null;
 }): PriceGeneration {
-  const cutoff = Date.parse(opts.cutoffIso ?? '');
+  const cutoffIso = cutoffInstant(opts.cutoffIso);
+  const cutoff = Date.parse(cutoffIso ?? '');
   if (!Number.isFinite(cutoff)) return 'legacy';
   const created = Date.parse(opts.createdAt ?? '');
   if (!Number.isFinite(created) || created < cutoff) return 'legacy';
