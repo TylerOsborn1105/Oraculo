@@ -146,7 +146,7 @@ export default function Paywall() {
       }
       if (!cancel) {
         setPricing('empty');
-        track('paywall_view', { from: from ?? 'direct', price_cohort: 'v1' });
+        track('paywall_view', { from: from ?? 'direct' });
       }
     })();
     return () => { cancel = true; };
