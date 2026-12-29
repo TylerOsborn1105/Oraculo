@@ -23,7 +23,7 @@ if (vercel.trailingSlash !== false) fail('trailingSlash must be false so SEO URL
 const catchAll = vercel.rewrites.find((rule) => String(rule.source).includes('?!_expo'));
 if (catchAll) fail('SPA catch-all rewrite must stay removed so unknown URLs return 404');
 
-const spa = ['/onboarding', '/ask', '/diary', '/paywall', '/settings', '/arcanos', '/special/:path*', '/previsao-2027', '/carta-2027'];
+const spa = ['/onboarding', '/goal', '/ask', '/diary', '/paywall', '/settings', '/arcanos', '/special/:path*', '/previsao-2027', '/carta-2027'];
 for (const source of spa) {
   if (!vercel.rewrites.some((rule) => rule.source === source && rule.destination === '/index.html')) {
     fail(`Brazil SPA route ${source} must rewrite to /index.html`);

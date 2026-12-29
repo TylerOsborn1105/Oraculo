@@ -51,6 +51,7 @@ node scripts/seo-brazil-test.mjs
 node scripts/seo-mexico-test.mjs
 node --experimental-strip-types scripts/sse-chunk-stream-test.mjs
 node --experimental-strip-types scripts/marketing-source-test.mjs
+node --experimental-strip-types scripts/goal-flow-test.mjs
 npm run typecheck && npm run lint
 ```
 

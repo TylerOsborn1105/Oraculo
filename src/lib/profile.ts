@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Focus, Relationship } from '@/markets';
+import type { Focus, GoalDeck, Relationship } from '@/markets';
 
 export type Address = 'f' | 'm' | 'n';
 
@@ -16,6 +16,8 @@ export type LocalProfile = {
   address?: Address;
   /** The one-time question has been shown (or answered), so it never comes back by itself. */
   addressAsked?: boolean;
+  /** Default deck for later questions, chosen in the goal flow. */
+  deckPref?: GoalDeck;
 };
 
 const KEY = 'profile_v2';

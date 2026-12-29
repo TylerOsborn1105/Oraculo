@@ -107,7 +107,7 @@ export function Button({
           <View style={[styles.mark, isPrimary ? styles.markOn : styles.markOff]}>
             <Text style={[styles.markText, isPrimary ? styles.markTextOn : styles.markTextOff]}>{mark}</Text>
           </View>
-          <Text style={[styles.btnText, !isPrimary && { color: colors.ink }, styles.markLabel]}>{label}</Text>
+          <Text style={[styles.btnText, !isPrimary && { color: colors.ink }, styles.markLabel, compact && styles.btnCompact, compact && { letterSpacing: 0 }]}>{label}</Text>
         </View>
       ) : (
         <Text

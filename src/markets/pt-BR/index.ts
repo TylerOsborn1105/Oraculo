@@ -4,6 +4,7 @@ import { deckNames } from './deckNames';
 const market: Market = {
   id: 'pt-BR',
   locale: 'pt-BR',
+  goalFlowEnabled: true,
   persona: { name: 'Dona Cida', title: 'Cartomante desde 1983' },
   deckNames,
   askPositions: { tarot: ['Passado', 'Presente', 'Futuro'], cigano: ['A situação', 'O caminho', 'O desfecho'] },
@@ -146,6 +147,66 @@ const market: Market = {
       dailyError: 'Não consegui tirar a carta agora. Tente de novo ou siga e tire a carta na tela inicial.',
       dailySkip: 'Seguir sem a carta',
       dailyBridge: 'A primeira leitura já está feita. A carta do dia vem agora, de graça.',
+    },
+    goalFlow: {
+      skip: 'Pular e continuar de graça',
+      topicTitle: 'Daqui pra frente, no que você quer que as cartas te ajudem?',
+      topic: {
+        love: 'Amor',
+        work: 'Trabalho e dinheiro',
+        self: 'Me conhecer melhor',
+        decision: 'Tomar uma decisão',
+        family: 'Família',
+      },
+      frequencyTitle: 'Com que frequência você quer tirar as cartas?',
+      frequency: {
+        daily: 'Todo dia, nem que seja um minutinho',
+        few: 'Duas ou três vezes por semana',
+        doubt: 'Quando surgir uma dúvida',
+      },
+      deckTitle: 'Com qual baralho você prefere continuar?',
+      deck: { tarot: 'Tarot', cigano: 'Baralho Cigano', both: 'Os dois' },
+      commitTitle: 'Topa 30 dias com a Dona Cida?',
+      commitTitleDoubt: 'Topa contar comigo nos próximos 30 dias?',
+      commitBody: 'Nos próximos 30 dias, tire um tempinho pra você quando puder. A carta do dia continua grátis, e você segue no seu ritmo.',
+      commitFine: 'Na próxima tela, você vê as opções pagas. Tocar aqui não cobra nada.',
+      commitYes: 'Topo! Ver as opções',
+      paywallTitle: (name, topic) => {
+        const line = {
+          love: 'continue refletindo sobre a sua vida amorosa',
+          work: 'continue refletindo sobre trabalho e dinheiro',
+          self: 'reserve um tempo para se conhecer melhor',
+          decision: 'continue pesando as suas decisões com as cartas',
+          family: 'continue refletindo sobre a sua família',
+        }[topic];
+        return name ? `${name}, ${line}` : line.charAt(0).toUpperCase() + line.slice(1);
+      },
+      paywallSubtitle: (deck, frequency) => {
+        const deckLine = deck === 'both'
+          ? 'Você escolheu o Tarot e o Baralho Cigano'
+          : `Você escolheu o ${deck === 'cigano' ? 'Baralho Cigano' : 'Tarot'}`;
+        const freqLine = {
+          daily: 'quer tirar cartas todo dia',
+          few: 'quer tirar cartas duas ou três vezes por semana',
+          doubt: 'quer tirar cartas quando surgir uma dúvida',
+        }[frequency];
+        return `${deckLine} e ${freqLine}. Com o Premium, pode fazer perguntas pessoais sempre que quiser.`;
+      },
+      paywallBullets: (topic, invitedBonus) => {
+        const special = topic === 'love'
+          ? 'A Leitura do Amor e as outras 3 leituras especiais incluídas'
+          : topic === 'work'
+            ? 'Abre-Caminhos e as outras leituras especiais incluídas'
+            : 'As 4 leituras especiais incluídas';
+        const bullets = [
+          'Perguntas à vontade (uso justo)',
+          special,
+          'A carta do dia continua grátis, sempre.',
+        ];
+        if (invitedBonus) bullets.push('Sua pergunta grátis de convite continua guardada.');
+        return bullets;
+      },
+      paywallClose: 'Agora não. Quero seguir de graça.',
     },
     home: {
       greeting: (p, name) => {

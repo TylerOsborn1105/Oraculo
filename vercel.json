@@ -59,6 +59,7 @@
   ],
   "rewrites": [
     { "source": "/onboarding", "destination": "/index.html" },
+    { "source": "/goal", "destination": "/index.html" },
     { "source": "/ask", "destination": "/index.html" },
     { "source": "/diary", "destination": "/index.html" },
     { "source": "/paywall", "destination": "/index.html" },

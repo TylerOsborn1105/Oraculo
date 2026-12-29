@@ -10,6 +10,10 @@ export type MarketId = 'pt-BR' | 'es-MX';
 export type Focus = 'love' | 'work' | 'family' | 'self';
 export type Relationship = 'single' | 'dating' | 'committed' | 'complicated';
 export type PartOfDay = 'morning' | 'afternoon' | 'night';
+/** Answers from the post-onboarding goal flow. Independent of the earlier onboarding focus. */
+export type GoalTopic = 'love' | 'work' | 'self' | 'decision' | 'family';
+export type GoalFrequency = 'daily' | 'few' | 'doubt';
+export type GoalDeck = 'tarot' | 'cigano' | 'both';
 
 export type Special = {
   id: string;
@@ -27,6 +31,8 @@ export type Market = {
   id: MarketId;
   /** BCP-47 tag used for date formatting. */
   locale: string;
+  /** Post-reading goal and commitment screens. Brazil is on; Mexico stays off until asked. */
+  goalFlowEnabled: boolean;
   persona: { name: string; title: string };
   deckNames: Record<string, string>;
   /** The 3-card question spread's labels (mirror of the server pack; used to rebuild a recovered reading). */
@@ -94,6 +100,24 @@ export type Market = {
       dailyError: string;
       dailySkip: string;
       dailyBridge: string;
+    };
+    goalFlow: {
+      skip: string;
+      topicTitle: string;
+      topic: Record<GoalTopic, string>;
+      frequencyTitle: string;
+      frequency: Record<GoalFrequency, string>;
+      deckTitle: string;
+      deck: Record<GoalDeck, string>;
+      commitTitle: string;
+      commitTitleDoubt: string;
+      commitBody: string;
+      commitFine: string;
+      commitYes: string;
+      paywallTitle: (name: string, topic: GoalTopic) => string;
+      paywallSubtitle: (deck: GoalDeck, frequency: GoalFrequency) => string;
+      paywallBullets: (topic: GoalTopic, invitedBonus: boolean) => string[];
+      paywallClose: string;
     };
     home: {
       greeting: (part: PartOfDay, name?: string) => string;

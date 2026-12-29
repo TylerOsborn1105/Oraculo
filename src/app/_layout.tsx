@@ -42,7 +42,7 @@ function CompBanner() {
 }
 
 function Gate() {
-  const { loading, profile } = useApp();
+  const { loading, profile, goalPending, premium } = useApp();
   const segments = useSegments();
   // Once the navigator is up, keep it mounted. Swapping it for a Redirect when onboarding
   // finishes (or when the segment flickers) used to throw away the reading and land on home.
@@ -56,12 +56,13 @@ function Gate() {
     );
   }
   const top: string | undefined = segments[0];
-  const inOnboarding = top === 'onboarding' || top === 'paywall';
+  const inOnboarding = top === 'onboarding' || top === 'paywall' || top === 'goal';
   // `*not-found` is the web form of the unmatched route. Typed routes only name `+not-found`.
   const unmatched = top === '+not-found' || (top as string | undefined) === '*not-found';
   const holdStack = profile.onboarded || inOnboarding || unmatched;
   if (holdStack && !stackHeld) setStackHeld(true);
   const sendToOnboarding = !profile.onboarded && !inOnboarding && !unmatched;
+  const sendToGoal = profile.onboarded && goalPending && !premium && top !== 'goal' && top !== 'paywall' && !unmatched;
 
   const stack = (
     <Stack
@@ -75,6 +76,7 @@ function Gate() {
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="goal" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="ask" options={{ title: market.strings.ask.title }} />
       <Stack.Screen name="special/[id]" options={{ title: '' }} />
       <Stack.Screen name="previsao-2027" options={{ title: '' }} />
@@ -96,6 +98,7 @@ function Gate() {
     <>
       {stack}
       {sendToOnboarding ? <Redirect href="/onboarding" /> : null}
+      {sendToGoal ? <Redirect href="/goal" /> : null}
     </>
   );
 

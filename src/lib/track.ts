@@ -11,17 +11,31 @@ import {
   resolveFirstTouch,
   type AcqTouch,
 } from './acq';
+import { FLOW_VERSION } from './goalFlow';
 
 // First-party funnel events (Supabase `events` table). No third-party SDKs, no cookies.
 const REF_KEY = 'ref_v1';
 const SID_KEY = 'share_sid_v1';
 const FIRST_KEY = 'first_open_v1';
 const INVITE_KEY = 'invite_v1';
+const INVITED_KEY = 'invited_v1';
 const PAIR_KEY = 'pair_v1';
 const QUEUE_KEY = 'event_queue_v1';
+const FUNNEL_EVENTS = new Set([
+  'onboarding_complete',
+  'goal_flow_view',
+  'goal_answer',
+  'goal_commitment',
+  'goal_flow_skip',
+  'paywall_dismiss',
+  'paywall_view',
+  'checkout_start',
+  'purchase',
+]);
 let ref: string | null = null;
 let shareSid: string | null = null;
 let acq: AcqTouch | null = null;
+let invited = false;
 let flushing = false;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let queueChain: Promise<void> = Promise.resolve();
@@ -59,6 +73,31 @@ export async function getInvite(): Promise<InviteContext | null> {
 
 export async function clearInvite() {
   await AsyncStorage.removeItem(INVITE_KEY).catch(() => {});
+}
+
+async function loadInvited() {
+  invited = (await AsyncStorage.getItem(INVITED_KEY).catch(() => null)) === '1';
+  if (!invited && (await AsyncStorage.getItem(INVITE_KEY).catch(() => null))) invited = true;
+}
+
+/** Remember that this person arrived through a friend's invite, even after the code is claimed. */
+export async function markInvited() {
+  invited = true;
+  await AsyncStorage.setItem(INVITED_KEY, '1').catch(() => {});
+}
+
+export function isInvitedUser() {
+  return invited;
+}
+
+function withFunnel(name: string, props: Record<string, unknown>) {
+  if (!FUNNEL_EVENTS.has(name)) return props;
+  return {
+    ...props,
+    flow_version: typeof props.flow_version === 'string' ? props.flow_version : FLOW_VERSION,
+    market: market.id,
+    invited: invited,
+  };
 }
 
 /** A shared-streak link (`?par=`), kept until it is claimed. Separate from the bonus-question invite. */
@@ -122,9 +161,12 @@ export async function captureRef() {
       const n = (q.get('n') ?? '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 24);
       const invite: InviteContext = { code: i.toLowerCase(), kind: q.get('p') === 'casal' ? 'casal' : 'friend', name: n || null };
       await AsyncStorage.setItem(INVITE_KEY, JSON.stringify(invite)).catch(() => {});
+      await markInvited();
       if (!fromUrl) fromUrl = 'invite';
     }
   }
+  await loadInvited();
+  if (stored === 'invite' || fromUrl === 'invite') await markInvited();
   ref = stored ?? fromUrl;
   if (!stored && fromUrl) await AsyncStorage.setItem(REF_KEY, fromUrl).catch(() => {});
   await captureAcq(alreadyOpened);
@@ -287,7 +329,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
  * and is sent after reconnect. Never throws.
  */
 export async function trackNow(name: string, props: Record<string, unknown> = {}, opts?: { keepalive?: boolean }) {
-  const row: QueuedEvent = { id: eventId(), name, props: withAcq(withShareSid(props)), ref, market: market.id };
+  const row: QueuedEvent = { id: eventId(), name, props: withFunnel(name, withAcq(withShareSid(props))), ref, market: market.id };
   try {
     if (offlineNow()) {
       await enqueue(row);
