@@ -96,7 +96,6 @@ if (new Set(locs).size !== 124) fail('Mexico sitemap URLs must stay unique');
 if (!sitemap.includes('<lastmod>2026-12-24</lastmod>')) fail('sitemap lastmod was not refreshed');
 for (const loc of [
   'https://donalupe.app/',
-  'https://donalupe.app/terminos.html',
   'https://donalupe.app/privacidad.html',
   'https://donalupe.app/creadores.html',
   'https://donalupe.app/terminos-creadores.html',
@@ -105,6 +104,8 @@ for (const loc of [
   const block = sitemap.split('<url>').find((part) => part.includes(`<loc>${loc}</loc>`));
   if (!block?.includes('<lastmod>2026-12-24</lastmod>')) fail(`${loc} lastmod must be 2026-12-24`);
 }
+const termsLoc = sitemap.split('<url>').find((part) => part.includes('<loc>https://donalupe.app/terminos.html</loc>'));
+if (!termsLoc?.includes('<lastmod>2026-12-29</lastmod>')) fail('terminos.html lastmod must be 2026-12-29 after the grandfathering sentence');
 
 if (!robots.includes('Sitemap: https://donalupe.app/sitemap.xml')) fail('robots.txt sitemap missing');
 if (build.includes("'og-donacida.jpg', '404.html'")) fail('es-MX build must keep Mexico 404.html in dist');

@@ -18,7 +18,7 @@ import { stripe, webStatus } from '../_shared/web.ts';
 import { grantCheckout, type Plan } from '../_shared/grant.ts';
 import { brazilCheckoutPlan } from '../_shared/brazilCheckout.ts';
 import { cleanCode, redeemTransfer, transferCode } from '../_shared/transfer.ts';
-import { priceSetId, pricesFor } from '../_shared/prices.ts';
+import { MXN_NEW_LOOKUP_KEYS, mxnPriceGeneration, mxnPriceSet, priceSetId, pricesFor, type PriceGeneration } from '../_shared/prices.ts';
 import { leadPlanFor, resolvePriceCohort } from '../_shared/priceCohort.ts';
 import { visitorCountry } from '../_shared/visitor.ts';
 
@@ -68,6 +68,46 @@ const methodsFor = (currency: string) => (currency === 'brl' ? ['pix', 'card'] :
 const OFFER_PLANS: Plan[] = ['yearly_offer', 'pass_year_offer'];
 const PREMIUM_PLANS: Plan[] = ['monthly', 'yearly', 'yearly_offer', 'pass_month', 'pass_year', 'pass_year_offer'];
 
+/** First time this account was shown the welcome offer, if the analytics row exists. */
+async function offerShownAt(userId: string): Promise<string | null> {
+  const { data } = await supabase.from('events').select('at').eq('user_id', userId).eq('name', 'offer_shown').order('at', { ascending: true }).limit(1);
+  return data?.[0]?.at ?? null;
+}
+
+/**
+ * Mexico MXN only. USD and Brazil ignore this. Until MXN_NEW_USER_PRICES_AFTER is set,
+ * every account stays on the legacy amounts.
+ */
+async function resolvePrices(market: string, country: string | null, user: { id: string; created_at?: string }, cohort: string) {
+  const setId = priceSetId(market, country);
+  // Brazil cohort prices stay on pricesFor. USD ignores the Mexico generation gate.
+  if (setId !== 'es-MX') return { P: pricesFor(market, country, cohort), setId, generation: null as PriceGeneration | null };
+  const generation = mxnPriceGeneration({
+    createdAt: user.created_at,
+    offerShownAt: await offerShownAt(user.id),
+    cutoffIso: Deno.env.get('MXN_NEW_USER_PRICES_AFTER'),
+  });
+  return { P: mxnPriceSet(generation), setId, generation };
+}
+
+/** Use a catalog Price when the lookup_key exists and the amount matches. Otherwise keep inline price_data. */
+async function catalogPriceId(plan: Plan, generation: PriceGeneration | null, amount: number, currency: string): Promise<string | null> {
+  if (generation !== 'new' || currency !== 'mxn') return null;
+  const lookup = MXN_NEW_LOOKUP_KEYS[plan];
+  if (!lookup) return null;
+  try {
+    const list = await stripe<{ data: { id: string; unit_amount: number | null; currency: string; active: boolean }[] }>(
+      'GET', 'prices', { lookup_keys: [lookup], active: true, limit: 1 },
+    );
+    const price = list.data?.[0];
+    if (!price?.id || !price.active) return null;
+    if ((price.currency ?? '').toLowerCase() !== 'mxn' || price.unit_amount !== amount) return null;
+    return price.id;
+  } catch {
+    return null;
+  }
+}
+
 /** True when this account already bought the welcome offer or has (had) Premium. null if the check failed. */
 async function offerBlocked(userId: string): Promise<boolean | null> {
   const [buys, ent, ledger] = await Promise.all([
@@ -105,11 +145,11 @@ Deno.serve(async (req) => {
   const rawMarket = body.market ?? 'pt-BR';
   const market = rawMarket === 'es-MX' || rawMarket === 'es-US' ? 'es-MX' : 'pt-BR';
   const country = market === 'es-MX' ? visitorCountry(req, body.country) : null;
-  const setId = priceSetId(market, country);
-  // Client-sent amount / price / cohort are ignored. The stored cohort decides.
+  // Client-sent amount / price / cohort are ignored. The stored cohort decides Brazil.
   const cohort = await resolvePriceCohort(supabase, user.id, market, req);
-  const P = pricesFor(market, country, cohort);
-  const leadPlan = leadPlanFor(market, cohort);
+  const { P, setId, generation } = await resolvePrices(market, country, user, cohort);
+  // Mexico pesos lead with monthly. Brazil keeps leadPlanFor (yearly on v1, monthly on v2).
+  const leadPlan = P.currency === 'mxn' ? 'monthly' : leadPlanFor(market, cohort);
 
   try {
     if (body.action === 'plans') {
@@ -123,6 +163,7 @@ Deno.serve(async (req) => {
         country,
         priceCohort: cohort,
         leadPlan,
+        priceGeneration: generation,
       });
     }
 
@@ -188,12 +229,14 @@ Deno.serve(async (req) => {
         currency: P.currency,
         price_set: setId,
         price_cohort: cohort,
+        price_generation: generation ?? '',
       };
       const descriptor = DESCRIPTOR[market] ?? DESCRIPTOR['pt-BR'];
       // Subscriptions have no payment_intent_data. Stripe prints the statement_descriptor of the saved Product
       // on those invoices, so Mexico and US Spanish use a saved Product (MX_SUB_PRODUCTS). Brazil keeps its inline product.
       const product: { name: string } = { name: P.names[plan] };
       const savedProduct = isSub && market === 'es-MX' ? MX_SUB_PRODUCTS[plan] : undefined;
+      const catalogPrice = await catalogPriceId(plan, generation, P.amounts[plan], P.currency);
 
       const params: Record<string, unknown> = {
         mode: isSub ? 'subscription' : 'payment',
@@ -203,16 +246,18 @@ Deno.serve(async (req) => {
         // Stripe API 2026-09-30+: allowed_payment_method_types (payment_method_types was removed).
         allowed_payment_method_types: isSub ? ['card'] : methodsFor(P.currency),
         line_items: [
-          {
-            quantity: 1,
-            price_data: {
-              currency: P.currency,
-              unit_amount: P.amounts[plan],
-              product_data: savedProduct ? undefined : product,
-              product: savedProduct,
-              recurring: isSub ? { interval: plan === 'monthly' ? 'month' : 'year' } : undefined,
+          catalogPrice
+            ? { quantity: 1, price: catalogPrice }
+            : {
+              quantity: 1,
+              price_data: {
+                currency: P.currency,
+                unit_amount: P.amounts[plan],
+                product_data: savedProduct ? undefined : product,
+                product: savedProduct,
+                recurring: isSub ? { interval: plan === 'monthly' ? 'month' : 'year' } : undefined,
+              },
             },
-          },
         ],
         subscription_data: isSub ? { metadata, trial_period_days: plan === 'yearly' ? TRIAL_DAYS : undefined } : undefined,
         // Card line reads "<prefix>* DONA CIDA" or "<prefix>* DONA LUPE"; ignored for Pix.
@@ -230,12 +275,19 @@ Deno.serve(async (req) => {
       try {
         session = await stripe('POST', 'checkout/sessions', params);
       } catch (e) {
-        // Never lose a sale over the bank-statement label (or a saved Mexican Product that Stripe rejects).
-        if (!savedProduct && !String(e).includes('statement_descriptor')) throw e;
-        const line = (params.line_items as { price_data: Record<string, unknown> }[])[0];
+        // Never lose a sale over the bank-statement label (or a saved Mexican Product / catalog Price that Stripe rejects).
+        if (!savedProduct && !catalogPrice && !String(e).includes('statement_descriptor')) throw e;
         session = await stripe('POST', 'checkout/sessions', {
           ...params,
-          line_items: [{ ...line, price_data: { ...line.price_data, product: undefined, product_data: { name: P.names[plan] } } }],
+          line_items: [{
+            quantity: 1,
+            price_data: {
+              currency: P.currency,
+              unit_amount: P.amounts[plan],
+              product_data: { name: P.names[plan] },
+              recurring: isSub ? { interval: plan === 'monthly' ? 'month' : 'year' } : undefined,
+            },
+          }],
           payment_intent_data: isSub ? undefined : { metadata },
         });
       }

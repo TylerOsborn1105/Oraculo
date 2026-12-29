@@ -52,6 +52,9 @@ node scripts/seo-mexico-test.mjs
 node --experimental-strip-types scripts/sse-chunk-stream-test.mjs
 node --experimental-strip-types scripts/marketing-source-test.mjs
 node --experimental-strip-types scripts/goal-flow-test.mjs
+node --experimental-strip-types scripts/price-test.mjs
+node --experimental-strip-types scripts/us-launch-test.mjs
+node --experimental-strip-types scripts/mxn-prices-test.mjs
 npm run typecheck && npm run lint
 ```
 
@@ -67,7 +70,7 @@ This repo now has the es-MX server copy. Nothing here was deployed, and no migra
 |---|---|
 | `reading` | es-MX persona, crisis reply, couple-reading labels, `CRISIS_RE`, and card names (`Caballero`) |
 | `push` | es-MX notification copy |
-| `billing` | statement descriptor `DONA LUPE` on Mexican charges (one-time: payment_intent suffix; subscriptions: three saved Stripe Products, see MX_SUB_PRODUCTS), and the currency fallback in `grant.ts` |
+| `billing` | statement descriptor `DONA LUPE` on Mexican charges (one-time: payment_intent suffix; subscriptions: three saved Stripe Products, see MX_SUB_PRODUCTS), the currency fallback in `grant.ts`, and Mexico MXN amounts. New accounts get the 2026 peso prices only after `MXN_NEW_USER_PRICES_AFTER` is set; older accounts keep $39 / $239 / $159 / $19 / $39. USD and BRL are unchanged. Checkout still uses inline `price_data` unless a matching catalog Price exists for the `dona_lupe_mxn_*_2026` lookup keys. |
 | `stripe-sync` | same currency fallback in `grant.ts` (BRL when the charge currency is missing and the market is not es-MX; MXN when it is es-MX and the currency is missing) |
 
 `delete-me` does not import those files. Brazil prices, the Brazil descriptor `DONA CIDA`, and the Brazil persona are the same strings as before. Pix stays limited to BRL.

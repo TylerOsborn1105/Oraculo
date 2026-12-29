@@ -56,6 +56,10 @@ if (!es.includes('bonusKicker') || !es.includes('loading:')) fail('es-MX bonus a
 if (!es.includes('Está lista para usarla')) fail('es-MX bonus copy must stay in Mexican Spanish');
 if (!es.includes('checkoutNote:')) fail('es-MX paywall must carry the AI entertainment disclaimer');
 if (!paywall.includes('s.checkoutNote')) fail('paywall must show the disclaimer under the CTA');
+if (!paywall.includes("leadPlanOf(p) === 'monthly'")) fail('paywall must be able to lead with monthly');
+if (!paywall.includes('setSelected(leadPlanOf(p))')) fail('paywall must select the lead plan by default');
+if (!paywall.includes('paying.current')) fail('paywall checkout must ignore a double tap');
+if (!es.includes("yearlyBadge: 'menos de $22 MXN al mes'")) fail('es-MX yearly badge must match the new $259 yearly price');
 
 for (const file of ['public/index.html', 'markets/es-MX/static/index.html']) {
   const html = read(file);

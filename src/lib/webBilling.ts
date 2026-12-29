@@ -16,13 +16,16 @@ export type WebPlans = {
   pix: boolean;
   priceCohort?: PriceCohort;
   leadPlan?: 'monthly' | 'yearly';
+  priceGeneration?: 'legacy' | 'new' | null;
 };
 
 export function cohortOf(plans: Pick<WebPlans, 'priceCohort'> | null | undefined): PriceCohort {
   return plans?.priceCohort === 'v2_2027' ? 'v2_2027' : 'v1';
 }
 
-export function leadPlanOf(plans: Pick<WebPlans, 'leadPlan' | 'priceCohort'> | null | undefined): 'monthly' | 'yearly' {
+export function leadPlanOf(plans: Pick<WebPlans, 'leadPlan' | 'priceCohort' | 'currency'> | null | undefined): 'monthly' | 'yearly' {
+  // Mexico pesos lead with monthly. Brazil keeps the server leadPlan (yearly on v1, monthly on v2).
+  if (plans?.currency === 'mxn') return 'monthly';
   if (plans?.leadPlan === 'monthly' || plans?.leadPlan === 'yearly') return plans.leadPlan;
   return cohortOf(plans) === 'v2_2027' ? 'monthly' : 'yearly';
 }
@@ -71,7 +74,7 @@ export async function getWebPlans(): Promise<WebPlans | null> {
 
 export function formatMoney(cents: number, p: Pick<WebPlans, 'currency' | 'locale'>) {
   const currency = (p.currency || '').toLowerCase();
-  // Mexico: "$239 MXN". US Spanish: "$4.99 USD". The suffix keeps dollars and pesos apart.
+  // Mexico: "$259 MXN" for new accounts, "$239 MXN" while grandfathered. US Spanish: "$4.99 USD".
   if (currency === 'mxn' || currency === 'usd') {
     const amount = cents / 100;
     const body = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);

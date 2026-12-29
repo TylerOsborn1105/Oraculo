@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Body, Button, Heading, Kicker, Portrait, Screen, WaxSeal } from '@/components/ui';
@@ -33,19 +33,20 @@ function moneyHold(cents: number, plans: WebPlans) {
   return money(cents, plans).replace(/^(R\$|\$)\s+/, '$1\u00a0');
 }
 
+function plansFromWeb(p: WebPlans): Plan[] {
+  const yearly: Plan = { id: 'yearly', price: formatMoney(p.amounts.yearly, p), monthlyEquivalent: formatMoney(Math.round(p.amounts.yearly / 12), p), trialDays: p.trialDays, pkg: null };
+  const monthly: Plan = { id: 'monthly', price: formatMoney(p.amounts.monthly, p), pkg: null };
+  // Mexico pesos and Brazil v2 lead with monthly. Brazil v1 and US Spanish keep yearly first.
+  return leadPlanOf(p) === 'monthly' ? [monthly, yearly] : [yearly, monthly];
+}
+
 /** "menos de R$5 por mês" is only true while the yearly plan is under R$60. */
 function yearlyBadgeText(plans: WebPlans | null, fallback?: string) {
   if (!plans) return fallback ?? null;
   if (plans.currency === 'usd') return 'menos de $3 USD al mes';
   if (plans.currency === 'brl' && Math.round(plans.amounts.yearly / 12) >= 500) return null;
+  if (plans.currency === 'mxn' && plans.amounts.yearly <= 23900) return 'menos de $20 MXN al mes';
   return fallback ?? null;
-}
-
-function plansFromWeb(p: WebPlans): Plan[] {
-  const yearly: Plan = { id: 'yearly', price: formatMoney(p.amounts.yearly, p), monthlyEquivalent: formatMoney(Math.round(p.amounts.yearly / 12), p), trialDays: p.trialDays, pkg: null };
-  const monthly: Plan = { id: 'monthly', price: formatMoney(p.amounts.monthly, p), pkg: null };
-  // v2 Brazil leads with monthly. Everyone else keeps yearly first.
-  return leadPlanOf(p) === 'monthly' ? [monthly, yearly] : [yearly, monthly];
 }
 
 export default function Paywall() {
@@ -70,6 +71,7 @@ export default function Paywall() {
   const [selected, setSelected] = useState<Plan['id']>('yearly');
   const [busy, setBusy] = useState<null | 'card' | 'pix' | 'reading1' | 'readings3' | 'restore'>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const paying = useRef(false);
 
   // Back from Stripe Checkout (web): record the purchase, then continue.
   // A one-time consulta is not Premium: send her to the question, with the credit already on the account.
@@ -129,7 +131,7 @@ export default function Paywall() {
       const native = await getPlans();
       if (cancel) return false;
       setPlans(native);
-      if (native.length) setSelected(native.find((x) => x.id === 'yearly') ? 'yearly' : native[0].id);
+      if (native.length) setSelected(native[0]?.id ?? 'yearly');
       track('paywall_view', { from: from ?? 'direct', price_cohort: 'v1' });
       return native.length > 0;
     };
@@ -171,6 +173,8 @@ export default function Paywall() {
 
   const brazilPass = Platform.OS === 'web' && market.id === 'pt-BR';
   const takeOffer = async (viaPix: boolean) => {
+    if (paying.current) return;
+    paying.current = true;
     setOfferBusy(true);
     // Brazil never opens the card-only welcome subscription. Pix and card share the one-time pass.
     const offerPlan: WebPlan = brazilPass || viaPix ? 'pass_year_offer' : 'yearly_offer';
@@ -178,11 +182,15 @@ export default function Paywall() {
     if (result === 'offer_used') {
       // The welcome price is gone for this account. Stay here, on the regular yearly price.
       setOffer(false);
-      setSelected('yearly');
+      setSelected(webPlans ? leadPlanOf(webPlans) : 'yearly');
       setOfferBusy(false);
+      paying.current = false;
       return;
     }
-    if (result !== true) setOfferBusy(false);
+    if (result !== true) {
+      setOfferBusy(false);
+      paying.current = false;
+    }
   };
   const plan = plans?.find((p) => p.id === selected);
   const hasTrial = !!plan?.trialDays;
@@ -194,27 +202,47 @@ export default function Paywall() {
   const leadWithOneTime = Platform.OS === 'web' && !!s.oneTime;
 
   const purchase = async (target: Plan, opts?: { pix?: boolean }) => {
+    if (paying.current) return;
+    paying.current = true;
     setBusy(opts?.pix || brazilPass ? 'pix' : 'card');
     if (brazilPass) {
       const pass: WebPlan = target.id === 'yearly' ? 'pass_year' : 'pass_month';
       const result = await startCheckout(pass, back);
-      if (result !== true) setBusy(null);
+      if (result !== true) {
+        setBusy(null);
+        paying.current = false;
+      }
+      return;
+    }
+    if (Platform.OS === 'web') {
+      // startCheckout returns true once the browser is leaving for Stripe. Keep the lock so a second tap cannot open another session.
+      const result = await startCheckout(opts?.pix ? (target.id === 'yearly' ? 'pass_year' : 'pass_month') : target.id, back);
+      if (result !== true) {
+        setBusy(null);
+        paying.current = false;
+      }
       return;
     }
     const ok = await buyPlan(target, { ...opts, returnPath: back });
-    if (!ok) setBusy(null);
+    if (!ok) {
+      setBusy(null);
+      paying.current = false;
+    }
     if (ok) {
-      if (Platform.OS !== 'web') track('purchase', { plan: target.id, via: 'play', price_cohort: 'v1' });
+      track('purchase', { plan: target.id, via: 'play', price_cohort: 'v1' });
       await refreshPremium();
       exit();
     }
   };
 
   const buyCredits = async (which: 'reading1' | 'readings3') => {
+    if (paying.current) return;
+    paying.current = true;
     setBusy(which);
     const result = await startCheckout(which, back);
     if (result !== true) {
       setBusy(null);
+      paying.current = false;
       setMsg(s.unavailable);
     }
   };
