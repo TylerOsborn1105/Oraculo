@@ -96,22 +96,26 @@ export default function Paywall() {
   useEffect(() => {
     if (from !== 'goal') return;
     let cancel = false;
-    loadGoalFlow().then((saved) => {
+    (async () => {
+      const saved = await loadGoalFlow();
+      // The invite bonus can land after the first reading, so read the real remaining questions.
+      const ritual = isInvitedUser() ? await refreshRitual() : null;
       if (cancel) return;
+      const left = typeof ritual?.freeLeft === 'number' ? ritual.freeLeft : freeLeft;
       // Only personalize after this person actually answered the goal flow.
       if (saved?.answers.topic && saved.answers.frequency && saved.answers.deck) {
         setGoalCopy(personalizedPaywall({
           name: profile.name,
           answers: saved.answers,
-          invitedBonus: isInvitedUser() && freeLeft > 0,
+          invitedBonus: isInvitedUser() && left > 0,
         }));
       } else {
         setGoalCopy(null);
       }
       setGoalReady(true);
-    });
+    })();
     return () => { cancel = true; };
-  }, [from, profile.name, freeLeft]);
+  }, [from, profile.name, freeLeft, refreshRitual]);
 
   useEffect(() => {
     let cancel = false;

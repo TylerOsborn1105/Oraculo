@@ -66,6 +66,10 @@ if (!goal.includes("import('./paywall')") || !goal.includes("import('./index')")
 
 const paywall = read('src/app/paywall.tsx');
 if (!paywall.includes("from === 'goal'")) fail('paywall must personalize when coming from the goal flow');
+if (!paywall.includes('refreshRitual') || !paywall.includes('invitedBonus: isInvitedUser() && left > 0')) {
+  fail('the personalized paywall must refresh remaining questions before the invite bonus line');
+}
+if (!onboarding.includes('await refreshRitual()')) fail('onboarding must refresh the invite bonus before the goal flow');
 if (!paywall.includes('paywall_dismiss')) fail('closing the paywall must record paywall_dismiss');
 if (!paywall.includes('brazilPass')) fail('Brazil Pix/card pass must stay');
 
