@@ -31,6 +31,12 @@ export default function GoalFlow() {
   const viewed = useRef(false);
 
   useEffect(() => {
+    // Home and the paywall are separate chunks. Load them while she answers, so skip and Topo still work offline.
+    void import('./index');
+    void import('./paywall');
+  }, []);
+
+  useEffect(() => {
     let cancel = false;
     (async () => {
       if (!goalFlowEnabled() || premium) {

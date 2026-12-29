@@ -51,6 +51,7 @@ export default function Paywall() {
   const [confirming, setConfirming] = useState(checkout === 'success' && !!sessionId);
   const { refreshPremium, refreshRitual, profile, freeLeft } = useApp();
   const [goalCopy, setGoalCopy] = useState<ReturnType<typeof personalizedPaywall> | null>(null);
+  const [goalReady, setGoalReady] = useState(false);
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [pricing, setPricing] = useState<'loading' | 'ready' | 'empty'>('loading');
   const [selected, setSelected] = useState<Plan['id']>('yearly');
@@ -86,11 +87,17 @@ export default function Paywall() {
     let cancel = false;
     loadGoalFlow().then((saved) => {
       if (cancel) return;
-      setGoalCopy(personalizedPaywall({
-        name: profile.name,
-        answers: saved?.answers ?? {},
-        invitedBonus: isInvitedUser() && freeLeft > 0,
-      }));
+      // Only personalize after this person actually answered the goal flow.
+      if (saved?.answers.topic && saved.answers.frequency && saved.answers.deck) {
+        setGoalCopy(personalizedPaywall({
+          name: profile.name,
+          answers: saved.answers,
+          invitedBonus: isInvitedUser() && freeLeft > 0,
+        }));
+      } else {
+        setGoalCopy(null);
+      }
+      setGoalReady(true);
     });
     return () => { cancel = true; };
   }, [from, profile.name, freeLeft]);
@@ -214,7 +221,7 @@ export default function Paywall() {
       )
     : null;
 
-  if (from === 'goal' && !goalCopy) {
+  if (from === 'goal' && !goalReady) {
     return (
       <Screen edges={['top', 'bottom']} scroll={false}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(4) }}>
@@ -267,11 +274,13 @@ export default function Paywall() {
         onPress={() => buyCredits('reading1')}
         loading={busy === 'reading1'}
         disabled={!!busy}
+        compact={compact}
       />
       <Button
         label={s.oneTime.bundle(money(priced.amounts.readings3, priced))}
         mark={s.oneTime.mark}
         variant="secondary"
+        compact={compact}
         onPress={() => buyCredits('readings3')}
         loading={busy === 'readings3'}
         disabled={!!busy}

@@ -60,6 +60,9 @@ if (!goal.includes('goal_flow_view') || !goal.includes('goal_answer') || !goal.i
 }
 if (!goal.includes('s.skip')) fail('every goal screen must offer the free skip');
 if (!goal.includes("from: 'goal'")) fail('accepting the commitment must open the personalized paywall');
+if (!goal.includes("import('./paywall')") || !goal.includes("import('./index')")) {
+  fail('the goal screen must prefetch home and paywall so skip still works offline');
+}
 
 const paywall = read('src/app/paywall.tsx');
 if (!paywall.includes("from === 'goal'")) fail('paywall must personalize when coming from the goal flow');

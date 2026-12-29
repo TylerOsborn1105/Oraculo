@@ -260,6 +260,12 @@ export default function Onboarding() {
 
   // The daily card follows the first reading on its own, so the person does not have to hunt for a second tap.
   useEffect(() => {
+    if (step !== 'daily') return;
+    void import('./goal');
+    void import('./index');
+    void import('./paywall');
+  }, [step]);
+  useEffect(() => {
     if (!hydrated || step !== 'daily' || dailyCard || dailyBusy || resumeDaily.current) return;
     drawDailyCard(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -292,20 +298,21 @@ export default function Onboarding() {
     await AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
     const crisis = !!(reading?.crisis || isCrisis(question));
     const paid = premium || await refreshPremium();
-    const ritual = crisis ? null : await refreshRitual();
-    const left = typeof ritual?.freeLeft === 'number' ? ritual.freeLeft : freeLeft;
     const invited = isInvitedUser() || !!invite;
-    track('onboarding_complete', { crisis, premium: paid, freeLeft: left, invited });
     // Goal flow first, while onboarded is still false, so a reload cannot skip it and land on home.
     // Invited people see it too. Skip later goes home and keeps every free or bonus question.
     if (shouldStartGoalFlowAfterOnboarding({ enabled: goalFlowEnabled(), crisis, premium: paid })) {
+      track('onboarding_complete', { crisis, premium: paid, freeLeft, invited });
       await startGoalFlow();
       setGoalPending(true);
       await updateProfile({ onboarded: true });
-      track('onboarding_exit', { to: 'goal', freeLeft: left });
+      track('onboarding_exit', { to: 'goal', freeLeft });
       router.replace('/goal');
       return;
     }
+    const ritual = crisis ? null : await refreshRitual();
+    const left = typeof ritual?.freeLeft === 'number' ? ritual.freeLeft : freeLeft;
+    track('onboarding_complete', { crisis, premium: paid, freeLeft: left, invited });
     await updateProfile({ onboarded: true });
     // Mexico, paying users, and a crisis reply keep the old gate: paywall only when no question is left.
     const toPaywall = shouldShowPaywallAfterOnboarding(crisis, left) && !paid;
