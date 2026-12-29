@@ -74,6 +74,16 @@ export function priceSetId(market: string, country: string | null | undefined): 
   return PRICES[market] ? market : 'pt-BR';
 }
 
-export function pricesFor(market: string, country: string | null | undefined): PriceSet {
-  return PRICES[priceSetId(market, country)] ?? PRICES['pt-BR'];
+/** New-user Brazil test prices. v1 stays in PRICES['pt-BR'] and is the default. */
+export const PRICES_BR_V2: PriceSet = {
+  currency: 'brl',
+  locale: 'pt-BR',
+  amounts: { monthly: 1490, yearly: 7490, yearly_offer: 4990, pass_month: 1490, pass_year: 7490, pass_year_offer: 4990, special: 990, specials3: 1990, questions3: 1490, reading1: 990, readings3: 1990 },
+  names: PRICES['pt-BR'].names,
+};
+
+export function pricesFor(market: string, country: string | null | undefined, cohort?: string | null): PriceSet {
+  const set = PRICES[priceSetId(market, country)] ?? PRICES['pt-BR'];
+  if (set.currency === 'brl' && cohort === 'v2_2027') return PRICES_BR_V2;
+  return set;
 }
