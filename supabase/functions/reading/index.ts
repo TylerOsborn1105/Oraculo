@@ -17,6 +17,7 @@ import { CRISIS_RE, MARKETS, RULES, type Deck, type ServerMarket } from '../_sha
 import { US_CRISIS_INSTRUCTION, US_CRISIS_REPLY } from '../_shared/crisisUs.ts';
 import { isUsVisitor, visitorCountry } from '../_shared/visitor.ts';
 import { genderUnknown, systemBlocks } from '../_shared/prompt.ts';
+import { enforcePetNames, petNameInstruction, planPetName, type PetNamePlan } from '../_shared/petNames.ts';
 import { askTask, dailyTask, specialTask, yearCardTask, yearForecastTask } from '../_shared/readingTasks.ts';
 import {
   freeLeftOf,
@@ -432,7 +433,7 @@ const GENDERED_ALL = new RegExp(GENDERED_SRC, 'giu');
 // ---------- AI spend logging ----------
 // One public.events row (name 'ai_call') per call to Anthropic, including failed attempts (429/529) and the
 // neutral-reader rewrite. Fire-and-forget: never awaited on the reading's path, and any logging error is swallowed.
-type AiLog = { userId: string; market: string; kind: string };
+type AiLog = { userId: string; market: string; kind: string; addressPref?: string | null };
 type AnthropicUsage = {
   input_tokens?: number; output_tokens?: number;
   cache_creation_input_tokens?: number; cache_read_input_tokens?: number;
@@ -557,7 +558,27 @@ async function askClaude(
   const genderCheck = genderUnknown(who)
     ? '\n\n' + (m.genderCheck ?? DEFAULT_GENDER_CHECK)
     : '';
-  const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}${genderCheck}`;
+  // pt-BR only: decide from this user's recent readings whether a pet name is allowed.
+  let petPlan: PetNamePlan | null = null;
+  if (m.locale === 'pt-BR') {
+    try {
+      const { data: recent, error: recentErr } = await supabase.from('readings').select('text')
+        .eq('user_id', log.userId).order('created_at', { ascending: false }).limit(12);
+      if (recentErr) throw recentErr;
+      petPlan = planPetName((recent ?? []).map((row) => row.text ?? ''), log.addressPref);
+    } catch (e) {
+      console.error('reading: pet-name history lookup failed, using no pet name', e);
+      petPlan = { allowed: null };
+    }
+  }
+  const petLine = petPlan ? '\n\n' + petNameInstruction(petPlan) : '';
+  const user = `${who ? `${who}\n\n` : ''}Deck: ${deckLabel}\nCards drawn:\n${layout}\n\n${task}${genderCheck}${petLine}`;
+  const finishPetNames = (raw: string) => {
+    if (!petPlan) return raw;
+    const cleaned = enforcePetNames(raw, petPlan);
+    if (cleaned !== raw) stream?.onReplace?.(cleaned);
+    return cleaned;
+  };
   const callClaude = async (
     messages: { role: 'user' | 'assistant'; content: string }[],
     rewrite = false,
@@ -666,32 +687,32 @@ async function askClaude(
       const rewriteGrammarNote = m.locale === 'es-MX' ? '' : ' Never put a noun straight after "está" as if it were an adjective: "Você está cansaço de esperar" is wrong Portuguese; say "o cansaço de esperar já pesa" or "esperar tanto cansa".';
       const noSelfCorrect = ' Never correct yourself in the text: do not write a phrase and then take it back (no "... não,", "... no,", ", quer dizer,", ", digo,", "mejor dicho"). Write only the final wording.';
       const instruction =
-        `Your draft used words or self-corrections that should not be there: ${words(draftDefects)}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person ` + rewriteExamples + `.` + rewriteGrammarNote + noSelfCorrect + ` Write it in ${m.language} (${m.locale}), the same language as the draft. Reply with the reading only.`;
+        `Your draft used words or self-corrections that should not be there: ${words(draftDefects)}. Write the whole reading again, same cards, same meaning, same length and warmth, with no gendered adjective, participle or noun about the person ` + rewriteExamples + `.` + rewriteGrammarNote + noSelfCorrect + (petPlan ? ' ' + petNameInstruction(petPlan) : '') + ` Write it in ${m.language} (${m.locale}), the same language as the draft. Reply with the reading only.`;
       try {
         const fixed = await callClaude([
           { role: 'user', content: user },
           { role: 'assistant', content: text },
           { role: 'user', content: instruction },
         ], true, 1);
-        if (fixed.stopReason === 'refusal') return text;
+        if (fixed.stopReason === 'refusal') return finishPetNames(text);
         if (wrongLanguageFor(m.locale, fixed.text)) {
           console.error('reading: neutral rewrite looks like the wrong language for', m.locale, '- keeping draft');
-          return text;
+          return finishPetNames(text);
         }
         const hits = defectsIn(fixed.text).length;
         if (hits < draftDefects.length) {
           console.error('reading: neutral rewrite kept rewrite 1 (defects: draft=' + draftDefects.length + ', rewrite 1=' + hits + ')');
           stream?.onReplace?.(fixed.text);
-          return fixed.text;
+          return finishPetNames(fixed.text);
         }
         console.error('reading: neutral rewrite kept draft (defects: draft=' + draftDefects.length + ', rewrite 1=' + hits + ')');
       } catch (e) {
         console.error('reading: neutral rewrite failed, keeping draft', e);
       }
-      return text;
+      return finishPetNames(text);
     }
   }
-  return text;
+  return finishPetNames(text);
 }
 
 const SIGNS: [number, number, string][] = [
@@ -966,7 +987,7 @@ Deno.serve(async (req) => {
       const finishDaily = async (live?: LiveDeltaSink) => {
         const text = await askClaude(m, who, DECK_LABEL.tarot, [m.dailyPosition], cards,
           dailyTask(), 480,
-          { userId: user.id, market: marketId, kind: 'daily' }, live);
+          { userId: user.id, market: marketId, kind: 'daily', addressPref: profile.address_pref }, live);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'daily', deck: 'tarot', cards, text }).select('id').single();
         if (insErr || !r?.id) {
@@ -1072,7 +1093,7 @@ Deno.serve(async (req) => {
         const text = await askClaude(m, who, DECK_LABEL.tarot, positions, cards,
           yearForecastTask(),
           1000,
-          { userId: user.id, market: marketId, kind: 'year' }, live, QUALITY_MODEL);
+          { userId: user.id, market: marketId, kind: 'year', addressPref: profile.address_pref }, live, QUALITY_MODEL);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: specialId, paid: false, deck: 'tarot', cards, text })
           .select('id').single();
@@ -1122,7 +1143,7 @@ Deno.serve(async (req) => {
         const text = await askClaude(m, who, DECK_LABEL.tarot, positions, cards,
           yearCardTask(),
           850,
-          { userId: user.id, market: marketId, kind: 'yearcard' }, live, QUALITY_MODEL);
+          { userId: user.id, market: marketId, kind: 'yearcard', addressPref: profile.address_pref }, live, QUALITY_MODEL);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: specialId, paid: false, deck: 'tarot', cards, text })
           .select('id').single();
@@ -1193,7 +1214,7 @@ Deno.serve(async (req) => {
         const text = await askClaude(m, who, DECK_LABEL[deck], positions, cards,
           askTask(question, words, firstFree),
           ent.premium ? 1100 : firstFree ? 1000 : 800,
-          { userId: user.id, market: marketId, kind: 'ask' }, live, firstFree || ent.premium ? QUALITY_MODEL : MODEL);
+          { userId: user.id, market: marketId, kind: 'ask', addressPref: profile.address_pref }, live, firstFree || ent.premium ? QUALITY_MODEL : MODEL);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'ask', deck, question, cards, text }).select('id').single();
         if (insErr || !r?.id) {
@@ -1259,7 +1280,7 @@ Deno.serve(async (req) => {
         const text = await askClaude(m, who, DECK_LABEL[sp.deck], sp.positions, cards,
           specialTask(sp.focus, month, question, sp.positions.length > 6),
           2000,
-          { userId: user.id, market: marketId, kind: 'special' }, live, QUALITY_MODEL);
+          { userId: user.id, market: marketId, kind: 'special', addressPref: profile.address_pref }, live, QUALITY_MODEL);
         const { data: r, error: insErr } = await supabase.from('readings')
           .insert({ user_id: user.id, market: marketId, kind: 'special', special_id: body.specialId, paid: !ent.premium && !gifted, deck: sp.deck, question: question || null, cards, text })
           .select('id').single();
