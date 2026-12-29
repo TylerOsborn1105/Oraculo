@@ -24,7 +24,8 @@ if (usd.amounts.yearly_offer !== 1999) fail('USD welcome offer must be $19.99');
 if (usd.amounts.specials3 !== 599) fail('USD 3-pack must be $5.99');
 
 const mxn = pricesFor('es-MX', 'MX');
-if (mxn.currency !== 'mxn' || mxn.amounts.yearly !== 23900) fail('Mexico yearly must stay $239 MXN');
+if (mxn.currency !== 'mxn' || mxn.amounts.yearly !== 23900) fail('Mexico default yearly must stay $239 MXN until the new-user gate');
+if (mxn.amounts.monthly !== 3900) fail('Mexico default monthly must stay $39 MXN until the new-user gate');
 const brl = pricesFor('pt-BR', 'US');
 if (brl.currency !== 'brl' || brl.amounts.yearly !== 5990) fail('Brazil prices must stay BRL');
 

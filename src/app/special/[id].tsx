@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ReadingView } from '@/components/ReadingView';
 import { Shuffle } from '@/components/Shuffle';
@@ -31,6 +31,7 @@ export default function SpecialScreen() {
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
   const [paying, setPaying] = useState<'single' | 'bundle' | null>(null);
+  const payingLock = useRef(false);
 
   useEffect(() => {
     if (sp && !premium) getProductPrices([sp.productId]).then((p) => setPrice((p[sp.productId] ?? '').replace(/\u00a0/g, ' ') || null));
@@ -115,17 +116,21 @@ export default function SpecialScreen() {
     // Not covered (no Premium, no credit): go straight to payment. Trying the reading first
     // flashed the shuffle screen before the checkout opened.
     if (!premium && !hasGift) {
+      if (payingLock.current) return;
+      payingLock.current = true;
       setPaying(which === 'bundle' ? 'bundle' : 'single');
       const path = `/special/${sp.id}`;
       const ok = which === 'bundle' ? await buySpecialBundle(path) : await buyProduct(sp.productId, path);
       if (Platform.OS === 'web') {
         if (!ok) {
           setPaying(null);
+          payingLock.current = false;
           setError(market.strings.paywall.unavailable);
         }
         return; // the browser is on its way to Stripe Checkout
       }
       setPaying(null);
+      payingLock.current = false;
       if (!ok) return setError(market.strings.paywall.unavailable);
     }
     await draw();

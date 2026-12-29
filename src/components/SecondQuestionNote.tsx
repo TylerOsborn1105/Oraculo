@@ -50,7 +50,7 @@ export function SecondQuestionNote({ question }: { question?: string }) {
         ) : (
           <Button
             label={market.id === 'es-MX'
-              ? s.secondPix(plans?.currency === 'usd' ? '$2.99 USD' : '$19 MXN')
+              ? s.secondPix(plans?.currency === 'usd' ? '$2.99 USD' : '$29 MXN')
               : 'Quer outra agora? Pix ou cartão.'}
             variant="secondary"
             onPress={() => router.push({ pathname: '/paywall', params: { from: 'ask', ...(question ? { q: question } : {}) } })}

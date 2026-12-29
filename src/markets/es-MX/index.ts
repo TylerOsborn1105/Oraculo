@@ -561,14 +561,14 @@ const market: Market = {
       yearlyDetail: (perMonth, perYear) => `${perMonth} al mes · ${perYear} que se cobran una vez al año`,
       monthlyLine: (price) => `Mensual · ${price} al mes`,
       monthlyYearTotal: (total) => `${total} en 12 meses`,
-      // The code rounds $239 / 12 = $19.92 up to $20, so say "menos de" to match the yearlyBadge.
+      // perMonth is the yearly price divided by 12, rounded. "menos de" stays honest for both $239 and $259.
       afterTrial: (perYear, perMonth) => `Después de la prueba, ${perYear} al año (menos de ${perMonth} al mes). Cancela cuando quieras.`,
       fairTerms:
         'Sin plazo forzoso. La suscripción se renueva sola al precio indicado hasta que la canceles. Cancela en Ajustes → Administrar suscripción (se abre la página segura de Stripe) antes del día 3 y no se cobra nada.',
       fairTermsPlain:
         'Sin plazo forzoso. La suscripción se renueva sola al precio y periodo indicados hasta que la canceles. Cancela cuando quieras en Ajustes → Administrar suscripción (se abre la página segura de Stripe). Pago seguro con Stripe.',
-      // Only true while the yearly price stays at or under $239 MXN a year ($19.9 a month). Remove or update if the price changes.
-      yearlyBadge: 'menos de $20 MXN al mes',
+      // New yearly is $259 MXN ($21.58 a month). Grandfathered $239 still fits under this line.
+      yearlyBadge: 'menos de $22 MXN al mes',
       checkoutNote: 'Doña Lupe es un personaje de ficción. Lecturas de entretenimiento escritas por inteligencia artificial. Solo para mayores de 18 años.',
       pixPrefers: (price, span) => span === 'month'
         ? `¿Prefieres pagar una sola vez? 1 mes por ${price}, sin renovación automática.`
