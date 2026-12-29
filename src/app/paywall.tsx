@@ -28,6 +28,11 @@ function money(cents: number, plans: WebPlans) {
   return formatMoney(cents, plans).replace(/\u00a0/g, ' ');
 }
 
+/** Keep "R$ 4,90" together so a 320 px button wraps before the price, not inside it. */
+function moneyHold(cents: number, plans: WebPlans) {
+  return money(cents, plans).replace(/^(R\$|\$)\s+/, '$1\u00a0');
+}
+
 function plansFromWeb(p: WebPlans): Plan[] {
   return [
     { id: 'yearly', price: formatMoney(p.amounts.yearly, p), monthlyEquivalent: formatMoney(Math.round(p.amounts.yearly / 12), p), trialDays: p.trialDays, pkg: null },
@@ -269,7 +274,7 @@ export default function Paywall() {
         <Text style={[styles.fine, compact && styles.fineCompact]}>{s.oneTime.hint}</Text>
       </View>
       <Button
-        label={s.oneTime.single(money(priced.amounts.reading1, priced))}
+        label={s.oneTime.single(moneyHold(priced.amounts.reading1, priced))}
         mark={s.oneTime.mark}
         onPress={() => buyCredits('reading1')}
         loading={busy === 'reading1'}
@@ -277,7 +282,7 @@ export default function Paywall() {
         compact={compact}
       />
       <Button
-        label={s.oneTime.bundle(money(priced.amounts.readings3, priced))}
+        label={s.oneTime.bundle(moneyHold(priced.amounts.readings3, priced))}
         mark={s.oneTime.mark}
         variant="secondary"
         compact={compact}
