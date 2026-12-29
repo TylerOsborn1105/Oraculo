@@ -23,7 +23,10 @@ if (shouldShowPaywallAfterOnboarding(false, 0) !== true) fail('the paywall still
 const onboarding = read('src/app/onboarding.tsx');
 if (!onboarding.includes('shouldShowPaywallAfterOnboarding')) fail('onboarding must use the paywall gate');
 if (!onboarding.includes('refreshRitual')) fail('onboarding must refresh the remaining questions before choosing the paywall');
-if (!onboarding.includes("from: 'onboarding'")) fail('non-invited users still reach the onboarding paywall');
+if (!onboarding.includes("from: 'onboarding'") && !onboarding.includes("router.replace('/goal')")) {
+  fail('after onboarding, Brazil opens the goal flow and Mexico still reaches the paywall when questions are spent');
+}
+if (!onboarding.includes('shouldStartGoalFlowAfterOnboarding')) fail('onboarding must use the goal-flow gate');
 
 const home = read('src/app/index.tsx');
 if (!home.includes('bonusKicker') || !home.includes('bonusCta')) fail('home must show the bonus-question card');

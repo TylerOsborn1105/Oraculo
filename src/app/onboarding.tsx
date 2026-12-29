@@ -13,11 +13,12 @@ import type { Address } from '@/lib/profile';
 import { markFirstDraw } from '@/lib/firstDraw';
 import { crisisNote } from '@/lib/crisisCopy';
 import { isCrisis } from '@/lib/safety';
-import { shouldShowPaywallAfterOnboarding } from '@/lib/onboardingGate';
+import { shouldShowPaywallAfterOnboarding, shouldStartGoalFlowAfterOnboarding } from '@/lib/onboardingGate';
+import { goalFlowEnabled, startGoalFlow } from '@/lib/goalFlow';
 import { ReminderPrompt } from '@/components/Banners';
 import { maskDate, parseBirthDate } from '@/lib/profile';
 import { useApp } from '@/lib/state';
-import { clearInvite, getInvite, track, type InviteContext } from '@/lib/track';
+import { clearInvite, getInvite, isInvitedUser, markInvited, track, type InviteContext } from '@/lib/track';
 import { market, type Focus, type Relationship } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -30,7 +31,7 @@ type Draft = { step: Step; name: string; birth: string; focus?: Focus; rel?: Rel
 
 export default function Onboarding() {
   const s = market.strings.onboarding;
-  const { profile, updateProfile, setFreeLeft, refreshRitual, freeLeft } = useApp();
+  const { profile, updateProfile, setFreeLeft, refreshRitual, refreshPremium, freeLeft, premium, setGoalPending } = useApp();
   const [step, setStep] = useState<Step>(profile.ageOk ? 'name' : 'welcome');
   const [denied, setDenied] = useState(false);
   const [name, setName] = useState(profile.name ?? '');
@@ -62,6 +63,7 @@ export default function Onboarding() {
   useEffect(() => {
     getInvite().then((inv) => {
       setInvite(inv);
+      if (inv) void markInvited();
       if (inv?.kind === 'casal') setQuestion(market.strings.invite.casalQuestion(inv.name));
     });
   }, []);
@@ -288,13 +290,25 @@ export default function Onboarding() {
     leaving.current = true;
     leftReading.current = true;
     await AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
-    await updateProfile({ onboarded: true });
-    // The daily card is already done. A crisis reply goes home. So does anyone who still
-    // has a free or bonus question — the paywall waits until that question is actually used.
     const crisis = !!(reading?.crisis || isCrisis(question));
+    const paid = premium || await refreshPremium();
     const ritual = crisis ? null : await refreshRitual();
     const left = typeof ritual?.freeLeft === 'number' ? ritual.freeLeft : freeLeft;
-    const toPaywall = shouldShowPaywallAfterOnboarding(crisis, left);
+    const invited = isInvitedUser() || !!invite;
+    track('onboarding_complete', { crisis, premium: paid, freeLeft: left, invited });
+    // Goal flow first, while onboarded is still false, so a reload cannot skip it and land on home.
+    // Invited people see it too. Skip later goes home and keeps every free or bonus question.
+    if (shouldStartGoalFlowAfterOnboarding({ enabled: goalFlowEnabled(), crisis, premium: paid })) {
+      await startGoalFlow();
+      setGoalPending(true);
+      await updateProfile({ onboarded: true });
+      track('onboarding_exit', { to: 'goal', freeLeft: left });
+      router.replace('/goal');
+      return;
+    }
+    await updateProfile({ onboarded: true });
+    // Mexico, paying users, and a crisis reply keep the old gate: paywall only when no question is left.
+    const toPaywall = shouldShowPaywallAfterOnboarding(crisis, left) && !paid;
     track('onboarding_exit', { to: toPaywall ? 'paywall' : 'home', freeLeft: left });
     if (toPaywall) router.replace({ pathname: '/paywall', params: { from: 'onboarding' } });
     else router.replace('/');

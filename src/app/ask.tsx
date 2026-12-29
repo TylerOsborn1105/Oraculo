@@ -14,6 +14,7 @@ import type { DeckId } from '@/decks';
 import { ApiError, readingErrorText, requestReading, type Reading } from '@/lib/api';
 import { crisisNote } from '@/lib/crisisCopy';
 import { isCrisis } from '@/lib/safety';
+import { defaultDeckOf } from '@/lib/goalFlow';
 import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { confirmCheckout, formatMoney, getWebPlans, startCheckout, type WebPlans } from '@/lib/webBilling';
@@ -23,11 +24,14 @@ import { colors, fonts, radius, space } from '@/theme';
 const ASK_KEY = 'ask_reading_v1';
 
 export default function Ask() {
-  const { premium, freeLeft, setFreeLeft, refreshRitual } = useApp();
+  const { premium, freeLeft, setFreeLeft, refreshRitual, profile } = useApp();
   const s = market.strings.ask;
   const params = useLocalSearchParams<{ q?: string; deck?: string; checkout?: string; session_id?: string; autorun?: string }>();
   const returning = params.checkout === 'success' && !!params.session_id;
-  const [deck, setDeck] = useState<DeckId>(params.deck === 'cigano' ? 'cigano' : 'tarot');
+  const [deckPick, setDeckPick] = useState<DeckId | null>(
+    params.deck === 'cigano' || params.deck === 'tarot' ? params.deck : null,
+  );
+  const deck: DeckId = deckPick ?? defaultDeckOf(profile.deckPref);
   const [question, setQuestion] = useState(typeof params.q === 'string' ? params.q.slice(0, 300) : '');
   const [loading, setLoading] = useState(returning);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +57,7 @@ export default function Ask() {
         if (!saved.reading?.text || !saved.at || Date.now() - saved.at > 30 * 60 * 1000) return;
         setReading(saved.reading);
         if (saved.question) setQuestion(saved.question);
-        if (saved.deck === 'cigano' || saved.deck === 'tarot') setDeck(saved.deck);
+        if (saved.deck === 'cigano' || saved.deck === 'tarot') setDeckPick(saved.deck);
       } catch { /* ignore a bad cache */ }
     });
     return () => { cancel = true; };
@@ -200,7 +204,7 @@ export default function Ask() {
 
   return (
     <Screen>
-      <DeckToggle deck={deck} onChange={setDeck} />
+      <DeckToggle deck={deck} onChange={setDeckPick} />
       <TextInput
         value={question}
         onChangeText={setQuestion}

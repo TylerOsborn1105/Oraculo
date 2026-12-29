@@ -8,7 +8,8 @@ import { buyPlan, getPlans, restore, type Plan } from '@/lib/purchases';
 import { confirmCheckout, formatMoney, getWebPlans, startCheckout, welcomeOfferOpen, type WebPlan, type WebPlans } from '@/lib/webBilling';
 import { SecondQuestionNote } from '@/components/SecondQuestionNote';
 import { ShareFriendButton } from '@/components/ShareFriendButton';
-import { track } from '@/lib/track';
+import { loadGoalFlow, personalizedPaywall } from '@/lib/goalFlow';
+import { isInvitedUser, track } from '@/lib/track';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { useUsVisitor } from '@/lib/visitorCountry';
@@ -48,7 +49,8 @@ export default function Paywall() {
   const [offer, setOffer] = useState(false);
   const [offerBusy, setOfferBusy] = useState(false);
   const [confirming, setConfirming] = useState(checkout === 'success' && !!sessionId);
-  const { refreshPremium, refreshRitual } = useApp();
+  const { refreshPremium, refreshRitual, profile, freeLeft } = useApp();
+  const [goalCopy, setGoalCopy] = useState<ReturnType<typeof personalizedPaywall> | null>(null);
   const [plans, setPlans] = useState<Plan[] | null>(null);
   const [pricing, setPricing] = useState<'loading' | 'ready' | 'empty'>('loading');
   const [selected, setSelected] = useState<Plan['id']>('yearly');
@@ -78,6 +80,20 @@ export default function Paywall() {
   useEffect(() => {
     track('paywall_view', { from: from ?? 'direct' });
   }, [from]);
+
+  useEffect(() => {
+    if (from !== 'goal') return;
+    let cancel = false;
+    loadGoalFlow().then((saved) => {
+      if (cancel) return;
+      setGoalCopy(personalizedPaywall({
+        name: profile.name,
+        answers: saved?.answers ?? {},
+        invitedBonus: isInvitedUser() && freeLeft > 0,
+      }));
+    });
+    return () => { cancel = true; };
+  }, [from, profile.name, freeLeft]);
 
   useEffect(() => {
     let cancel = false;
@@ -115,10 +131,11 @@ export default function Paywall() {
     return () => { cancel = true; };
   }, []);
 
-  const exit = () => (from === 'onboarding' || !router.canGoBack() ? router.replace('/') : router.back());
+  const exit = () => (from === 'onboarding' || from === 'goal' || !router.canGoBack() ? router.replace('/') : router.back());
 
   // One-time welcome offer the first time someone closes the paywall (web; Play needs its own product).
   const leave = async () => {
+    track('paywall_dismiss', { from: from ?? 'direct' });
     if (Platform.OS === 'web' && webPlans?.amounts.yearly_offer && !(await AsyncStorage.getItem('offer_seen').catch(() => '1'))) {
       const open = await welcomeOfferOpen();
       await AsyncStorage.setItem('offer_seen', '1').catch(() => {});
@@ -197,6 +214,17 @@ export default function Paywall() {
       )
     : null;
 
+  if (from === 'goal' && !goalCopy) {
+    return (
+      <Screen edges={['top', 'bottom']} scroll={false}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space(4) }}>
+          <Portrait size={84} />
+          <Body italic muted>{s.loading}</Body>
+        </View>
+      </Screen>
+    );
+  }
+
   if (confirming) {
     return (
       <Screen edges={['top', 'bottom']} scroll={false}>
@@ -208,9 +236,10 @@ export default function Paywall() {
     );
   }
 
+  const shownBullets = goalCopy?.bullets ?? s.bullets;
   const bullets = (
     <View style={{ gap: compact ? space(1) : space(2) }}>
-      {s.bullets.map((b) => (
+      {shownBullets.map((b) => (
         <View key={b} style={{ flexDirection: 'row', gap: space(2) }}>
           <Lozenge />
           <Body style={{ flex: 1, fontSize: compact ? 14 : 16, lineHeight: compact ? 18 : 21 }}>{b}</Body>
@@ -272,7 +301,8 @@ export default function Paywall() {
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Kicker>{s.kicker}</Kicker>
-          <Heading size={compact ? 22 : 26}>{s.title}</Heading>
+          <Heading size={compact ? 22 : 26}>{goalCopy?.title ?? s.title}</Heading>
+          {goalCopy?.subtitle ? <Body muted style={{ fontSize: compact ? 14 : 16, lineHeight: compact ? 18 : 21 }}>{goalCopy.subtitle}</Body> : null}
         </View>
       </View>
 
@@ -376,7 +406,7 @@ export default function Paywall() {
 
       {msg ? <Body muted style={{ textAlign: 'center' }}>{msg}</Body> : null}
       <Pressable onPress={leave} accessibilityRole="button" style={styles.softCloseHit}>
-        <Text style={styles.softClose}>{s.softClose}</Text>
+        <Text style={styles.softClose}>{goalCopy?.close ?? s.softClose}</Text>
       </Pressable>
       {/* Web purchases are tied to this browser; "restore" only means something on Google Play. */}
       {Platform.OS !== 'web' ? <Button label={s.restore} variant="link" onPress={doRestore} disabled={!!busy} /> : (

@@ -9,6 +9,7 @@ import { getRitual, reportPwaInstall, type Ritual } from './api';
 import { isStandalone, onAppInstalled } from './pwa';
 import { capturePremiumParam, clearCompNotice, redeemStoredPremium } from './premiumComp';
 import { captureRef } from './track';
+import { loadGoalFlow } from './goalFlow';
 import { captureTransferParam, redeemPendingTransfer } from './webBilling';
 import { refreshPush } from './webpush';
 import { prefetchVisitorCountry } from './visitorCountry';
@@ -31,6 +32,8 @@ type AppState = {
   setFreeLeft: (n: number) => void;
   ritual: Ritual | null;
   refreshRitual: () => Promise<Ritual | null>;
+  goalPending: boolean;
+  setGoalPending: (pending: boolean) => void;
 };
 
 const Ctx = createContext<AppState | null>(null);
@@ -44,6 +47,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const [freeLeft, setFree] = useState(1);
 
   const [ritual, setRitual] = useState<Ritual | null>(null);
+  const [goalPending, setGoalPending] = useState(false);
 
   const setFreeLeft = useCallback((n: number) => {
     setFree(n);
@@ -75,9 +79,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [p, free] = await Promise.all([loadProfile(), AsyncStorage.getItem(FREE_KEY), capturePremiumParam(), prefetchVisitorCountry()]);
+        const [p, free, goal] = await Promise.all([loadProfile(), AsyncStorage.getItem(FREE_KEY), loadGoalFlow(), capturePremiumParam(), prefetchVisitorCountry()]);
         latest.current = p;
         setProfile(p);
+        setGoalPending(goal?.status === 'pending');
         await noteFeedbackSession(p.onboarded);
         if (free != null) setFree(Number(free));
         await captureRef();
@@ -162,6 +167,8 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setFreeLeft,
     ritual,
     refreshRitual,
+    goalPending,
+    setGoalPending,
   };
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
