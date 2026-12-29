@@ -50,6 +50,7 @@ node scripts/offline-fallback-test.mjs
 node scripts/seo-brazil-test.mjs
 node scripts/seo-mexico-test.mjs
 node --experimental-strip-types scripts/sse-chunk-stream-test.mjs
+node --experimental-strip-types scripts/marketing-source-test.mjs
 npm run typecheck && npm run lint
 ```
 

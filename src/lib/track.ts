@@ -3,6 +3,14 @@ import { Platform } from 'react-native';
 import { market } from '@/markets';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
 import { ensureUser, getAccessToken, looksLikeBot, supabase } from './supabase';
+import {
+  ACQ_KEY,
+  acqEventProps,
+  detectAcq,
+  parseStoredAcq,
+  resolveFirstTouch,
+  type AcqTouch,
+} from './acq';
 
 // First-party funnel events (Supabase `events` table). No third-party SDKs, no cookies.
 const REF_KEY = 'ref_v1';
@@ -13,6 +21,7 @@ const PAIR_KEY = 'pair_v1';
 const QUEUE_KEY = 'event_queue_v1';
 let ref: string | null = null;
 let shareSid: string | null = null;
+let acq: AcqTouch | null = null;
 let flushing = false;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 let queueChain: Promise<void> = Promise.resolve();
@@ -62,9 +71,29 @@ export async function clearPair() {
   await AsyncStorage.removeItem(PAIR_KEY).catch(() => {});
 }
 
+function landingSignals() {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') {
+    return { search: '', referrer: null as string | null, userAgent: null as string | null };
+  }
+  return {
+    search: window.location.search,
+    referrer: typeof document !== 'undefined' ? document.referrer || null : null,
+    userAgent: typeof navigator !== 'undefined' ? navigator.userAgent || null : null,
+  };
+}
+
+/** First-touch marketing source, stored separately from the creator ref. */
+async function captureAcq(alreadyOpened: boolean) {
+  const stored = parseStoredAcq(await AsyncStorage.getItem(ACQ_KEY).catch(() => null));
+  const detected = detectAcq(landingSignals());
+  acq = resolveFirstTouch({ stored, alreadyOpened, detected });
+  if (!stored && acq) await AsyncStorage.setItem(ACQ_KEY, JSON.stringify(acq)).catch(() => {});
+}
+
 /** Reads a creator code from the link (?c=maria) and keeps the first one ever seen. */
 export async function captureRef() {
   const stored = await AsyncStorage.getItem(REF_KEY).catch(() => null);
+  const alreadyOpened = !!(await AsyncStorage.getItem(FIRST_KEY).catch(() => null));
   let fromUrl: string | null = null;
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const q = new URLSearchParams(window.location.search);
@@ -89,7 +118,7 @@ export async function captureRef() {
       await AsyncStorage.setItem(PAIR_KEY, par.toLowerCase()).catch(() => {});
     }
     const i = q.get('i');
-    if (i && /^[a-z0-9]{5,12}$/i.test(i) && !(await AsyncStorage.getItem(FIRST_KEY).catch(() => null))) {
+    if (i && /^[a-z0-9]{5,12}$/i.test(i) && !alreadyOpened) {
       const n = (q.get('n') ?? '').replace(/[^\p{L} '-]/gu, '').trim().slice(0, 24);
       const invite: InviteContext = { code: i.toLowerCase(), kind: q.get('p') === 'casal' ? 'casal' : 'friend', name: n || null };
       await AsyncStorage.setItem(INVITE_KEY, JSON.stringify(invite)).catch(() => {});
@@ -98,7 +127,8 @@ export async function captureRef() {
   }
   ref = stored ?? fromUrl;
   if (!stored && fromUrl) await AsyncStorage.setItem(REF_KEY, fromUrl).catch(() => {});
-  if (!(await AsyncStorage.getItem(FIRST_KEY).catch(() => null))) {
+  await captureAcq(alreadyOpened);
+  if (!alreadyOpened) {
     await AsyncStorage.setItem(FIRST_KEY, '1').catch(() => {});
     const referrer = Platform.OS === 'web' && typeof document !== 'undefined' && document.referrer
       ? new URL(document.referrer).hostname : undefined;
@@ -131,9 +161,19 @@ export const creatorRef = () => (ref && ref !== 'invite' && ref !== 'share' ? re
 /** The first share id this person arrived with, if any. */
 export const firstShareSid = () => shareSid;
 
+/** The first-touch marketing source, if this visit (or an earlier one) recorded one. */
+export const firstTouchAcq = () => acq;
+
 function withShareSid(props: Record<string, unknown>) {
   if (shareSid && props.sid == null && ref === 'share') return { ...props, sid: shareSid };
   return props;
+}
+
+function withAcq(props: Record<string, unknown>) {
+  const extra = acqEventProps(acq);
+  if (!Object.keys(extra).length) return props;
+  // First-touch fields win so a later screen cannot rewrite the landing source.
+  return { ...props, ...extra };
 }
 
 async function readQueue(): Promise<QueuedEvent[]> {
@@ -247,7 +287,7 @@ if (Platform.OS === 'web' && typeof window !== 'undefined') {
  * and is sent after reconnect. Never throws.
  */
 export async function trackNow(name: string, props: Record<string, unknown> = {}, opts?: { keepalive?: boolean }) {
-  const row: QueuedEvent = { id: eventId(), name, props: withShareSid(props), ref, market: market.id };
+  const row: QueuedEvent = { id: eventId(), name, props: withAcq(withShareSid(props)), ref, market: market.id };
   try {
     if (offlineNow()) {
       await enqueue(row);
