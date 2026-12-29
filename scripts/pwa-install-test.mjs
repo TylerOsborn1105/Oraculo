@@ -51,6 +51,8 @@ if (!pwa.includes('scheme=${scheme}')) fail('Chrome handoff must set the https s
 if (!pwa.includes('S.browser_fallback_url')) fail('Chrome handoff must include a fallback URL');
 if (!pwa.includes("q.set('t', transfer)")) fail('handoff URL must keep the transfer token');
 if (!pwa.includes('creatorRef')) fail('handoff URL must keep the creator code');
+if (!pwa.includes('applyAcqHandoffParams')) fail('handoff URL must keep the first-touch marketing source');
+if (!pwa.includes("q.delete('fbclid')")) fail('handoff URL must not copy a real Facebook click id');
 if (!banners.includes('installHandoffUrl(transfer)')) fail('copy and Chrome buttons must share the attributed URL');
 if (!banners.includes('isAndroid()')) fail('Chrome button must be Android-only');
 if (!banners.includes('t.openInChrome')) fail('in-app sheet must show the Chrome button');

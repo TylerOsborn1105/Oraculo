@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { market } from '@/markets';
-import { creatorRef } from './track';
+import { applyAcqHandoffParams, detectAcq } from './acq';
+import { creatorRef, firstTouchAcq } from './track';
 
 // Web only: make the site installable ("Adicionar à tela inicial") and keep Chrome's install prompt
 // so we can offer it from our own button at a good moment.
@@ -98,14 +99,24 @@ export function isInAppBrowser() {
 }
 
 /**
- * The URL the copy-link button already uses: keep the creator code (?c=) and the
- * transfer token (?t=) so the jump into Chrome stays attributed and paid state follows.
+ * The URL the copy-link button already uses: keep the creator code (?c=), the first-touch
+ * marketing source, and the transfer token (?t=) so the jump into Chrome stays attributed
+ * and paid state follows. Chrome has its own storage, so the source has to travel on the URL.
  */
 export function installHandoffUrl(transfer: string | null): string {
   if (typeof window === 'undefined') return '';
   try {
     const c = creatorRef();
     const q = new URLSearchParams(c ? { c } : Object.fromEntries(new URLSearchParams(window.location.search)));
+    // Never copy a real Facebook click id into Chrome. Presence is rewritten below when we recorded it.
+    q.delete('fbclid');
+    const stored = firstTouchAcq();
+    const touch = stored ?? detectAcq({
+      search: window.location.search,
+      referrer: typeof document !== 'undefined' ? document.referrer : null,
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
+    });
+    applyAcqHandoffParams(q, touch);
     if (transfer) q.set('t', transfer);
     const qs = q.toString();
     return `${window.location.origin}/${qs ? `?${qs}` : ''}`;
