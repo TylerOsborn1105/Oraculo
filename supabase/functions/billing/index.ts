@@ -18,7 +18,7 @@ import { stripe, webStatus } from '../_shared/web.ts';
 import { grantCheckout, type Plan } from '../_shared/grant.ts';
 import { brazilCheckoutPlan } from '../_shared/brazilCheckout.ts';
 import { cleanCode, redeemTransfer, transferCode } from '../_shared/transfer.ts';
-import { MXN_NEW_LOOKUP_KEYS, mxnPriceGeneration, mxnPriceSet, priceSetId, pricesFor, type PriceGeneration } from '../_shared/prices.ts';
+import { MXN_CUTOFF_KEY, MXN_NEW_LOOKUP_KEYS, mxnPriceGeneration, mxnPriceSet, priceSetId, pricesFor, resolveMxnCutoffIso, type PriceGeneration } from '../_shared/prices.ts';
 import { leadPlanFor, resolvePriceCohort } from '../_shared/priceCohort.ts';
 import { visitorCountry } from '../_shared/visitor.ts';
 
@@ -75,8 +75,22 @@ async function offerShownAt(userId: string): Promise<string | null> {
 }
 
 /**
- * Mexico MXN only. USD and Brazil ignore this. Until MXN_NEW_USER_PRICES_AFTER is set,
- * every account stays on the legacy amounts.
+ * Same read pattern as the Brazil price_test_br_v2 switch: one push_config lookup
+ * per request, no process cache. Missing, empty, or "off" keeps legacy MXN prices.
+ * MXN_NEW_USER_PRICES_AFTER is only a fallback when the row is absent.
+ */
+async function loadMxnCutoffIso(): Promise<string | null> {
+  const { data } = await supabase.from('push_config').select('value').eq('key', MXN_CUTOFF_KEY).maybeSingle();
+  return resolveMxnCutoffIso({
+    configPresent: data != null,
+    configValue: data?.value,
+    envValue: Deno.env.get('MXN_NEW_USER_PRICES_AFTER'),
+  });
+}
+
+/**
+ * Mexico MXN only. USD and Brazil ignore this. Until the cutoff row (or the env fallback)
+ * holds an ISO timestamp, every account stays on the legacy amounts.
  */
 async function resolvePrices(market: string, country: string | null, user: { id: string; created_at?: string }, cohort: string) {
   const setId = priceSetId(market, country);
@@ -85,7 +99,7 @@ async function resolvePrices(market: string, country: string | null, user: { id:
   const generation = mxnPriceGeneration({
     createdAt: user.created_at,
     offerShownAt: await offerShownAt(user.id),
-    cutoffIso: Deno.env.get('MXN_NEW_USER_PRICES_AFTER'),
+    cutoffIso: await loadMxnCutoffIso(),
   });
   return { P: mxnPriceSet(generation), setId, generation };
 }

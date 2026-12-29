@@ -71,7 +71,35 @@ This repo now has the es-MX server copy. Nothing here was deployed, and no migra
 |---|---|
 | `reading` | es-MX persona, crisis reply, couple-reading labels, `CRISIS_RE`, and card names (`Caballero`) |
 | `push` | es-MX notification copy |
-| `billing` | statement descriptor `DONA LUPE` on Mexican charges (one-time: payment_intent suffix; subscriptions: three saved Stripe Products, see MX_SUB_PRODUCTS), the currency fallback in `grant.ts`, and Mexico MXN amounts. New accounts get the 2026 peso prices only after `MXN_NEW_USER_PRICES_AFTER` is set; older accounts keep $39 / $239 / $159 / $19 / $39. USD and BRL are unchanged. Checkout still uses inline `price_data` unless a matching catalog Price exists for the `dona_lupe_mxn_*_2026` lookup keys. |
+| `billing` | statement descriptor `DONA LUPE` on Mexican charges (one-time: payment_intent suffix; subscriptions: three saved Stripe Products, see MX_SUB_PRODUCTS), the currency fallback in `grant.ts`, and Mexico MXN amounts. New accounts get the 2026 peso prices only after `push_config.mxn_new_user_prices_after` holds an ISO UTC timestamp; older accounts keep $39 / $239 / $159 / $19 / $39. USD and BRL are unchanged. Checkout still uses inline `price_data` unless a matching catalog Price exists for the `dona_lupe_mxn_*_2026` lookup keys. |
 | `stripe-sync` | same currency fallback in `grant.ts` (BRL when the charge currency is missing and the market is not es-MX; MXN when it is es-MX and the currency is missing) |
 
 `delete-me` does not import those files. Brazil prices, the Brazil descriptor `DONA CIDA`, and the Brazil persona are the same strings as before. Pix stays limited to BRL.
+
+## Mexico new-user price cutoff
+
+The cutoff lives in `public.push_config`, the same table as Brazil's `price_test_br_v2` switch. The table already stores arbitrary `(key, value)` rows, so this needs no migration. `billing` reads the row on each Mexico request, the same way it reads the Brazil switch. A missing row, an empty value, or `off` keeps every Mexico account on the legacy amounts. `MXN_NEW_USER_PRICES_AFTER` is only a fallback when the row is absent. Do not write this row until the owner says yes, and only after the matching `billing` deploy.
+
+Turn the new prices on (replace the timestamp with the UTC moment the owner approves):
+
+```sql
+insert into public.push_config (key, value)
+values ('mxn_new_user_prices_after', '2026-12-29T15:00:00.000Z')
+on conflict (key) do update set value = excluded.value;
+```
+
+Accounts created at or after that timestamp get $59 / $259 / $199 / $29 / $49. Older accounts, and anyone shown the welcome offer before the cutoff, keep $39 / $239 / $159 / $19 / $39.
+
+Turn it off, and roll back:
+
+```sql
+update public.push_config
+  set value = 'off'
+  where key = 'mxn_new_user_prices_after';
+```
+
+After that update, new checkouts go back to the legacy amounts. Existing Stripe subscriptions stay on the Price they already have. Confirm the row:
+
+```sql
+select key, value from public.push_config where key = 'mxn_new_user_prices_after';
+```

@@ -9,6 +9,7 @@ import {
   mxnPriceSet,
   pricesFor,
   priceSetId,
+  resolveMxnCutoffIso,
 } from '../supabase/functions/_shared/prices.ts';
 
 function fail(msg) {
@@ -59,6 +60,47 @@ if (MXN_NEW_LOOKUP_KEYS.yearly_offer !== 'dona_lupe_mxn_yearly_offer_2026') fail
 if (mxnPriceGeneration({ createdAt: '2026-12-01T00:00:00Z', cutoffIso: null }) !== 'legacy') {
   fail('missing cutoff must keep legacy prices');
 }
+if (mxnPriceGeneration({ createdAt: '2026-12-30T00:00:00Z', cutoffIso: 'off' }) !== 'legacy') {
+  fail('cutoff off must keep legacy prices');
+}
+if (mxnPriceGeneration({ createdAt: '2026-12-30T00:00:00Z', cutoffIso: '' }) !== 'legacy') {
+  fail('empty cutoff must keep legacy prices');
+}
+
+const iso = '2026-12-29T15:00:00.000Z';
+if (resolveMxnCutoffIso({ configPresent: true, configValue: iso, envValue: '2026-01-01T00:00:00.000Z' }) !== iso) {
+  fail('a push_config timestamp must win over the env fallback');
+}
+if (resolveMxnCutoffIso({ configPresent: true, configValue: 'off', envValue: iso }) !== null) {
+  fail('push_config off must turn the gate off even if the env fallback is set');
+}
+if (resolveMxnCutoffIso({ configPresent: true, configValue: '', envValue: iso }) !== null) {
+  fail('an empty push_config value must turn the gate off');
+}
+if (resolveMxnCutoffIso({ configPresent: false, envValue: iso }) !== iso) {
+  fail('a missing push_config row must fall back to the env timestamp');
+}
+if (resolveMxnCutoffIso({ configPresent: false, envValue: 'off' }) !== null) {
+  fail('env off must keep the gate off');
+}
+if (resolveMxnCutoffIso({ configPresent: false, envValue: null }) !== null) {
+  fail('missing config and missing env must keep the gate off');
+}
+if (resolveMxnCutoffIso({ configPresent: true, configValue: 'not-a-date', envValue: iso }) !== null) {
+  fail('an unreadable push_config value must keep the gate off');
+}
+if (mxnPriceGeneration({
+  createdAt: '2026-12-30T00:00:00Z',
+  cutoffIso: resolveMxnCutoffIso({ configPresent: true, configValue: iso }),
+}) !== 'new') {
+  fail('a new account after the config cutoff must get the new prices');
+}
+if (mxnPriceGeneration({
+  createdAt: '2026-12-01T00:00:00Z',
+  cutoffIso: resolveMxnCutoffIso({ configPresent: true, configValue: iso }),
+}) !== 'legacy') {
+  fail('an older account must stay on legacy prices after the config cutoff');
+}
 if (mxnPriceGeneration({ createdAt: '2026-12-01T00:00:00Z', cutoffIso: '2026-12-29T00:00:00Z' }) !== 'legacy') {
   fail('accounts created before the cutoff must keep legacy prices');
 }
@@ -77,7 +119,11 @@ if (mxnPriceGeneration({
 }
 
 const billing = readFileSync('supabase/functions/billing/index.ts', 'utf8');
-if (!billing.includes('MXN_NEW_USER_PRICES_AFTER')) fail('billing must read the new-user cutoff secret');
+if (!billing.includes('mxn_new_user_prices_after') && !billing.includes('MXN_CUTOFF_KEY')) {
+  fail('billing must read the new-user cutoff from push_config');
+}
+if (!billing.includes("from('push_config')")) fail('billing must load the Mexico cutoff the same way as the Brazil switch');
+if (!billing.includes('MXN_NEW_USER_PRICES_AFTER')) fail('billing must keep the env var as a fallback');
 if (!billing.includes('mxnPriceGeneration')) fail('billing must grandfather by account age');
 if (!billing.includes('catalogPriceId')) fail('billing must be able to read catalog Prices by lookup_key');
 if (!billing.includes("price_data:")) fail('checkout must still fall back to inline price_data');
