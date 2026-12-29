@@ -167,6 +167,8 @@ export default function Onboarding() {
         r = lost;
       }
       await inviteP;
+      // The reading's freeLeft is counted before the invite bonus lands. Refresh so the paywall sees the bonus.
+      if (invite) await refreshRitual();
       const crisis = r.crisis || isCrisis(question.trim());
       const [{ ReadingView }] = await Promise.all([
         readingViewP,
@@ -302,11 +304,13 @@ export default function Onboarding() {
     // Goal flow first, while onboarded is still false, so a reload cannot skip it and land on home.
     // Invited people see it too. Skip later goes home and keeps every free or bonus question.
     if (shouldStartGoalFlowAfterOnboarding({ enabled: goalFlowEnabled(), crisis, premium: paid })) {
-      track('onboarding_complete', { crisis, premium: paid, freeLeft, invited });
+      const ritual = crisis ? null : await refreshRitual();
+      const left = typeof ritual?.freeLeft === 'number' ? ritual.freeLeft : freeLeft;
+      track('onboarding_complete', { crisis, premium: paid, freeLeft: left, invited });
       await startGoalFlow();
       setGoalPending(true);
       await updateProfile({ onboarded: true });
-      track('onboarding_exit', { to: 'goal', freeLeft });
+      track('onboarding_exit', { to: 'goal', freeLeft: left });
       router.replace('/goal');
       return;
     }
