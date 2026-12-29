@@ -79,7 +79,9 @@ for (const [file, canonical] of legal) {
 }
 
 const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-if (locs.length !== 123) fail(`Brazil sitemap must keep 123 URLs, found ${locs.length}`);
+if (locs.length !== 125) fail(`Brazil sitemap must keep 125 URLs, found ${locs.length}`);
+if (!sitemap.includes('https://donacida.app/combinacoes-baralho-cigano')) fail('sitemap missing combinacoes-baralho-cigano');
+if (!sitemap.includes('https://donacida.app/tarot-do-amor-gratis')) fail('sitemap missing tarot-do-amor-gratis');
 if (!sitemap.includes('<lastmod>2026-12-24</lastmod>')) fail('sitemap lastmod was not refreshed');
 for (const loc of [
   'https://donacida.app/',

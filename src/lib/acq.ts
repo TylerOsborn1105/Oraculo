@@ -2,7 +2,7 @@
 
 export const ACQ_KEY = 'acq_v1';
 
-export const ACQ_SOURCES = ['facebook', 'instagram', 'tiktok', 'youtube', 'kwai', 'whatsapp'] as const;
+export const ACQ_SOURCES = ['facebook', 'instagram', 'tiktok', 'youtube', 'kwai', 'whatsapp', 'google'] as const;
 export type AcqSource = (typeof ACQ_SOURCES)[number];
 export type AcqVia = 'utm' | 'fbclid' | 'referrer' | 'inapp';
 

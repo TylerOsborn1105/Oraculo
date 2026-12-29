@@ -222,6 +222,8 @@ try {
     for (const name of ['privacidade.html', 'termos.html', 'termos-criadores.html', 'criadores.html', 'dona-cida.jpg', 'og-donacida.jpg']) {
       rmSync(join(root, 'dist', name), { force: true });
     }
+    rmSync(join(root, 'dist/combinacoes-baralho-cigano'), { recursive: true, force: true });
+    rmSync(join(root, 'dist/tarot-do-amor-gratis'), { recursive: true, force: true });
     assertDistMexicoSeo();
     const portugueseCreators = join(root, 'dist/termos-criadores.html');
     if (existsSync(portugueseCreators)) {

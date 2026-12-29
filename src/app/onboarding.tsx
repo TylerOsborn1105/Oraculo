@@ -19,6 +19,7 @@ import { ReminderPrompt } from '@/components/Banners';
 import { maskDate, parseBirthDate } from '@/lib/profile';
 import { useApp } from '@/lib/state';
 import { clearInvite, getInvite, isInvitedUser, markInvited, track, type InviteContext } from '@/lib/track';
+import { loadReadingIntent } from '@/lib/readingIntent';
 import { market, type Focus, type Relationship } from '@/markets';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -103,6 +104,14 @@ export default function Onboarding() {
           }
         }
       } catch { /* corrupt draft: start fresh */ }
+      const intent = await loadReadingIntent();
+      const d = raw ? (() => { try { return JSON.parse(raw) as Draft; } catch { return null; } })() : null;
+      const locked = d?.step === 'reading' || d?.step === 'daily' || d?.step === 'shuffle';
+      if (intent && !locked) {
+        if (intent.deck) setDeck(intent.deck);
+        if (intent.focus) setFocus(intent.focus);
+        if (intent.q && !(d?.question ?? '').trim()) setQuestion(intent.q);
+      }
       setHydrated(true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
