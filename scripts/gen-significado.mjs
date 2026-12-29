@@ -827,6 +827,9 @@ ${options}
 <noscript><p>Para ler a combinação nesta página, ative o JavaScript. A lista das 36 cartas, com o significado de cada uma, continua abaixo.</p></noscript>
 <div id="leitura" hidden></div>
 <p class="aviso" id="aviso" hidden></p>
+<div id="leitura-cta" hidden>
+${cta({ deck: 'cigano', page: '/combinacoes-baralho-cigano', label: 'Tire uma leitura grátis de Baralho Cigano sobre a sua pergunta' })}
+</div>
 <h2>Como eu leio duas cartas juntas</h2>
 <p>Primeiro eu digo o que cada carta é, em uma linha. Depois, se essa dupla já tem um texto conhecido na minha mesa, eu uso esse texto. Se não tem, eu junto o sentido geral das duas e olho o amor e o trabalho. A terceira carta, quando entra, muda o tom: não apaga as outras, só mostra o jeito como o assunto anda.</p>
 <p>Um exemplo clássico: ${esc(sample.title)}. ${esc(sample.paragraphs[0])}</p>
@@ -853,8 +856,9 @@ ${footer()}`;
     aviso.textContent = text || '';
   }
   function firstSentence(text) {
-    var cut = String(text || '').split(/\\.\\s/)[0] || '';
-    return cut.trim();
+    var s = String(text || '').trim();
+    var m = s.match(/^.*?[.!?](?=\\s|$)/);
+    return (m ? m[0] : s).trim();
   }
   function lower(line) {
     var text = String(line || '').trim();
@@ -889,8 +893,10 @@ ${footer()}`;
     var written = lookup(a.key, b.key);
     if (written) paragraphs.push(written);
     else paragraphs.push('Juntas, ' + a.name + ' e ' + b.name + ' pedem para você ler um assunto à luz do outro. ' + firstSentence(a.geral) + ' ' + firstSentence(b.geral));
-    paragraphs.push('No amor, ' + a.name + ' diz: ' + firstSentence(a.amor) + ' ' + b.name + ' diz: ' + firstSentence(b.amor));
-    paragraphs.push('No trabalho, ' + a.name + ' diz: ' + firstSentence(a.trabalho) + ' ' + b.name + ' diz: ' + firstSentence(b.trabalho));
+    paragraphs.push(a.name + ', no amor: ' + firstSentence(a.amor));
+    paragraphs.push(b.name + ', no amor: ' + firstSentence(b.amor));
+    paragraphs.push(a.name + ', no trabalho: ' + firstSentence(a.trabalho));
+    paragraphs.push(b.name + ', no trabalho: ' + firstSentence(b.trabalho));
     if (c) {
       paragraphs.push('A terceira carta, ' + c.name + ', entra como o tom da mesa: ' + c.plain);
       var extra = lookup(a.key, c.key) || lookup(b.key, c.key);
@@ -910,11 +916,16 @@ ${footer()}`;
     document.getElementById('carta-3').value = '';
     leitura.hidden = true;
     leitura.innerHTML = '';
+    var ctaBox = document.getElementById('leitura-cta');
+    if (ctaBox) ctaBox.hidden = true;
     showAviso('');
   });
   document.getElementById('mesa-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var picked = currentPick();
+    var uniqueCount = picked.filter(function (key, i) { return picked.indexOf(key) === i; }).length;
+    var ctaBox = document.getElementById('leitura-cta');
+    if (ctaBox) ctaBox.hidden = true;
     if (picked.length === 0) {
       leitura.hidden = true;
       showAviso('Escolha pelo menos duas cartas para eu ler a combinação.');
@@ -942,7 +953,12 @@ ${footer()}`;
       node.textContent = p;
       leitura.appendChild(node);
     });
-    showAviso(result.ok ? '' : result.paragraphs[0]);
+    if (picked.length !== uniqueCount && uniqueCount > 1) {
+      showAviso('Você repetiu uma carta. No baralho de verdade ela não sai duas vezes. Eu li as cartas distintas.');
+    } else {
+      showAviso(result.ok ? '' : result.paragraphs[0]);
+    }
+    if (ctaBox && result.ok) ctaBox.hidden = false;
     leitura.scrollIntoView({ block: 'start' });
   });
 })();

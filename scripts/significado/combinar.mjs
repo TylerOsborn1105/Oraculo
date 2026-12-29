@@ -1,8 +1,9 @@
 /** Deterministic Baralho Cigano combination text, built from the published card meanings. */
 
 function firstSentence(text) {
-  const cut = String(text || '').split(/(?<=\.)\s/)[0] || '';
-  return cut.trim();
+  const s = String(text || '').trim();
+  const m = s.match(/^.*?[.!?](?=\s|$)/);
+  return (m ? m[0] : s).trim();
 }
 
 function pairKey(a, b) {
@@ -71,8 +72,10 @@ export function interpretCombination(cards, keys) {
       `Juntas, ${a.name} e ${b.name} pedem para você ler um assunto à luz do outro. ${firstSentence(a.geral)} ${firstSentence(b.geral)}`,
     );
   }
-  paragraphs.push(`No amor, ${a.name} diz: ${firstSentence(a.amor)} ${b.name} diz: ${firstSentence(b.amor)}`);
-  paragraphs.push(`No trabalho, ${a.name} diz: ${firstSentence(a.trabalho)} ${b.name} diz: ${firstSentence(b.trabalho)}`);
+  paragraphs.push(`${a.name}, no amor: ${firstSentence(a.amor)}`);
+  paragraphs.push(`${b.name}, no amor: ${firstSentence(b.amor)}`);
+  paragraphs.push(`${a.name}, no trabalho: ${firstSentence(a.trabalho)}`);
+  paragraphs.push(`${b.name}, no trabalho: ${firstSentence(b.trabalho)}`);
 
   if (c) {
     const withFirst = lookupCombo(cards, a.key, c.key);
