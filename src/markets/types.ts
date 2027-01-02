@@ -210,6 +210,8 @@ export type Market = {
       share: string;
       /** One quiet share action after a reading. Opens the phone share sheet. */
       shareAction: string;
+      /** Quiet line under the cards while they turn and the reading is still arriving. */
+      waiting: string;
       again: string;
       shareFooter: string;
       signature: string;

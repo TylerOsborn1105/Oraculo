@@ -288,6 +288,7 @@ const market: Market = {
       reversed: 'invertida',
       share: 'Compartir lectura',
       shareAction: 'Compartir',
+      waiting: 'Doña Lupe está leyendo tus cartas…',
       again: 'Hacer otra pregunta',
       shareFooter: 'Me echó las cartas Doña Lupe',
       signature: 'Con cariño, Doña Lupe',
