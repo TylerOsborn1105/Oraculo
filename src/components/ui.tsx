@@ -17,12 +17,13 @@ export function Paper({ children, style }: { children: ReactNode; style?: ViewSt
       {/* width/height 100%: without them the web build draws this square (as tall as it is wide) and the shading stops mid-screen. */}
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
-          <RadialGradient id="fox" cx="50" cy="45" r="75" gradientUnits="userSpaceOnUse">
-            <Stop offset="0.55" stopColor={colors.paperEdge} stopOpacity="0" />
-            <Stop offset="1" stopColor="#8A6A3E" stopOpacity="0.28" />
+          <RadialGradient id="foxPaper" cx="50" cy="42" r="78" gradientUnits="userSpaceOnUse">
+            <Stop offset="0.42" stopColor={colors.paperEdge} stopOpacity="0" />
+            <Stop offset="0.78" stopColor="#8A6A3E" stopOpacity="0.16" />
+            <Stop offset="1" stopColor="#6E4E2A" stopOpacity="0.38" />
           </RadialGradient>
         </Defs>
-        <Rect x="0" y="0" width="100" height="100" fill="url(#fox)" />
+        <Rect x="0" y="0" width="100" height="100" fill="url(#foxPaper)" />
       </Svg>
       {children}
     </View>
@@ -213,14 +214,14 @@ export function WaxSeal({ size = 56, glyph = '✶' }: { size?: number; glyph?: s
 export function Colophon({ children }: { children: ReactNode }) {
   return (
     <View style={{ alignItems: 'center', gap: space(2), marginTop: space(6) }}>
-      <Svg width={40} height={10}><Path d="M0 5 H14 M26 5 H40" stroke={colors.inkFaint} strokeWidth={0.8} /><Path d="M20 1 L24 5 L20 9 L16 5 Z" fill={colors.inkFaint} /></Svg>
+      <Svg width={40} height={10}><Path d="M0 5 H14 M26 5 H40" stroke={colors.oxblood} strokeWidth={0.8} /><Path d="M20 1 L24 5 L20 9 L16 5 Z" fill={colors.oxblood} /></Svg>
       <Text style={{ fontFamily: fonts.caps, fontSize: 13, letterSpacing: 2, color: colors.inkFaint, textAlign: 'center' }}>{children}</Text>
     </View>
   );
 }
 
 export function Hairline() {
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.inkFaint, marginVertical: space(2) }} />;
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(126,42,38,0.38)', marginVertical: space(2) }} />;
 }
 
 const styles = StyleSheet.create({

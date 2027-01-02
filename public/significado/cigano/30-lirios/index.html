@@ -28,8 +28,8 @@
 @font-face { font-family: "EB Garamond"; src: url("/fonts/EBGaramond_400Regular_Italic.7d662348.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-html { background: #F3EBDD; }
-body { font-family: "EB Garamond", Georgia, serif; font-size: 19px; max-width: 680px; margin: 0 auto; padding: 28px 22px 72px; line-height: 1.6; color: #211B17; background: #F3EBDD; }
+html { background-color: #F3EBDD; background-image: radial-gradient(120% 90% at 50% 36%, rgba(243,235,221,0) 42%, rgba(110,78,42,0.22) 100%), url("/paper.png"); background-repeat: no-repeat, repeat; background-size: 100% 100%, 168px 168px; }
+body { font-family: "EB Garamond", Georgia, serif; font-size: 19px; max-width: 680px; margin: 0 auto; padding: 28px 22px 72px; line-height: 1.6; color: #211B17; background: transparent; }
 h1, h2, h3 { font-family: "IM Fell English", Georgia, serif; font-weight: normal; line-height: 1.25; }
 h1 { font-size: 2rem; margin: 0.2rem 0 0.6rem; }
 h2 { font-size: 1.35rem; margin: 2rem 0 0.4rem; color: #7E2A26; }
@@ -53,7 +53,7 @@ figcaption { font-style: italic; color: #5A4E44; font-size: 0.95rem; margin-top:
 .note { border: 1px solid #211B17; outline: 1px solid #211B17; outline-offset: 3px; padding: 14px 18px; margin-top: 2.2rem; font-style: italic; }
 .meta { font-style: italic; color: #5A4E44; }
 ul.cards, ul.plain { padding: 0; margin: 0.4rem 0 0; list-style: none; }
-ul.cards li { border-bottom: 1px solid #D8C7A8; }
+ul.cards li { border-bottom: 1px solid rgba(126,42,38,0.28); }
 ul.cards a { display: flex; gap: 14px; align-items: baseline; padding: 9px 0; color: #211B17; text-decoration: none; }
 ul.cards a:hover, ul.cards a:focus { color: #7E2A26; }
 ul.cards .n { font-variant-numeric: tabular-nums; min-width: 1.6rem; color: #7E2A26; font-family: "IM Fell English", Georgia, serif; }
@@ -65,14 +65,15 @@ ul.cards .resumo { font-size: 0.95rem; color: #5A4E44; font-style: italic; }
 .cta-top { margin-top: 0.8rem; }
 .busca { margin: 1.2rem 0 0.6rem; }
 .busca label { display: block; margin-bottom: 0.35rem; }
-.busca input { width: 100%; font: inherit; font-size: 1.05rem; padding: 10px 12px; border: 1px solid #211B17; background: #F3EBDD; color: #211B17; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #7E2A26; outline-offset: 2px; }
+.busca input { width: 100%; font: inherit; font-size: 1.05rem; padding: 10px 12px; border: 1px solid #211B17; background: rgba(233,221,200,0.78); color: #211B17; }
 .busca .hint { font-style: italic; color: #5A4E44; font-size: 0.95rem; }
 .escolhe { margin: 0.8rem 0 0.4rem; }
 .escolhe label { display: block; margin: 0.7rem 0 0.3rem; }
-.escolhe select { width: 100%; font: inherit; font-size: 1.05rem; padding: 10px 12px; border: 1px solid #211B17; background: #F3EBDD; color: #211B17; min-height: 44px; }
+.escolhe select { width: 100%; font: inherit; font-size: 1.05rem; padding: 10px 12px; border: 1px solid #211B17; background: rgba(233,221,200,0.78); color: #211B17; min-height: 44px; }
 .acoes { display: flex; flex-wrap: wrap; gap: 10px; margin: 0.6rem 0 1rem; }
 .acoes button { font: inherit; padding: 10px 14px; border: 1px solid #7E2A26; background: #7E2A26; color: #F3EBDD; min-height: 44px; }
-.acoes button.sec { background: #F3EBDD; color: #7E2A26; }
+.acoes button.sec { background: rgba(233,221,200,0.78); color: #7E2A26; }
 .aviso { border: 1px solid #7E2A26; padding: 10px 12px; }
 #leitura { margin-top: 1rem; }
 @media (max-width: 420px) {

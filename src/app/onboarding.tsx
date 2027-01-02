@@ -612,7 +612,7 @@ const styles = StyleSheet.create({
   },
   box: {
     fontFamily: fonts.body, fontSize: 19, color: colors.ink, minHeight: 120, borderWidth: 1, borderColor: colors.ink,
-    borderRadius: radius, padding: space(4), textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.35)',
+    borderRadius: radius, padding: space(4), textAlignVertical: 'top', backgroundColor: 'rgba(233,221,200,0.78)',
   },
   suggestion: { fontFamily: fonts.bodyItalic, fontSize: 18, color: colors.oxblood },
   error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 16 },

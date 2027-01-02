@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Body, Button, Heading, Screen } from '@/components/ui';
+import { Body, Button, Heading, Paper, Screen } from '@/components/ui';
 import { useAppFonts } from '@/lib/fonts';
 import { isCompGrantedNotice } from '@/lib/premiumComp';
 import { AppStateProvider, useApp } from '@/lib/state';
@@ -50,9 +50,11 @@ function Gate() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.oxblood} />
-      </View>
+      <Paper>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator color={colors.oxblood} />
+        </View>
+      </Paper>
     );
   }
   const top: string | undefined = segments[0];
@@ -67,7 +69,7 @@ function Gate() {
   const stack = (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.paper },
+        headerStyle: { backgroundColor: colors.paperDeep },
         headerTintColor: colors.ink,
         headerTitleStyle: { fontFamily: fonts.display, fontSize: 22 },
         contentStyle: { backgroundColor: colors.paper },
@@ -112,7 +114,7 @@ function Gate() {
 
 export default function RootLayout() {
   const fontsReady = useAppFonts();
-  if (!fontsReady) return <View style={{ flex: 1, backgroundColor: colors.paper }} />;
+  if (!fontsReady) return <Paper>{null}</Paper>;
 
   return (
     <SafeAreaProvider>

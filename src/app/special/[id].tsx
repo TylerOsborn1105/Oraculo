@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   thumb: { width: 120, height: 120 * 1.68, borderRadius: 4 },
   box: {
     fontFamily: fonts.body, fontSize: 18, color: colors.ink, minHeight: 90, borderWidth: 1, borderColor: colors.ink,
-    borderRadius: radius, padding: space(4), textAlignVertical: 'top', backgroundColor: 'rgba(255,255,255,0.35)',
+    borderRadius: radius, padding: space(4), textAlignVertical: 'top', backgroundColor: 'rgba(233,221,200,0.78)',
   },
   each: { fontFamily: fonts.body, color: colors.oxblood, fontSize: 15, textAlign: 'center', marginTop: -4 },
   error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 16 },

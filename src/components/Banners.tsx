@@ -221,6 +221,7 @@ export function InstallBanner({ ready = false }: { ready?: boolean }) {
             snoozeInstall();
             setHidden(true);
           }}
+          style={styles.laterHit}
         >
           <Text style={styles.later}>{t.later}</Text>
         </Pressable>
@@ -274,7 +275,7 @@ export function NotifyCard({ moment = 'daily' }: { moment?: 'daily' | 'reading' 
         <View style={{ flex: 1 }}>
           <Button label={installFirst ? market.strings.install.now : t.yes} onPress={yes} />
         </View>
-        <Pressable hitSlop={10} onPress={() => { snoozeAsk(); setAsk(false); }}>
+        <Pressable hitSlop={10} onPress={() => { snoozeAsk(); setAsk(false); }} style={styles.laterHit}>
           <Text style={styles.later}>{t.later}</Text>
         </Pressable>
       </View>
@@ -319,7 +320,7 @@ export function ReminderPrompt({ moment = 'daily' }: { moment?: 'daily' | 'readi
             }}
           />
         </View>
-        <Pressable hitSlop={10} onPress={() => { snoozeAsk(); setAsk(false); }}>
+        <Pressable hitSlop={10} onPress={() => { snoozeAsk(); setAsk(false); }} style={styles.laterHit}>
           <Text style={styles.later}>{t.later}</Text>
         </Pressable>
       </View>
@@ -328,7 +329,7 @@ export function ReminderPrompt({ moment = 'daily' }: { moment?: 'daily' | 'readi
 }
 
 const styles = StyleSheet.create({
-  notify: { gap: space(3), padding: space(4), borderRadius: radius, borderWidth: 1, borderColor: colors.ink, backgroundColor: 'rgba(255,255,255,0.35)' },
+  notify: { gap: space(3), padding: space(4), borderRadius: radius, borderWidth: 1, borderColor: colors.ink, backgroundColor: 'rgba(233,221,200,0.78)' },
   season: {
     flexDirection: 'row', alignItems: 'center', gap: space(4), padding: space(3),
     backgroundColor: colors.ink, borderRadius: radius,
@@ -346,9 +347,10 @@ const styles = StyleSheet.create({
   installTitle: { fontFamily: fonts.display, fontSize: 21, color: colors.ink },
   installBody: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft, lineHeight: 20 },
   later: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft, textDecorationLine: 'underline' },
+  laterHit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   backdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.6)', justifyContent: 'center', padding: space(5) },
   sheet: {
-    backgroundColor: colors.paper, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6),
+    backgroundColor: colors.paperDeep, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6),
     gap: space(4), width: '100%', maxWidth: 460, alignSelf: 'center',
   },
   step: { flexDirection: 'row', gap: space(3), alignItems: 'flex-start' },
