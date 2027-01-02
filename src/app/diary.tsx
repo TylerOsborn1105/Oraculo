@@ -1,11 +1,11 @@
 import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ShareFriendButton } from '@/components/ShareFriendButton';
 import { Body, Button, Colophon, Heading, Kicker, Ornament, Screen } from '@/components/ui';
 import { cardByKey } from '@/decks';
-import { getDiary, type DiaryEntry } from '@/lib/api';
+import { getDiary, peekDiaryCache, type DiaryEntry } from '@/lib/api';
 import { inviteUrl, shareWhatsApp } from '@/lib/invite';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
@@ -21,17 +21,37 @@ export default function Diary() {
 
   useEffect(() => {
     let cancel = false;
-    getDiary(90, ['daily', 'ask']).then((rows) => {
+    const kinds: ('daily' | 'ask')[] = ['daily', 'ask'];
+    peekDiaryCache(90, kinds).then((cached) => {
+      if (cancel || !cached) return;
+      setUnavailable(false);
+      setEntries(cached);
+    });
+    getDiary(90, kinds).then((rows) => {
       if (cancel) return;
       if (!rows) {
-        setEntries([]);
-        setUnavailable(true);
+        setEntries((prev) => {
+          if (prev && prev.length) return prev;
+          setUnavailable(true);
+          return [];
+        });
         return;
       }
       setUnavailable(false);
       setEntries(rows);
     });
-    return () => { cancel = true; };
+    const again = () => {
+      getDiary(90, kinds).then((rows) => {
+        if (cancel || !rows) return;
+        setUnavailable(false);
+        setEntries(rows);
+      });
+    };
+    if (Platform.OS === 'web' && typeof window !== 'undefined') window.addEventListener('online', again);
+    return () => {
+      cancel = true;
+      if (Platform.OS === 'web' && typeof window !== 'undefined') window.removeEventListener('online', again);
+    };
   }, []);
 
   const fmt = new Intl.DateTimeFormat(market.locale, { weekday: 'long', day: 'numeric', month: 'long' });

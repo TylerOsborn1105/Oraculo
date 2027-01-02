@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Platform, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Animated, Platform, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { cardByKey } from '@/decks';
 import type { Reading } from '@/lib/api';
 import { shareCapturedView } from '@/lib/captureView';
@@ -29,10 +29,15 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
   useUsVisitor();
   const { width } = useWindowDimensions();
   const n = reading.cards.length;
+  const cardKey = reading.cards.map((c) => c.key).join('|');
   const perRow = n <= 3 ? n : n <= 6 ? 3 : 4;
   const gap = space(3);
-  const cardW = Math.min(140, (width - space(12) - gap * (perRow - 1)) / perRow);
-  const [allRevealed, setAllRevealed] = useState(false);
+  const cardW = Math.min(156, (width - space(6) - gap * (perRow - 1)) / perRow);
+  const [revealedFor, setRevealedFor] = useState<string | null>(n === 0 ? '' : null);
+  const [shareFallbackFor, setShareFallbackFor] = useState<string | null>(null);
+  const allRevealed = n === 0 || revealedFor === cardKey;
+  const shareFallback = shareFallbackFor === cardKey;
+  const [fade] = useState(() => new Animated.Value(0));
   const shareRef = useRef<ComponentRef<typeof View>>(null);
   const paragraphs = reading.text.split(/\n+/).filter(Boolean);
 
@@ -61,13 +66,26 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
         setCopied(true);
         setTimeout(() => setCopied(false), 3000);
       }
-      return;
+      return result;
     }
     track('share', { cards: reading.cards.length, platform: Platform.OS });
-    if (await shareCapturedView(shareRef, market.strings.reading.share)) return;
+    if (await shareCapturedView(shareRef, market.strings.reading.share)) return 'shared';
     const { url, text } = sharePayload();
-    Share.share({ message: `${text}\n${url}` }).catch(() => {});
+    try {
+      await Share.share({ message: `${text}\n${url}` });
+      return 'shared';
+    } catch {
+      return 'none';
+    }
   };
+
+  useEffect(() => {
+    if (!allRevealed) {
+      fade.setValue(0);
+      return;
+    }
+    Animated.timing(fade, { toValue: 1, duration: 280, useNativeDriver: true }).start();
+  }, [allRevealed, fade, cardKey]);
 
   // Crisis: the server sends crisis: true with the support line and no cards. A client phrase match
   // does the same if that reply never arrives. No share button and no paywall from here.
@@ -91,11 +109,23 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
       ? market.strings.reading.deathReassuranceThisCard
       : null;
   const streaming = reading.id === 'streaming' || (!!reading.cards.length && !reading.text);
+  const textDone = !!reading.text && !streaming;
+  const showReading = allRevealed;
+
+  const openShare = async () => {
+    const canNative = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+    if (!canNative) {
+      setShareFallbackFor(cardKey);
+      return;
+    }
+    const result = await share();
+    if (result === 'none') setShareFallbackFor(cardKey);
+  };
 
   return (
     <View style={{ gap: space(5) }}>
-      {question ? <Body italic muted>“{question}”</Body> : null}
-      <View style={[styles.grid, { gap }]}>
+      {question && showReading && textDone ? <Body italic muted>“{question}”</Body> : null}
+      <View style={[styles.grid, styles.spread, { gap }]}>
         {reading.cards.map((c, i) => (
           <TarotCard
             key={`${c.key}-${i}`}
@@ -104,34 +134,40 @@ export function ReadingView({ reading, question, onAgain, label, after, hideWhat
             faceDown
             autoRevealMs={500 + i * 500}
             label={n > 1 ? `${roman(i + 1)} · ${reading.positions[i]}` : reading.positions[i]}
-            onRevealed={i === n - 1 ? () => { setAllRevealed(true); onAllRevealed?.(); } : undefined}
+            onRevealed={i === n - 1 ? () => { setRevealedFor(cardKey); onAllRevealed?.(); } : undefined}
           />
         ))}
       </View>
 
-      <View style={{ gap: space(3) }}>
-        <Ornament />
-        {paragraphs.map((p, i) => (i === 0 ? <DropCapBody key={i} text={p} /> : <Body key={i}>{p}</Body>))}
-        {streaming && !paragraphs.length ? <Body muted italic>{market.strings.home.dailyLoading}</Body> : null}
-        {deathLine && allRevealed ? <Body italic>{deathLine}</Body> : null}
-        {reading.text ? <Text style={styles.signature}>{market.strings.reading.signature}</Text> : null}
-        {reading.text ? <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text> : null}
-      </View>
+      {showReading ? (
+        <Animated.View style={{ gap: space(3), opacity: fade }}>
+          <Ornament />
+          {paragraphs.map((p, i) => (i === 0 ? <DropCapBody key={i} text={p} /> : <Body key={i}>{p}</Body>))}
+          {!paragraphs.length ? <Body muted italic>{market.strings.home.dailyLoading}</Body> : null}
+          {deathLine ? <Body italic>{deathLine}</Body> : null}
+          {textDone ? <Text style={styles.signature}>{market.strings.reading.signature}</Text> : null}
+          {textDone ? <Text style={styles.aiNote}>{market.strings.reading.aiNote}</Text> : null}
+        </Animated.View>
+      ) : null}
 
-      {streaming ? null : after}
-      {streaming ? null : <ShareFriendButton cards={reading.cards} what={label ? 'daily' : 'reading'} />}
-      {streaming || hideShare || hideWhatsApp ? null : (
+      {textDone && showReading ? after : null}
+      {textDone && showReading && !hideShare ? (
+        <Button label={market.strings.reading.shareAction} onPress={openShare} variant="secondary" loading={sharing} />
+      ) : null}
+      {textDone && showReading && shareFallback ? <ShareFriendButton cards={reading.cards} what={label ? 'daily' : 'reading'} variant="secondary" /> : null}
+      {textDone && showReading && shareFallback && !hideShare && !hideWhatsApp ? (
         <Button
           label={market.strings.invite.whatsapp}
+          variant="secondary"
           onPress={() => {
             const { url, text, what } = sharePayload();
             shareWhatsApp(text, url, what);
           }}
         />
-      )}
-      {streaming || hideShare ? null : <Button label={market.strings.reading.share} onPress={share} variant="secondary" loading={sharing} />}
+      ) : null}
+      {textDone && showReading && shareFallback && !hideShare ? <Button label={market.strings.reading.share} onPress={share} variant="secondary" loading={sharing} /> : null}
       {copied ? <Body muted italic style={{ textAlign: 'center' }}>{market.strings.invite.copied}</Body> : null}
-      {!streaming && onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
+      {textDone && showReading && onAgain ? <Button label={market.strings.reading.again} variant="link" onPress={onAgain} /> : null}
 
       {/* Off-screen share card (rendered, captured as an image for WhatsApp/Instagram stories). */}
       <View style={styles.offscreen} pointerEvents="none">
@@ -169,6 +205,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.oxblood, color: colors.paper, fontFamily: fonts.caps, fontSize: 13, letterSpacing: 1, paddingVertical: 3,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
+  spread: { marginHorizontal: -space(3) },
   signature: { fontFamily: fonts.displayItalic, color: colors.oxblood, fontSize: 22, marginTop: space(2) },
   aiNote: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 15, lineHeight: 21, textAlign: 'center' },
   offscreen: { position: 'absolute', left: -10000, top: 0 },

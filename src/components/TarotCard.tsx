@@ -25,6 +25,7 @@ export const CARD_RATIO = 1.68;
 
 export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, showName = true, onRevealed, onPress }: Props) {
   const [revealed, setRevealed] = useState(!faceDown);
+  const [named, setNamed] = useState(!faceDown);
   const [flip] = useState(() => new Animated.Value(faceDown ? 0 : 1));
   const height = width * CARD_RATIO;
   const def = card ? cardByKey(card.key) : undefined;
@@ -33,10 +34,14 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
   const win = useWindowDimensions();
 
   const isUp = revealed || !faceDown;
+  const showNamed = named || !faceDown;
   const flipOpen = useCallback(() => {
     setRevealed(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    Animated.timing(flip, { toValue: 1, duration: 600, useNativeDriver: true }).start(() => onRevealed?.());
+    Animated.timing(flip, { toValue: 1, duration: 600, useNativeDriver: true }).start(() => {
+      setNamed(true);
+      onRevealed?.();
+    });
   }, [flip, onRevealed]);
 
   const reveal = useCallback(() => {
@@ -77,7 +82,7 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
           {label}
         </Text>
       ) : null}
-      <Pressable onPress={reveal} style={[{ width, height }, styles.shadow, lift.card]} accessibilityLabel={def ? market.deckNames[def.key] : undefined}>
+      <Pressable onPress={reveal} style={[{ width, height }, styles.shadow, lift.card]} accessibilityLabel={showNamed && def ? market.deckNames[def.key] : undefined}>
         <Animated.View style={[styles.face, { width, height, transform: [{ perspective: 900 }, { rotateY: backRot }] }]}>
           <CardBack width={width} height={height} />
         </Animated.View>
@@ -90,8 +95,8 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
           ) : null}
         </Animated.View>
       </Pressable>
-      {def && isUp && showName ? (
-        <Text style={styles.name} numberOfLines={3}>
+      {def && showName ? (
+        <Text style={[styles.name, { minHeight: card?.reversed ? 54 : 38, opacity: showNamed ? 1 : 0 }]} numberOfLines={3}>
           {market.deckNames[def.key]}
           {card?.reversed ? <Text style={styles.reversed}>{`\n${market.strings.reading.reversed}`}</Text> : null}
         </Text>

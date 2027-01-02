@@ -137,7 +137,7 @@ export default function SpecialScreen() {
   };
 
   const bundlePrice = bundlePlans?.amounts.specials3;
-  const money = (cents: number) => (bundlePlans ? formatMoney(cents, bundlePlans).replace(/\u00a0/g, ' ') : '');
+  const money = (cents: number) => (bundlePlans ? formatMoney(cents, bundlePlans) : '');
   const showBundle = Platform.OS === 'web' && !premium && !hasGift && !!bundlePrice;
   const singleLabel = `${showBundle ? market.strings.specials.buyOne : market.strings.specials.buy}${price ? `  ·  ${price}` : ''}`;
   const cta = premium ? market.strings.specials.open : hasGift ? market.strings.specials.useGift : singleLabel;

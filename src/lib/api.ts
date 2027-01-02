@@ -271,6 +271,10 @@ function diaryCacheKey(kinds: ('daily' | 'ask' | 'special')[]) {
   return `diary_cache_v1:${market.id}:${kinds.join(',')}`;
 }
 
+export async function peekDiaryCache(limit: number, kinds: ('daily' | 'ask' | 'special')[]): Promise<DiaryEntry[] | null> {
+  return readDiaryCache(limit, kinds);
+}
+
 async function readDiaryCache(limit: number, kinds: ('daily' | 'ask' | 'special')[]): Promise<DiaryEntry[] | null> {
   try {
     const raw = await AsyncStorage.getItem(diaryCacheKey(kinds));
@@ -294,11 +298,50 @@ export async function getDiary(limit = 60, kinds: ('daily' | 'ask' | 'special')[
       .in('kind', kinds).order('created_at', { ascending: false }).limit(limit);
     if (error) return readDiaryCache(limit, kinds);
     const rows = (data ?? []) as DiaryEntry[];
-    AsyncStorage.setItem(diaryCacheKey(kinds), JSON.stringify(rows)).catch(() => {});
-    return rows;
+    const cached = (await readDiaryCache(limit, kinds)) ?? [];
+    const seen = new Set(rows.map((row) => row.id));
+    // Keep a reading that was just saved locally if the server list has not caught up yet.
+    const merged = [...rows, ...cached.filter((row) => row.id && !seen.has(row.id))]
+      .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+      .slice(0, limit);
+    AsyncStorage.setItem(diaryCacheKey(kinds), JSON.stringify(merged)).catch(() => {});
+    return merged;
   } catch {
     return readDiaryCache(limit, kinds);
   }
+}
+
+async function writeDiaryCache(kinds: ('daily' | 'ask' | 'special')[], rows: DiaryEntry[]) {
+  await AsyncStorage.setItem(diaryCacheKey(kinds), JSON.stringify(rows)).catch(() => {});
+}
+
+/** Put the reading just saved into the notebook cache before the network round-trip. */
+export async function rememberDiaryReading(reading: Reading, kind: 'daily' | 'ask', question?: string | null) {
+  if (!reading.id || reading.id === 'streaming' || reading.crisis || !reading.text || !reading.cards.length) return;
+  const entry: DiaryEntry = {
+    id: reading.id,
+    cards: reading.cards,
+    text: reading.text,
+    created_at: new Date().toISOString(),
+    question: question ?? null,
+    kind,
+  };
+  const groups: ('daily' | 'ask')[][] = kind === 'daily' ? [['daily'], ['daily', 'ask']] : [['daily', 'ask']];
+  for (const kinds of groups) {
+    const prev = (await readDiaryCache(90, kinds)) ?? [];
+    await writeDiaryCache(kinds, [entry, ...prev.filter((row) => row.id !== entry.id)].slice(0, 90));
+  }
+}
+
+/** Save the diary as soon as a reading exists, so the notebook opens offline on the first visit. */
+export function warmDiaryCache(reading?: Reading, kind?: 'daily' | 'ask', question?: string | null) {
+  const run = async () => {
+    if (reading && kind) await rememberDiaryReading(reading, kind, question);
+    await getDiary(90, ['daily', 'ask']);
+    // Pull the diary route into the service worker cache while the phone is still online.
+    if (typeof fetch === 'function') await fetch('/diary').catch(() => {});
+  };
+  run().catch(() => {});
 }
 
 /** Records a home-screen install so the 2nd free question can unlock. Repeat calls are a no-op. */

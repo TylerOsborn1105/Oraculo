@@ -23,9 +23,8 @@ function Lozenge({ color = colors.oxblood }: { color?: string }) {
   );
 }
 
-/** Intl inserts a no-break space after R$; the paywall copy uses a normal space. */
 function money(cents: number, plans: WebPlans) {
-  return formatMoney(cents, plans).replace(/\u00a0/g, ' ');
+  return formatMoney(cents, plans);
 }
 
 /** Keep "R$ 4,90" together so a 320 px button wraps before the price, not inside it. */
@@ -387,7 +386,7 @@ export default function Paywall() {
                     : s.monthlyYearTotal(money(priced.amounts.monthly * 12, priced)))
                   : (p.id === 'yearly' && p.monthlyEquivalent ? s.perMonth(p.monthlyEquivalent) : null);
                 return (
-                  <Pressable key={p.id} onPress={() => setSelected(p.id)} style={[styles.plan, compact && styles.planCompact, on && styles.planOn]}>
+                  <Pressable key={p.id} accessibilityRole="button" onPress={() => setSelected(p.id)} style={[styles.plan, compact && styles.planCompact, on && styles.planOn]}>
                     <View style={{ flex: 1, gap: 1 }}>
                       <Text style={[styles.planName, on && { color: colors.paper }]}>
                         {title}

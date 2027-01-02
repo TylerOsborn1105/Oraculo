@@ -10,9 +10,11 @@ import { space } from '@/theme';
 export function ShareFriendButton({
   cards,
   what,
+  variant = 'primary',
 }: {
   cards?: DrawnCard[] | null;
   what: string;
+  variant?: 'primary' | 'secondary';
 }) {
   const { width } = useWindowDimensions();
   const [busy, setBusy] = useState(false);
@@ -67,6 +69,7 @@ export function ShareFriendButton({
         loading={busy}
         wrap
         compact={compact}
+        variant={variant}
       />
       {note ? <Body muted italic style={{ textAlign: 'center' }}>{note}</Body> : null}
     </View>

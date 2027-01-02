@@ -1,7 +1,7 @@
 import '@/lib/pwa';
-import { Redirect, Stack, useSegments, type ErrorBoundaryProps } from 'expo-router';
+import { Redirect, Stack, router, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Body, Button, HeaderPaper, Heading, Paper, Screen } from '@/components/ui';
@@ -15,6 +15,12 @@ import { colors, fonts } from '@/theme';
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const chunkFailed = /AsyncRequireError|Loading module|chunk|dynamically imported|Failed to fetch|Importing a module/i.test(`${error?.name ?? ''} ${error?.message ?? ''}`);
   const offline = (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.onLine === false) || chunkFailed;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const again = () => retry();
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [retry]);
   return (
     <Screen edges={['top', 'bottom']}>
       <Heading>{market.persona.name}</Heading>
@@ -75,6 +81,16 @@ function Gate() {
         headerTitleStyle: { fontFamily: fonts.display, fontSize: 22 },
         contentStyle: { backgroundColor: colors.paper },
         headerShadowVisible: false,
+        headerLeft: ({ canGoBack, tintColor }) => (canGoBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={market.id === 'es-MX' ? 'Atrás' : 'Voltar'}
+            onPress={() => router.back()}
+            style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text style={{ color: tintColor ?? colors.ink, fontSize: 28, lineHeight: 32 }}>‹</Text>
+          </Pressable>
+        ) : null),
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />

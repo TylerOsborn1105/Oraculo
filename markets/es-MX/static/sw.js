@@ -1,8 +1,8 @@
 // Service worker: installability, web push, offline fallback, and a persistent cache of hashed app files.
 const CACHE_PREFIX = 'oraculo-offline-';
-const CACHE = CACHE_PREFIX + 'v8';
+const CACHE = CACHE_PREFIX + 'v9';
 const OFFLINE_URL = '/offline.html';
-const PRECACHE = [OFFLINE_URL, '/boot-portrait.webp'];
+const PRECACHE = [OFFLINE_URL, '/boot-portrait.webp', '/paper.png'];
 const HASHED_APP_FILE = /^\/(?:_expo\/static|assets|fonts)\/.+(?:[.-][a-f0-9]{8,})(?:@\dx)?\.[a-z0-9]+$/i;
 const ENTRY_FILE = /\/_expo\/static\/js\/web\/entry-[a-z0-9]+\.js/;
 const HASHED_IN_HTML = /\/(?:_expo\/static|assets|fonts)\/[^"' )\s]+/g;
@@ -277,7 +277,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Only the offline page and its portrait may fall back to the precache.
+  // The offline page, portrait, and paper grain fall back to the precache.
   if (isPrecacheUrl(request.url)) {
     event.respondWith(
       fetch(request).catch(() => matchCurrentThenNewest(sameOriginPath(request.url) || OFFLINE_URL).then((cached) => cached || Response.error())),

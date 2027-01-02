@@ -26,7 +26,7 @@ export function SecondQuestionNote({ question }: { question?: string }) {
   if (!locked && !ready) return null;
 
   const price = plans?.amounts.reading1
-    ? formatMoney(plans.amounts.reading1, plans).replace(/\u00a0/g, ' ')
+    ? formatMoney(plans.amounts.reading1, plans)
     : null;
 
   const buyNow = async () => {

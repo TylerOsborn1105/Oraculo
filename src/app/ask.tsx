@@ -11,7 +11,7 @@ import { ShareFriendButton } from '@/components/ShareFriendButton';
 import { Shuffle } from '@/components/Shuffle';
 import { Body, Button, Frame, Heading, Screen } from '@/components/ui';
 import type { DeckId } from '@/decks';
-import { ApiError, readingErrorText, requestReading, type Reading } from '@/lib/api';
+import { ApiError, readingErrorText, requestReading, warmDiaryCache, type Reading } from '@/lib/api';
 import { crisisNote } from '@/lib/crisisCopy';
 import { isCrisis } from '@/lib/safety';
 import { defaultDeckOf } from '@/lib/goalFlow';
@@ -47,6 +47,7 @@ export default function Ask() {
   const [loading, setLoading] = useState(returning);
   const [error, setError] = useState<string | null>(null);
   const [reading, setReading] = useState<Reading | null>(null);
+  const [readingRevealed, setReadingRevealed] = useState(false);
   const [out, setOut] = useState(false); // out of questions: show the inline offer, keep the question
   const [plans, setPlans] = useState<WebPlans | null>(null);
   const [paying, setPaying] = useState(false);
@@ -103,6 +104,8 @@ export default function Ask() {
       }
       if (typeof r.freeLeft === 'number') setFreeLeft(r.freeLeft);
       setReading(r);
+      warmDiaryCache(r, 'ask', text);
+      router.prefetch('/diary');
       setOut(false);
       if (!r.crisis && !isCrisis(text)) track('reading', { kind: 'ask', deck: d });
     } catch (e) {
@@ -198,15 +201,17 @@ export default function Ask() {
         <ReadingView
           reading={reading}
           question={question.trim()}
+          onAllRevealed={() => setReadingRevealed(true)}
           onAgain={() => {
             AsyncStorage.removeItem(ASK_KEY).catch(() => {});
             setReading(null);
             setQuestion('');
+            setReadingRevealed(false);
           }}
         />
-        {reading.crisis || isCrisis(question) || reading.id === 'streaming' ? null : <AddressCard />}
-        {reading.crisis || isCrisis(question) || reading.id === 'streaming' ? null : <ReminderPrompt moment="reading" />}
-        {reading.crisis || isCrisis(question) || reading.id === 'streaming' || premium || freeLeft > 0 ? null : (
+        {!readingRevealed || reading.crisis || isCrisis(question) || reading.id === 'streaming' ? null : <AddressCard />}
+        {!readingRevealed || reading.crisis || isCrisis(question) || reading.id === 'streaming' ? null : <ReminderPrompt moment="reading" />}
+        {!readingRevealed || reading.crisis || isCrisis(question) || reading.id === 'streaming' || premium || freeLeft > 0 ? null : (
           <SecondQuestionNote question={question.trim()} />
         )}
       </Screen>

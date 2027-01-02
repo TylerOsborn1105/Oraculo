@@ -17,7 +17,7 @@ import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Colophon, Frame, Hairline, Heading, Kicker, Ornament, Screen, WaxSeal } from '@/components/ui';
 import { hasFirstDrawBadge, markFirstDraw } from '@/lib/firstDraw';
 import { cardByKey } from '@/decks';
-import { getDiary, getDiscoveredArcana, pairStreak, readingErrorText, requestReading, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
+import { getDiary, getDiscoveredArcana, pairStreak, readingErrorText, requestReading, warmDiaryCache, type DiaryEntry, type Gift, type Reading } from '@/lib/api';
 import { ARCANA_CACHE_KEY, isMajorKey, mergeMajors } from '@/lib/arcana';
 import { inviteUrl, pairUrl, shareOut, shareWhatsApp } from '@/lib/invite';
 import { clearTonight } from '@/lib/notifications';
@@ -184,6 +184,8 @@ export default function Home() {
         onText: (text) => setDaily((prev) => (prev ? { ...prev, text } : prev)),
       });
       setDaily(d);
+      warmDiaryCache(d, 'daily');
+      router.prefetch('/diary');
       clearTonight();
       if (firstEver) {
         await markFirstDraw();
