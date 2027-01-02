@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Frame, Heading, Kicker } from '@/components/ui';
 import { cardByKey } from '@/decks';
 import { track } from '@/lib/track';
-import { yearCardPath } from '@/lib/yearCard';
+import { yearCardBody, yearCardPath } from '@/lib/yearCard';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { colors, fonts, space } from '@/theme';
@@ -30,7 +30,7 @@ export function YearCardBanner() {
           {card ? <Image source={card.image} style={styles.card} contentFit="cover" /> : null}
           <Kicker>{s.kicker}</Kicker>
           <Heading size={28} style={{ textAlign: 'center' }}>{s.title}</Heading>
-          <Text style={styles.body}>{s.body}</Text>
+          <Text style={styles.body}>{yearCardBody(market.id)}</Text>
           <Text style={styles.cta}>{(drawn ? s.reopen : s.cta)} ›</Text>
         </View>
       </Frame>

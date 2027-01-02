@@ -17,7 +17,7 @@ export function YearCardUpsell() {
     if (Platform.OS === 'web') getWebPlans().then(setPlans);
   }, []);
 
-  const money = (cents: number) => (plans ? formatMoney(cents, plans).replace(/\u00a0/g, ' ') : '');
+  const money = (cents: number) => (plans ? formatMoney(cents, plans) : '');
   const monthsPrice = plans?.amounts.special;
   const packPrice = plans?.amounts.specials3;
 

@@ -8,7 +8,7 @@ import { TarotCard } from '@/components/TarotCard';
 import { Body, Button, Choice, Heading, Kicker, Ornament, Portrait, Screen, WaxSeal } from '@/components/ui';
 import type { DeckId } from '@/decks';
 import { ADDRESS_ORDER, AddressCard, addressLabels, useSetAddress } from '@/components/AddressCard';
-import { ApiError, claimInvite, readingErrorText, recoverAsk, requestReading, saveRemoteProfile, type Reading } from '@/lib/api';
+import { ApiError, claimInvite, readingErrorText, recoverAsk, requestReading, saveRemoteProfile, warmDiaryCache, type Reading } from '@/lib/api';
 import type { Address } from '@/lib/profile';
 import { markFirstDraw } from '@/lib/firstDraw';
 import { crisisNote } from '@/lib/crisisCopy';
@@ -96,6 +96,8 @@ export default function Onboarding() {
             const { ReadingView } = await import('@/components/ReadingView');
             setReadingCard(() => ReadingView);
             setReading(d.reading);
+            warmDiaryCache(d.reading, 'ask', d.question);
+            router.prefetch('/diary');
             setStep('reading');
           } else {
             const waiting = step === 'shuffle' || step === 'reading';
@@ -192,7 +194,11 @@ export default function Onboarding() {
       await AsyncStorage.setItem(DRAFT_KEY, JSON.stringify(saved)).catch(() => {});
       setReadingCard(() => ReadingView);
       setReading(shown);
-      if (!crisis) track('reading', { kind: 'ask', deck, onboarding: true });
+      if (!crisis) {
+        track('reading', { kind: 'ask', deck, onboarding: true });
+        warmDiaryCache(shown, 'ask', question.trim());
+        router.prefetch('/diary');
+      }
       setStep('reading');
     } catch (e) {
       if (isCrisis(question.trim())) {
@@ -253,6 +259,8 @@ export default function Onboarding() {
       setDailyFresh(fresh);
       setDailyRevealed((was) => was || !fresh);
       setDailyCard(d);
+      warmDiaryCache(d, 'daily');
+      router.prefetch('/diary');
     } catch (e) {
       dailyStarted.current = false;
       setDailyError(true);
@@ -378,16 +386,21 @@ export default function Onboarding() {
     return (
       <Screen edges={['top', 'bottom']}>
         <Kicker>{market.persona.name}</Kicker>
-        <ReadingCard reading={reading} question={question.trim()} />
-        {reading.id === 'streaming' || reading.crisis || isCrisis(question) ? null : <AddressCard />}
-        {reading.id === 'streaming' || reading.crisis || isCrisis(question) ? null : <ReminderPrompt moment="reading" />}
-        {reading.id === 'streaming' || reading.crisis || isCrisis(question) ? null : <Body muted italic style={{ textAlign: 'center' }}>{s.dailyBridge}</Body>}
-        {reading.id === 'streaming' ? null : (
-          <Button
-            label={reading.crisis || isCrisis(question) ? s.next : s.afterReading}
-            onPress={() => (reading.crisis || isCrisis(question) ? finishOnboarding() : setStep('daily'))}
-          />
-        )}
+        <ReadingCard
+          reading={reading}
+          question={question.trim()}
+          after={reading.crisis || isCrisis(question) ? null : (
+            <>
+              <AddressCard />
+              <ReminderPrompt moment="reading" />
+              <Body muted italic style={{ textAlign: 'center' }}>{s.dailyBridge}</Body>
+              <Button label={s.afterReading} onPress={() => setStep('daily')} />
+            </>
+          )}
+        />
+        {(reading.crisis || isCrisis(question)) && reading.id !== 'streaming' ? (
+          <Button label={s.next} onPress={finishOnboarding} />
+        ) : null}
       </Screen>
     );
   }

@@ -80,7 +80,9 @@ export function formatMoney(cents: number, p: Pick<WebPlans, 'currency' | 'local
     const body = Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
     return `$${body} ${currency.toUpperCase()}`;
   }
-  return new Intl.NumberFormat(p.locale, { style: 'currency', currency: p.currency.toUpperCase() }).format(cents / 100);
+  const formatted = new Intl.NumberFormat(p.locale, { style: 'currency', currency: p.currency.toUpperCase() }).format(cents / 100);
+  // Keep "R$" and the amount on one line. A normal space lets the welcome offer split them.
+  return formatted.replace(/\u00a0/g, ' ').replace(/^(R\$)\s+/, 'R$\u00a0');
 }
 
 /** True when this account may still take the welcome price. null if the server couldn't say. */

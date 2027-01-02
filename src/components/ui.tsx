@@ -199,10 +199,10 @@ export function DropCapBody({ text }: { text: string }) {
   const first = text.charAt(0);
   const rest = text.slice(1);
   return (
-    <Text style={[styles.body, { fontSize: 20, lineHeight: 29 }]}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
       <Text style={styles.dropCap}>{first}</Text>
-      {rest}
-    </Text>
+      <Text style={[styles.body, { flex: 1, fontSize: 20, lineHeight: 29, marginLeft: -14 }]}>{rest}</Text>
+    </View>
   );
 }
 
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   },
   btnPrimaryPressed: { borderTopColor: colors.oxbloodDeep, borderBottomColor: 'rgba(243,235,221,0.18)' },
   btnSecondary: { borderWidth: 1, borderColor: colors.ink, backgroundColor: '#FBF6EE' },
-  btnText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 18, letterSpacing: 1.2, textAlign: 'center' },
+  btnText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 18, lineHeight: 22, letterSpacing: 1.2, textAlign: 'center' },
   btnNowrap: { flexShrink: 0 },
   btnCompact: { fontSize: 15, letterSpacing: 0.3 },
   btnCompactPad: { paddingHorizontal: space(3) },
