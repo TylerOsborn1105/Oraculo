@@ -16,7 +16,10 @@ export function dismissBoot() {
   if (!boot || boot.getAttribute('data-leaving') === '1') return;
   boot.setAttribute('data-leaving', '1');
   const reveal = () => {
-    requestAnimationFrame(() => requestAnimationFrame(() => boot.remove()));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.body.classList.add('app-ready');
+      boot.remove();
+    }));
   };
   const fonts = document.fonts;
   if (!fonts) {

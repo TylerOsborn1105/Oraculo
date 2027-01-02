@@ -148,7 +148,7 @@ export default function Settings() {
             accessibilityLabel={market.id === 'es-MX' ? 'Tengo un código' : 'Tenho um código'}
             onSubmitEditing={submitComp}
           />
-          <Pressable accessibilityRole="button" onPress={submitComp} disabled={compBusy || !compCode.trim()} hitSlop={8}>
+          <Pressable accessibilityRole="button" onPress={submitComp} disabled={compBusy || !compCode.trim()} hitSlop={8} style={styles.compHit}>
             <Text style={[styles.compGo, (compBusy || !compCode.trim()) && { opacity: 0.4 }]}>{compBusy ? '…' : 'Usar'}</Text>
           </Pressable>
         </View>
@@ -213,7 +213,7 @@ function Row({ label, value, onPress }: { label: string; value?: string; onPress
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space(3) },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space(3), minHeight: 44 },
   rowLabel: { fontFamily: fonts.body, fontSize: 19, color: colors.ink },
   rowValue: { fontFamily: fonts.bodyItalic, fontSize: 17, color: colors.inkSoft },
   chev: { fontFamily: fonts.body, fontSize: 24, color: colors.inkFaint },
@@ -225,4 +225,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.ink, paddingVertical: space(2),
   },
   compGo: { fontFamily: fonts.body, fontSize: 18, color: colors.oxblood },
+  compHit: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
 });

@@ -70,7 +70,7 @@ export function TransferCode() {
           <Text style={styles.label}>{t.mine}</Text>
           <View style={styles.row}>
             <Text selectable style={styles.code}>{mine}</Text>
-            <Pressable accessibilityRole="button" onPress={copy} hitSlop={8}>
+            <Pressable accessibilityRole="button" onPress={copy} hitSlop={8} style={styles.hit}>
               <Text style={styles.go}>{copied ? t.copied : t.copy}</Text>
             </Pressable>
           </View>
@@ -84,7 +84,7 @@ export function TransferCode() {
           autoCapitalize="characters" autoCorrect={false} spellCheck={false} maxLength={12}
           style={styles.input} editable={!busy} accessibilityLabel={t.other} onSubmitEditing={use}
         />
-        <Pressable accessibilityRole="button" onPress={use} disabled={busy || !ready} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={use} disabled={busy || !ready} hitSlop={8} style={styles.hit}>
           <Text style={[styles.go, (busy || !ready) && { opacity: 0.4 }]}>{busy ? '…' : t.use}</Text>
         </Pressable>
       </View>
@@ -103,4 +103,5 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.ink, paddingVertical: space(2),
   },
   go: { fontFamily: fonts.body, fontSize: 18, color: colors.oxblood },
+  hit: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
 });

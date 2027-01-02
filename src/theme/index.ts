@@ -5,7 +5,7 @@ export const colors = {
   paperEdge: '#D8C7A8',
   ink: '#211B17',
   inkSoft: '#5A4E44',
-  inkFaint: '#8C7E70',
+  inkFaint: '#6A5D52',
   oxblood: '#7E2A26',
   oxbloodDeep: '#5E1E1B',
   brass: '#A27B3B',

@@ -222,7 +222,7 @@ export default function Home() {
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topRow}>
         <Kicker>{market.persona.name}</Kicker>
-        <Pressable onPress={() => router.push('/settings')} hitSlop={12}>
+        <Pressable onPress={() => router.push('/settings')} hitSlop={12} style={styles.topHit}>
           <Text style={styles.topLink}>{market.strings.settings.title}</Text>
         </Pressable>
       </View>
@@ -428,6 +428,7 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  topHit: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' },
   topLink: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
   badge: {
     flexDirection: 'row', alignItems: 'center', gap: space(3), alignSelf: 'flex-start',

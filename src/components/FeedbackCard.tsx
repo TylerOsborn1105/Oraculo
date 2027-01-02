@@ -236,13 +236,13 @@ function Field({
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space(2) },
   form: { gap: space(3), paddingBottom: space(5) },
-  closeHit: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  closeHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   close: { fontFamily: fonts.body, fontSize: 28, lineHeight: 30, color: colors.inkSoft },
   label: { fontFamily: fonts.body, fontSize: 17, lineHeight: 22, color: colors.ink },
   input: {
     fontFamily: fonts.body, fontSize: 17, color: colors.ink, borderWidth: 1, borderColor: colors.ink,
     borderRadius: radius, paddingHorizontal: space(3), paddingVertical: space(2), minHeight: 44,
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(233,221,200,0.78)',
   },
   inputMulti: { minHeight: 64, textAlignVertical: 'top' },
   ratingRow: { flexDirection: 'row', gap: space(2) },
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   consentRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space(3) },
   tickBox: {
     width: 22, height: 22, marginTop: 2, borderWidth: 1, borderColor: colors.ink, borderRadius: radius,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.35)',
+    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(233,221,200,0.78)',
   },
   tickBoxOn: { backgroundColor: colors.oxblood, borderColor: colors.oxblood },
   tick: { color: colors.paper, fontSize: 14, lineHeight: 16 },
