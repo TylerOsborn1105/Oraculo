@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Body, Button, Heading, Paper, Screen } from '@/components/ui';
+import { Body, Button, HeaderPaper, Heading, Paper, Screen } from '@/components/ui';
 import { useAppFonts } from '@/lib/fonts';
 import { isCompGrantedNotice } from '@/lib/premiumComp';
 import { AppStateProvider, useApp } from '@/lib/state';
@@ -69,7 +69,8 @@ function Gate() {
   const stack = (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: colors.paperDeep },
+        headerStyle: { backgroundColor: colors.paper },
+        headerBackground: () => <HeaderPaper />,
         headerTintColor: colors.ink,
         headerTitleStyle: { fontFamily: fonts.display, fontSize: 22 },
         contentStyle: { backgroundColor: colors.paper },

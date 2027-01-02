@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { market } from '@/markets';
 import { prefetchVisitorCountry, visitorCountrySync } from './visitorCountry';
 import type { DeckId, DrawnCard } from '@/decks';
@@ -266,16 +267,37 @@ export async function getDiscoveredArcana(): Promise<string[] | null> {
   }
 }
 
-/** The person's own past readings (readable under RLS). Home's week strip asks only for daily cards. */
-export async function getDiary(limit = 60, kinds: ('daily' | 'ask' | 'special')[] = ['daily']): Promise<DiaryEntry[]> {
+function diaryCacheKey(kinds: ('daily' | 'ask' | 'special')[]) {
+  return `diary_cache_v1:${market.id}:${kinds.join(',')}`;
+}
+
+async function readDiaryCache(limit: number, kinds: ('daily' | 'ask' | 'special')[]): Promise<DiaryEntry[] | null> {
+  try {
+    const raw = await AsyncStorage.getItem(diaryCacheKey(kinds));
+    if (!raw) return null;
+    const rows = JSON.parse(raw) as unknown;
+    if (!Array.isArray(rows)) return null;
+    return (rows as DiaryEntry[]).slice(0, limit);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The person's own past readings (readable under RLS). Home's week strip asks only for daily cards.
+ * Null means the read failed and nothing was cached, so the screen must not pretend the notebook is empty.
+ */
+export async function getDiary(limit = 60, kinds: ('daily' | 'ask' | 'special')[] = ['daily']): Promise<DiaryEntry[] | null> {
   try {
     await ensureUser();
     const { data, error } = await supabase.from('readings').select('id, cards, text, created_at, question, kind')
       .in('kind', kinds).order('created_at', { ascending: false }).limit(limit);
-    if (error) return [];
-    return (data ?? []) as DiaryEntry[];
+    if (error) return readDiaryCache(limit, kinds);
+    const rows = (data ?? []) as DiaryEntry[];
+    AsyncStorage.setItem(diaryCacheKey(kinds), JSON.stringify(rows)).catch(() => {});
+    return rows;
   } catch {
-    return [];
+    return readDiaryCache(limit, kinds);
   }
 }
 

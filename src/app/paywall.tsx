@@ -13,7 +13,7 @@ import { isInvitedUser, track } from '@/lib/track';
 import { useApp } from '@/lib/state';
 import { market } from '@/markets';
 import { useUsVisitor } from '@/lib/visitorCountry';
-import { colors, fonts, radius, space } from '@/theme';
+import { colors, fonts, lift, radius, space } from '@/theme';
 
 function Lozenge({ color = colors.oxblood }: { color?: string }) {
   return (
@@ -541,6 +541,6 @@ const styles = StyleSheet.create({
   softCloseHit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space(2) },
   softClose: { fontFamily: fonts.body, color: colors.ink, fontSize: 16, textAlign: 'center', lineHeight: 22, textDecorationLine: 'underline' },
   offerBackdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.6)', justifyContent: 'center', padding: space(5) },
-  offerSheet: { backgroundColor: colors.paperDeep, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6), gap: space(3), width: '100%', maxWidth: 480, alignSelf: 'center' },
+  offerSheet: { backgroundColor: '#FBF6EE', borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6), gap: space(3), width: '100%', maxWidth: 480, alignSelf: 'center', ...lift.sheet },
   legalLink: { textDecorationLine: 'underline', color: colors.inkSoft },
 });

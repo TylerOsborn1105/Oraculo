@@ -254,7 +254,7 @@ export default function Ask() {
 const styles = StyleSheet.create({
   box: {
     fontFamily: fonts.body, fontSize: 19, color: colors.ink, minHeight: 140, borderWidth: 1, borderColor: colors.ink,
-    borderRadius: radius, padding: space(4), textAlignVertical: 'top', backgroundColor: 'rgba(233,221,200,0.78)',
+    borderRadius: radius, paddingTop: space(6), paddingBottom: space(6), paddingHorizontal: space(4), textAlignVertical: 'top', backgroundColor: '#FBF6EE',
   },
   error: { fontFamily: fonts.bodyItalic, color: colors.danger, fontSize: 16 },
   note: { fontFamily: fonts.bodyItalic, color: colors.inkSoft, fontSize: 14, textAlign: 'center', marginTop: -space(1) },

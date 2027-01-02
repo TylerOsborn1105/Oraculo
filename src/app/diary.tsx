@@ -16,10 +16,22 @@ export default function Diary() {
   const r = market.strings.ritual;
   const { ritual, profile } = useApp();
   const [entries, setEntries] = useState<DiaryEntry[] | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
-    getDiary(90, ['daily', 'ask']).then(setEntries);
+    let cancel = false;
+    getDiary(90, ['daily', 'ask']).then((rows) => {
+      if (cancel) return;
+      if (!rows) {
+        setEntries([]);
+        setUnavailable(true);
+        return;
+      }
+      setUnavailable(false);
+      setEntries(rows);
+    });
+    return () => { cancel = true; };
   }, []);
 
   const fmt = new Intl.DateTimeFormat(market.locale, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -36,6 +48,8 @@ export default function Diary() {
 
       {!entries ? (
         <ActivityIndicator color={colors.ink} />
+      ) : unavailable ? (
+        <Body muted italic style={{ textAlign: 'center' }}>{market.strings.errors.network}</Body>
       ) : entries.length === 0 ? (
         <Body muted italic style={{ textAlign: 'center' }}>{r.diaryEmpty}</Body>
       ) : (
