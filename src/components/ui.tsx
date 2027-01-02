@@ -1,31 +1,53 @@
 import { Image } from 'expo-image';
 import { useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image as GrainImage, Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
 import { dismissBoot } from '@/lib/boot';
 import { market } from '@/markets';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { colors, fonts, radius, space } from '@/theme';
+import { colors, fonts, lift, radius, space } from '@/theme';
 
 const PAPER = require('../../assets/paper.png');
+/** Web uses the same /paper.png the HTML shell already fetched, so the grain downloads once. */
+const PAPER_WEB = { uri: '/paper.png' };
+
+function PaperGrain() {
+  return (
+    <GrainImage
+      source={Platform.OS === 'web' ? PAPER_WEB : PAPER}
+      resizeMode="repeat"
+      style={StyleSheet.absoluteFill}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+    />
+  );
+}
 
 export function Paper({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return (
     <View style={[{ flex: 1, backgroundColor: colors.paper }, style]}>
-      <Image source={PAPER} style={StyleSheet.absoluteFill} contentFit="cover" />
-      {/* Foxed edges: old paper darkens toward the margins. */}
-      {/* width/height 100%: without them the web build draws this square (as tall as it is wide) and the shading stops mid-screen. */}
+      <PaperGrain />
+      {/* Gentle edge warmth only. No foxing, spots, or heavy shading. */}
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" pointerEvents="none" preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
-          <RadialGradient id="foxPaper" cx="50" cy="42" r="78" gradientUnits="userSpaceOnUse">
-            <Stop offset="0.42" stopColor={colors.paperEdge} stopOpacity="0" />
-            <Stop offset="0.78" stopColor="#8A6A3E" stopOpacity="0.16" />
-            <Stop offset="1" stopColor="#6E4E2A" stopOpacity="0.38" />
+          <RadialGradient id="paperWarmth" cx="50" cy="42" r="78" gradientUnits="userSpaceOnUse">
+            <Stop offset="0.62" stopColor="#A88454" stopOpacity="0" />
+            <Stop offset="1" stopColor="#A88454" stopOpacity="0.08" />
           </RadialGradient>
         </Defs>
-        <Rect x="0" y="0" width="100" height="100" fill="url(#foxPaper)" />
+        <Rect x="0" y="0" width="100" height="100" fill="url(#paperWarmth)" />
       </Svg>
       {children}
+    </View>
+  );
+}
+
+/** Same clean paper as the page, for the navigation bar on inner screens. */
+export function HeaderPaper() {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.paper, overflow: 'hidden' }}>
+      <PaperGrain />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(126,42,38,0.4)' }} />
     </View>
   );
 }
@@ -98,7 +120,8 @@ export function Button({
       disabled={disabled || loading}
       style={({ pressed }) => [
         isLink ? styles.link : [styles.btn, isPrimary ? styles.btnPrimary : styles.btnSecondary, compact && styles.btnCompactPad],
-        (pressed || disabled) && { opacity: 0.75 },
+        pressed && isPrimary && styles.btnPrimaryPressed,
+        (pressed || disabled) && { opacity: 0.82 },
       ]}
     >
       {loading ? (
@@ -154,8 +177,8 @@ export function Portrait({ size = 120 }: { size?: number }) {
 /** Engraved frame: double rule with corner fleurons, like a 19th-century card case. */
 export function Frame({ children, padding = space(5), style }: { children: ReactNode; padding?: number; style?: ViewStyle }) {
   return (
-    <View style={[{ borderWidth: 1, borderColor: colors.ink, padding: 3 }, style]}>
-      <View style={{ borderWidth: 0.6, borderColor: colors.ink, padding }}>{children}</View>
+    <View style={[{ backgroundColor: '#F7F1E6', borderWidth: 1, borderColor: colors.ink, padding: 3 }, lift.card, style]}>
+      <View style={{ borderWidth: 0.6, borderColor: 'rgba(126,42,38,0.55)', padding, backgroundColor: '#FBF6EE' }}>{children}</View>
       {(['tl', 'tr', 'bl', 'br'] as const).map((c) => (
         <View key={c} pointerEvents="none" style={[styles.corner, CORNER[c]]}>
           <Svg width={22} height={22} viewBox="0 0 22 22">
@@ -225,13 +248,20 @@ export function Hairline() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: space(6), paddingTop: space(4), paddingBottom: space(14), gap: space(4) },
-  kicker: { fontFamily: fonts.caps, color: colors.oxblood, fontSize: 15, letterSpacing: 1.6 },
+  content: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: space(6), paddingTop: space(5), paddingBottom: space(14), gap: space(4) },
+  kicker: { fontFamily: fonts.caps, color: colors.oxblood, fontSize: 15, letterSpacing: 1.8, lineHeight: 20 },
   heading: { fontFamily: fonts.display, color: colors.ink },
-  body: { fontFamily: fonts.body, color: colors.ink, fontSize: 18, lineHeight: 27 },
+  body: { fontFamily: fonts.body, color: colors.ink, fontSize: 18, lineHeight: 28 },
   btn: { borderRadius: radius, paddingVertical: space(4), paddingHorizontal: space(6), alignItems: 'center', justifyContent: 'center', minHeight: 54 },
-  btnPrimary: { backgroundColor: colors.oxblood },
-  btnSecondary: { borderWidth: 1, borderColor: colors.ink },
+  btnPrimary: {
+    backgroundColor: colors.oxblood,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(243,235,221,0.28)',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.oxbloodDeep,
+  },
+  btnPrimaryPressed: { borderTopColor: colors.oxbloodDeep, borderBottomColor: 'rgba(243,235,221,0.18)' },
+  btnSecondary: { borderWidth: 1, borderColor: colors.ink, backgroundColor: '#FBF6EE' },
   btnText: { fontFamily: fonts.caps, color: colors.paper, fontSize: 18, letterSpacing: 1.2, textAlign: 'center' },
   btnNowrap: { flexShrink: 0 },
   btnCompact: { fontSize: 15, letterSpacing: 0.3 },

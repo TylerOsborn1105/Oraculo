@@ -156,7 +156,7 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       refreshRitual();
-      getDiary(14).then(setDiary);
+      getDiary(14).then((rows) => { if (rows) setDiary(rows); });
       refreshArcana();
     }, [refreshRitual, refreshArcana]),
   );
@@ -197,7 +197,7 @@ export default function Home() {
       setSavedStreak(!!d.saved);
       const st = await refreshRitual();
       if (st) setFreeLeft(st.freeLeft);
-      getDiary(14).then(setDiary);
+      getDiary(14).then((rows) => { if (rows) setDiary(rows); });
     } catch (e) {
       setDaily(null);
       setError(readingErrorText(e));
@@ -222,7 +222,7 @@ export default function Home() {
     <Screen edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.topRow}>
         <Kicker>{market.persona.name}</Kicker>
-        <Pressable onPress={() => router.push('/settings')} hitSlop={12} style={styles.topHit}>
+        <Pressable onPress={() => router.push('/settings')} hitSlop={8} style={styles.topHit} accessibilityRole="button">
           <Text style={styles.topLink}>{market.strings.settings.title}</Text>
         </Pressable>
       </View>
@@ -428,8 +428,8 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  topHit: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' },
-  topLink: { fontFamily: fonts.bodyItalic, fontSize: 16, color: colors.inkSoft },
+  topHit: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end', paddingHorizontal: 8, paddingVertical: 6 },
+  topLink: { fontFamily: fonts.bodyItalic, fontSize: 16, lineHeight: 22, color: colors.inkSoft },
   badge: {
     flexDirection: 'row', alignItems: 'center', gap: space(3), alignSelf: 'flex-start',
     borderWidth: 1, borderColor: colors.ink, borderRadius: 3, paddingVertical: space(1), paddingRight: space(4), paddingLeft: space(1),

@@ -24,3 +24,23 @@ export const fonts = {
 
 export const space = (n: number) => n * 4;
 export const radius = 3;
+
+/** Two stationery heights: cards sit just above the page, sheets sit higher. */
+export const lift = {
+  card: {
+    shadowColor: '#211B17',
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+    boxShadow: '0 1px 1px rgba(33,27,23,0.05), 0 4px 12px rgba(33,27,23,0.08)',
+  },
+  sheet: {
+    shadowColor: '#211B17',
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+    boxShadow: '0 1px 2px rgba(33,27,23,0.06), 0 10px 24px rgba(33,27,23,0.14)',
+  },
+} as const;

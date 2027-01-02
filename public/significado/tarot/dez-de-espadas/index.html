@@ -28,7 +28,7 @@
 @font-face { font-family: "EB Garamond"; src: url("/fonts/EBGaramond_400Regular_Italic.7d662348.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-html { background-color: #F3EBDD; background-image: radial-gradient(120% 90% at 50% 36%, rgba(243,235,221,0) 42%, rgba(110,78,42,0.22) 100%), url("/paper.png"); background-repeat: no-repeat, repeat; background-size: 100% 100%, 168px 168px; }
+html { background-color: #F3EBDD; background-image: radial-gradient(140% 100% at 50% 40%, rgba(243,235,221,0) 62%, rgba(168,132,84,0.08) 100%), url("/paper.png"); background-repeat: no-repeat, repeat; background-size: 100% 100%, 192px 192px; }
 body { font-family: "EB Garamond", Georgia, serif; font-size: 19px; max-width: 680px; margin: 0 auto; padding: 28px 22px 72px; line-height: 1.6; color: #211B17; background: transparent; }
 h1, h2, h3 { font-family: "IM Fell English", Georgia, serif; font-weight: normal; line-height: 1.25; }
 h1 { font-size: 2rem; margin: 0.2rem 0 0.6rem; }
@@ -39,11 +39,13 @@ a { color: #7E2A26; }
 .skip { position: absolute; left: -999px; top: 0; background: #F3EBDD; padding: 8px 12px; }
 .skip:focus { left: 12px; top: 12px; z-index: 2; }
 .brand { font-family: "IM Fell English", Georgia, serif; font-size: 1.35rem; margin: 0; }
-.brand a { color: #7E2A26; text-decoration: none; }
+.brand a { color: #7E2A26; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .crumb { font-style: italic; color: #5A4E44; margin: 0.15rem 0 0; font-size: 0.95rem; }
-.crumb a { color: #5A4E44; }
+.crumb a { color: #5A4E44; display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+.meta a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+a:focus-visible, button:focus-visible { outline: 2px solid #7E2A26; outline-offset: 2px; }
 figure.card { margin: 1rem 0 0.2rem; }
-figure.card img { width: 168px; height: auto; display: block; border: 1px solid #211B17; box-shadow: 0 0 0 4px #F3EBDD, 0 0 0 5px #211B17; background: #E9DDC8; }
+figure.card img { width: 168px; height: auto; display: block; border: 1px solid #211B17; box-shadow: 0 0 0 4px #F7F1E6, 0 0 0 5px #7E2A26, 0 1px 1px rgba(33,27,23,0.05), 0 6px 14px rgba(33,27,23,0.1); background: #E7D3B0; }
 figcaption { font-style: italic; color: #5A4E44; font-size: 0.95rem; margin-top: 0.55rem; }
 .cta { display: block; text-align: center; background: #7E2A26; color: #F3EBDD; text-decoration: none; padding: 14px 18px; margin: 1.6rem 0 0.4rem; font-family: "IM Fell English", Georgia, serif; font-size: 1.28rem; line-height: 1.3; }
 .cta:hover, .cta:focus { background: #5E1E1B; }

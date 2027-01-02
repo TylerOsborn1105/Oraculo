@@ -12,7 +12,7 @@ import { useApp } from '@/lib/state';
 import { track } from '@/lib/track';
 import { getTransferCode } from '@/lib/webBilling';
 import { market } from '@/markets';
-import { colors, fonts, radius, space } from '@/theme';
+import { colors, fonts, lift, radius, space } from '@/theme';
 import { Body, Button, Heading } from './ui';
 
 const ICON = market.id === 'es-MX' ? require('../../assets/dona-lupe-mark.png') : require('../../assets/icon-mark.png');
@@ -350,8 +350,8 @@ const styles = StyleSheet.create({
   laterHit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   backdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.6)', justifyContent: 'center', padding: space(5) },
   sheet: {
-    backgroundColor: colors.paperDeep, borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6),
-    gap: space(4), width: '100%', maxWidth: 460, alignSelf: 'center',
+    backgroundColor: '#FBF6EE', borderRadius: radius, borderWidth: 1, borderColor: colors.ink, padding: space(6),
+    gap: space(4), width: '100%', maxWidth: 460, alignSelf: 'center', ...lift.sheet,
   },
   step: { flexDirection: 'row', gap: space(3), alignItems: 'flex-start' },
   stepNum: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.oxblood, alignItems: 'center', justifyContent: 'center', marginTop: 2 },

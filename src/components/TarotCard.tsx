@@ -6,7 +6,7 @@ import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { cardByKey, type DrawnCard } from '@/decks';
 import { TITLE_BANDS } from '@/decks/bands';
 import { market } from '@/markets';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, lift } from '@/theme';
 
 type Props = {
   card?: DrawnCard;
@@ -77,15 +77,15 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
           {label}
         </Text>
       ) : null}
-      <Pressable onPress={reveal} style={[{ width, height }, styles.shadow]} accessibilityLabel={def ? market.deckNames[def.key] : undefined}>
+      <Pressable onPress={reveal} style={[{ width, height }, styles.shadow, lift.card]} accessibilityLabel={def ? market.deckNames[def.key] : undefined}>
         <Animated.View style={[styles.face, { width, height, transform: [{ perspective: 900 }, { rotateY: backRot }] }]}>
           <CardBack width={width} height={height} />
         </Animated.View>
         <Animated.View style={[styles.face, { width, height, transform: [{ perspective: 900 }, { rotateY: frontRot }] }]}>
           {def ? (
-            <View style={{ width: '100%', height: '100%', transform: [{ rotate: card?.reversed ? '180deg' : '0deg' }] }}>
+            <View style={{ width: '100%', height: '100%', padding: 3, backgroundColor: '#E4CBA4', transform: [{ rotate: card?.reversed ? '180deg' : '0deg' }] }}>
               <Image source={def.image} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-              <CardTitle cardKey={def.key} width={width} height={height} />
+              <CardTitle cardKey={def.key} width={width - 6} height={height - 6} />
             </View>
           ) : null}
         </Animated.View>
@@ -103,7 +103,7 @@ export function TarotCard({ card, width, faceDown = false, autoRevealMs, label, 
             {(() => {
               const w = Math.min(win.width - 48, (win.height - 200) / CARD_RATIO, 420);
               return (
-                <View style={{ width: w, height: w * CARD_RATIO, borderRadius: 6, overflow: 'hidden', transform: [{ rotate: card?.reversed ? '180deg' : '0deg' }] }}>
+                <View style={[{ width: w, height: w * CARD_RATIO, borderRadius: 6, overflow: 'hidden', backgroundColor: '#E7D3B0', transform: [{ rotate: card?.reversed ? '180deg' : '0deg' }] }, lift.sheet]}>
                   <Image source={def.image} style={{ width: '100%', height: '100%' }} contentFit="cover" />
                   <CardTitle cardKey={def.key} width={w} height={w * CARD_RATIO} />
                 </View>
@@ -174,8 +174,8 @@ export function CardBack({ width, height }: { width: number; height: number }) {
 }
 
 const styles = StyleSheet.create({
-  face: { position: 'absolute', top: 0, left: 0, borderRadius: 4, overflow: 'hidden', backfaceVisibility: 'hidden', backgroundColor: colors.paperDeep },
-  shadow: { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3, borderRadius: 4 },
+  face: { position: 'absolute', top: 0, left: 0, borderRadius: 4, overflow: 'hidden', backfaceVisibility: 'hidden', backgroundColor: '#E7D3B0', borderWidth: 1, borderColor: 'rgba(126,42,38,0.45)' },
+  shadow: { borderRadius: 4, backgroundColor: '#E7D3B0' },
   label: { fontFamily: fonts.caps, color: colors.oxblood, fontSize: 13, letterSpacing: 1, textAlign: 'center' },
   name: { fontFamily: fonts.bodyMedium, color: colors.ink, fontSize: 15, textAlign: 'center', lineHeight: 19 },
   backdrop: { flex: 1, backgroundColor: 'rgba(33,27,23,0.88)', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24 },
